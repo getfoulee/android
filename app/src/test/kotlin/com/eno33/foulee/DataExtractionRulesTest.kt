@@ -26,15 +26,20 @@ class DataExtractionRulesTest {
             assertTrue("missing <$tag>", sections.length > 0)
             for (i in 0 until sections.length) {
                 val excludes = (sections.item(i) as Element).getElementsByTagName("exclude")
-                val excluded = (0 until excludes.length).map { (excludes.item(it) as Element).getAttribute("domain") }
-                for (domain in DOMAINS) {
-                    assertTrue("<$tag> does not exclude domain $domain", domain in excluded)
-                }
+                // A path-scoped exclude covers one folder, not the whole domain.
+                val excluded =
+                    (0 until excludes.length)
+                        .map { excludes.item(it) as Element }
+                        .filter { !it.hasAttribute("path") }
+                        .map { it.getAttribute("domain") }
+                val missing = DOMAINS - excluded.toSet()
+                assertTrue("<$tag> does not exclude domains $missing", missing.isEmpty())
             }
         }
     }
 
     private companion object {
+        // Source: https://developer.android.com/identity/data/autobackup (domain attribute values).
         val DOMAINS =
             listOf(
                 "root", "file", "database", "sharedpref", "external",
