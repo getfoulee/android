@@ -33,8 +33,23 @@ class DataExtractionRulesTest {
                         .filter { !it.hasAttribute("path") }
                         .map { it.getAttribute("domain") }
                 val missing = DOMAINS - excluded.toSet()
-                assertTrue("<$tag> does not exclude domains $missing", missing.isEmpty())
+                val section = sections.item(i) as Element
+                val platform = section.getAttribute("platform")
+                val name = if (platform.isEmpty()) "<$tag>" else "<$tag platform=\"$platform\">"
+                assertTrue("$name does not exclude domains $missing", missing.isEmpty())
             }
+        }
+    }
+
+    @Test
+    fun `cross-platform transfer targets ios`() {
+        val sections = root.getElementsByTagName("cross-platform-transfer")
+        for (i in 0 until sections.length) {
+            assertEquals(
+                "<cross-platform-transfer> must have platform=\"ios\"",
+                "ios",
+                (sections.item(i) as Element).getAttribute("platform"),
+            )
         }
     }
 
