@@ -16,4 +16,14 @@
     <string name="access_failed_title">Lecture impossible</string>
     <string name="access_failed_body">Foulée n’a pas pu vérifier son accès à Santé Connect. Réessaie.</string>
     <string name="access_retry">Réessayer</string>
+    <string name="goal_title">Ton objectif du jour</string>
+    <plurals name="goal_minutes_value">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="many">%1$d minutes</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="goal_minutes_less">Moins de minutes</string>
+    <string name="goal_minutes_more">Plus de minutes</string>
+    <string name="goal_days_title">Jours actifs</string>
+    <string name="goal_save_failed">Ton choix n’a pas été enregistré. L’objectif précédent est conservé.</string>
 </resources>
