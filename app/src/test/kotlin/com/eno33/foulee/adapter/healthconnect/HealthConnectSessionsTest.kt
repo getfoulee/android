@@ -6,15 +6,19 @@ import androidx.health.connect.client.records.metadata.Metadata
 import com.eno33.foulee.domain.Session
 import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.SessionRead
+import android.os.RemoteException
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.util.concurrent.CancellationException
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,9 +53,9 @@ class HealthConnectSessionsTest {
 
     private fun segment(start: String, end: String, type: Int) = ExerciseSegment(at(start), at(end), type)
 
-    private fun read(fake: FakePages, days: DayRange = december): SessionRead {
+    private fun read(fake: SessionPages, days: DayRange = december, available: Boolean = true): SessionRead {
         var result: Result<SessionRead>? = null
-        suspend { HealthConnectSessions(fake).sessions(days, paris) }
+        suspend { HealthConnectSessions(fake) { available }.sessions(days, paris) }
             .startCoroutine(Continuation(EmptyCoroutineContext) { result = it })
         return requireNotNull(result).getOrThrow()
     }
@@ -157,5 +161,59 @@ class HealthConnectSessionsTest {
 
         assertEquals(SessionRead.Read(emptyList()), result)
         assertTrue(fake.calls.isEmpty())
+    }
+
+    private fun failing(error: Throwable) = SessionPages { _, _, _ -> throw error }
+
+    @Test
+    fun `reports unavailable without calling the page reader`() {
+        val fake = FakePages(emptyList())
+
+        assertEquals(SessionRead.Unavailable, read(fake, available = false))
+        assertTrue(fake.calls.isEmpty())
+    }
+
+    @Test
+    fun `reports not allowed on a security exception`() {
+        assertEquals(SessionRead.NotAllowed, read(failing(SecurityException())))
+    }
+
+    @Test
+    fun `reports failed on an IO exception`() {
+        assertEquals(SessionRead.Failed, read(failing(IOException())))
+    }
+
+    @Test
+    fun `reports failed on a remote exception`() {
+        assertEquals(SessionRead.Failed, read(failing(RemoteException("dead"))))
+    }
+
+    @Test
+    fun `reports failed on an illegal state exception`() {
+        assertEquals(SessionRead.Failed, read(failing(IllegalStateException())))
+    }
+
+    @Test
+    fun `reports failed, not a partial read, when the second page throws`() {
+        var calls = 0
+        val pages = SessionPages { _, _, _ ->
+            if (calls++ == 0) {
+                SessionPage(listOf(record("2026-12-01T08:00+01:00", "2026-12-01T09:00+01:00")), "p2")
+            } else {
+                throw IOException()
+            }
+        }
+
+        assertEquals(SessionRead.Failed, read(pages))
+    }
+
+    @Test
+    fun `lets cancellation propagate`() {
+        assertThrows(CancellationException::class.java) { read(failing(CancellationException())) }
+    }
+
+    @Test
+    fun `does not catch an unexpected exception`() {
+        assertThrows(UnsupportedOperationException::class.java) { read(failing(UnsupportedOperationException())) }
     }
 }
