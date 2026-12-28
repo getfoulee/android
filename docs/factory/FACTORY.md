@@ -141,7 +141,14 @@ change to `factory/orchestrator.sh`.
 
 Check locally with the same tools: `factory/bin/in-agent-image.sh bash factory/gates.sh --local`.
 
-## Sharing a machine with Vigie
+## Running beside Vigie
 
-Both factories use the same subscription. Run one at a time, or expect the usage limit sooner: the
-orchestrator then waits and resumes.
+Both factories run at the same time, each in its own container. Every factory has its own clone, `.env`,
+image, network and volumes: the Compose project is `foulee-android` here and `vigie` there, and neither
+publishes a port. Start and stop each one from its own folder.
+
+They still share three things:
+
+- **The subscription.** When the usage limit is reached, each orchestrator waits and tries again on its own.
+- **The disk of Docker.** `MAX_DISK_USED_GB` counts the space used by both, so both pause together.
+- **Memory and processors.** Neither container has a limit. A Gradle build and a Cargo build can overlap.
