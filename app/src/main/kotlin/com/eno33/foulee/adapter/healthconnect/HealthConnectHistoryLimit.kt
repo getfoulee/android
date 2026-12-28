@@ -101,7 +101,7 @@ internal class PreferencesAnchorStore(context: Context) : AnchorStore {
     }
 }
 
-/** Forwards to Health Connect and nothing else: to be checked on an emulator (#4), not by unit tests. */
+/** Forwards to Health Connect and nothing else: to be checked on an emulator (#4, docs/knowledge/EMULATOR_CHECKS.md), not by unit tests. */
 internal class ClientGrants(private val context: Context) : Grants {
     override suspend fun read(): GrantRead {
         if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) return GrantRead.Unavailable
