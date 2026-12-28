@@ -10,6 +10,7 @@ import com.eno33.foulee.usecase.HistoryLimit
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import kotlin.coroutines.cancellation.CancellationException
 
 internal sealed interface GrantRead {
@@ -66,11 +67,12 @@ internal class HealthConnectHistoryLimit(
             anchors.clear()
             return HistoryAccess.NotAllowed
         }
-        val current = now()
+        // Millis, as the store keeps them, so the first and later calls agree.
+        val current = now().truncatedTo(ChronoUnit.MILLIS)
         val stored = anchors.read()
-        // An anchor after now means the clock moved back: use now (ADR 0005).
-        val anchor = stored?.takeIf { !it.isAfter(current) } ?: current
-        if (anchor != stored) anchors.write(anchor)
+        if (stored == null) anchors.write(current)
+        // An anchor after now means the clock is wrong: treat it as now, but keep it (ADR 0005).
+        val anchor = minOf(stored ?: current, current)
         val whole = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY in read.permissions && read.historyFeature
         return if (whole) HistoryAccess.Whole else HistoryAccess.Since(anchor - WINDOW)
     }

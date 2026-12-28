@@ -85,10 +85,20 @@ class HealthConnectHistoryLimitTest {
     }
 
     @Test
-    fun `anchor after now is replaced by now`() {
-        val anchor = FakeAnchor(n.plusSeconds(3600))
+    fun `anchor after now is used as now and kept`() {
+        val stored = n.plusSeconds(3600)
+        val anchor = FakeAnchor(stored)
         assertEquals(HistoryAccess.Since(n - window), access(granted(exercise), anchor))
-        assertEquals(n, anchor.value)
+        assertEquals(stored, anchor.value)
+        assertEquals(0, anchor.writes)
+        assertEquals(HistoryAccess.Since(stored - window), access(granted(exercise), anchor, stored.plusSeconds(1)))
+    }
+
+    @Test
+    fun `whole with a stored anchor does not write`() {
+        val anchor = FakeAnchor(n.minusSeconds(60))
+        assertEquals(HistoryAccess.Whole, access(granted(history), anchor))
+        assertEquals(0, anchor.writes)
     }
 
     @Test
