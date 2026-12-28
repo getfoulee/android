@@ -43,6 +43,8 @@ below were checked on 2026-12-28.
 - When a read of the granted permissions succeeds and the set holds no health permission, it
   removes the anchor, as the platform does. It never removes it on `Unavailable`, `Failed` or an
   exception. If the stored anchor is after now (clock moved back), the adapter treats it as now.
+  Residual risk: if the clock went back past the platform grant time, that cutoff is earlier than
+  the real one. Very rare, accepted.
 - **Storage:** a private `SharedPreferences` file, written by the adapter. No new library. The
   `sharedpref` domain is already excluded from every backup and transfer path in
   `data_extraction_rules.xml`, and `allowBackup` is false. That is required, not only allowed: an
@@ -57,17 +59,19 @@ below were checked on 2026-12-28.
   sealed interface HistoryAccess {
       data object Whole : HistoryAccess                     // READ_HEALTH_DATA_HISTORY granted
       data class Since(val cutoff: Instant) : HistoryAccess // anchor minus 30 x 24 h
-      data object NotAllowed : HistoryAccess                // no health permission granted
+      data object NotAllowed : HistoryAccess                // no health permission at all
       data object Unavailable : HistoryAccess
       data object Failed : HistoryAccess
   }
   ```
 
-  The adapter decides from `getGrantedPermissions()`. It does not check the feature. Not verified:
-  that `READ_HEALTH_DATA_HISTORY` never appears in `getGrantedPermissions()` on API 34 without
-  SDK extension 13, or on the Health Connect app path (Android 13 and below). The check goes in
-  the emulator list of #4 and the tests of #40. Asking for the permission, with the feature check,
-  belongs to #6.
+  The adapter returns `Whole` only when `READ_HEALTH_DATA_HISTORY` is in `getGrantedPermissions()`
+  **and** `client.features.getFeatureStatus(FEATURE_READ_HEALTH_DATA_HISTORY)` is
+  `FEATURE_STATUS_AVAILABLE`; otherwise `Since`. The feature check is a local call, so the design
+  needs no claim about what the platform does with a permission it does not offer (not verified,
+  and no longer needed). `NotAllowed` means no health permission at all: `Since` and `Whole` can
+  come with `READ_EXERCISE` missing, so #39 still maps `SessionRead.NotAllowed`. Asking for the
+  permission belongs to #6. `minSdk` is 34, so only the platform module applies.
 - **The day**, in the use case: `readableFrom` is the first local day in `zone` whose start is at
   or after `cutoff`. If that day is after `today`, it is `today` (guard: the adapter already
   maps a future anchor to now).
@@ -75,11 +79,14 @@ below were checked on 2026-12-28.
   always reads `StreakCalculator.historyWindowDays`, limited or not (`TodayStore.refresh`), because
   a different window makes the record diverge (iOS #176). Only `readableFrom` differs.
 - `TodayAndStreak.of` no longer takes `readableFrom`; it asks `HistoryLimit`.
-  - `Since`: reads the window, `Streak.of(..., readableFrom)`.
+  - `Since`: reads the window, keeps the days from `readableFrom` on. `ActiveMinutes.daily` gets
+    those days only; earlier days are 0 (iOS reads nothing there either, so `best` is the same).
+    The partial cutoff day is not counted. `Streak.of(..., readableFrom)`.
   - `Whole`: reads the window, `Streak.of(..., readableFrom = null)`.
   - When `readableFrom` is older than the window start, it is kept as is, not clamped: iOS passes
     `historyStart` unchanged to `reachesHistoryStart` (`TodaySnapshotBuilder.streakLimit`), and a
-    streak cannot reach a day older than the history it was given, so it stays exact. #39 asks
+    streak cannot reach a day older than the history it was given, so it is capped by the window,
+    as with `Whole`, and `isAtLeast` is false. #39 asks
     for a case in `contract/streak.json` (`readableFrom` older than the window).
   - `NotAllowed`, `Unavailable`, `Failed`: the matching `TodayResult`, without reading sessions.
 
@@ -97,7 +104,8 @@ below were checked on 2026-12-28.
   running, the app never sees the gap and keeps the old anchor. Its cutoff is then up to the gap
   earlier than the real one, and a streak can look broken on days the platform hides. No public
   signal tells the app. To revisit if Health Connect publishes the grant time.
-- A `Whole` streak of 379 days or more shows an exact number capped by the window, as on iOS.
+- A streak of 379 days or more, with `Whole` or with `Since` and an anchor older than the window,
+  shows a number capped by the window, as on iOS.
 - On the first readable day, a session that starts before the cutoff is dropped whole (ADR 0004),
   so that day can lose minutes after the cutoff. Known gap, for the product owner.
 - Revoking a runtime permission may kill the app, so revoke-all then grant again may be the usual
