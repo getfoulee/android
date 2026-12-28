@@ -15,7 +15,8 @@ import java.time.DayOfWeek
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.channels.Channel
@@ -36,7 +37,7 @@ class DataStoreGoalStoreTest {
     private val file get() = File(folder.root, "goal.preferences_pb")
 
     @After
-    fun cancelScopes() = scopes.forEach { it.cancel() }
+    fun cancelScopes() = runBlocking { scopes.forEach { it.coroutineContext[Job]?.cancelAndJoin() } }
 
     private fun dataStore(): DataStore<Preferences> {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
@@ -58,7 +59,7 @@ class DataStoreGoalStoreTest {
     fun `a saved goal survives a restart`() = runBlocking {
         val first = dataStore()
         assertEquals(GoalSave.Saved, DataStoreGoalStore(first).save(weekend()))
-        scopes.forEach { it.cancel() }
+        scopes.forEach { it.coroutineContext[Job]?.cancelAndJoin() }
         scopes.clear()
         assertEquals(weekend(), DataStoreGoalStore(dataStore()).goal.first())
     }

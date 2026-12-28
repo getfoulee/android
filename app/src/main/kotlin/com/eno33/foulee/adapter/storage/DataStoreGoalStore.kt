@@ -4,17 +4,15 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.datastore.preferences.preferencesDataStore
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
 import java.time.DayOfWeek
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -49,12 +47,10 @@ class DataStoreGoalStore(private val store: DataStore<Preferences>) : GoalStore 
 }
 
 /**
- * Build once per process (in the application): two DataStores on one file throw.
- * A corrupt file reads as empty, so the next save works.
+ * The goal DataStore. The delegate keeps one instance per process, so a second one on the same file
+ * (which throws) cannot be built. A corrupt file reads as empty, so the next save works.
  */
-fun goalDataStore(context: Context, scope: CoroutineScope): DataStore<Preferences> =
-    PreferenceDataStoreFactory.create(
-        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-        scope = scope,
-        produceFile = { context.preferencesDataStoreFile("goal") },
-    )
+val Context.goalDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "goal",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
