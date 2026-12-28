@@ -1,5 +1,6 @@
 package com.eno33.foulee.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,13 +24,14 @@ import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.usecase.AccessState
 
-/** Stateless. A null [state] means the first check has not answered yet. */
+/** Stateless. A null [state] means the first check has not answered yet. [canOpenSettings] hides the settings button when nothing handles it. */
 @Composable
 fun AccessScreen(
     state: AccessState?,
     onAsk: () -> Unit,
     onOpenSettings: () -> Unit,
     onRetry: () -> Unit,
+    canOpenSettings: Boolean,
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         when (state) {
@@ -43,13 +45,13 @@ fun AccessScreen(
                 body = listOf(R.string.access_missing_read, R.string.access_missing_why),
             ) {
                 Button(onClick = onAsk) { Text(stringResource(R.string.access_allow)) }
-                OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.access_open_settings)) }
+                if (canOpenSettings) OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.access_open_settings)) }
             }
             AccessState.Unavailable -> Message(
                 title = R.string.access_unavailable_title,
                 body = listOf(R.string.access_unavailable_body),
             ) {
-                Button(onClick = onOpenSettings) { Text(stringResource(R.string.access_open_settings)) }
+                if (canOpenSettings) Button(onClick = onOpenSettings) { Text(stringResource(R.string.access_open_settings)) }
             }
             AccessState.Failed -> Message(
                 title = R.string.access_failed_title,
@@ -62,7 +64,7 @@ fun AccessScreen(
 }
 
 @Composable
-private fun Message(title: Int, body: List<Int>, actions: @Composable () -> Unit) {
+private fun Message(@StringRes title: Int, body: List<Int>, actions: @Composable () -> Unit) {
     Column(
         modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),

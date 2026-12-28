@@ -22,36 +22,43 @@ import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.FouleeTheme
 import com.eno33.foulee.usecase.AccessCheck
 import com.eno33.foulee.usecase.AccessState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val accessCheck: AccessCheck by lazy { accessCheckFactory(this) }
     private var state by mutableStateOf<AccessState?>(null)
+    private val settingsIntent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.RESUMED) { state = accessCheck.state() }
+            repeatOnLifecycle(Lifecycle.State.RESUMED) { refresh() }
         }
         setContent {
-            // The returned set is ignored on purpose: only a fresh check decides.
+            // The returned set is ignored on purpose: coming back resumes the activity, and that check decides.
             val request = rememberLauncherForActivityResult(
                 PermissionController.createRequestPermissionResultContract(),
-            ) { refresh() }
+            ) {}
             FouleeTheme {
                 AccessScreen(
                     state = state,
                     onAsk = { request.launch(setOf(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) },
-                    onOpenSettings = { startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) },
+                    onOpenSettings = { startActivity(settingsIntent) },
                     onRetry = ::refresh,
+                    canOpenSettings = settingsIntent.resolveActivity(packageManager) != null,
                 )
             }
         }
     }
 
+    // Only the latest check may write the state.
+    private var check: Job? = null
+
     private fun refresh() {
-        lifecycleScope.launch { state = accessCheck.state() }
+        check?.cancel()
+        check = lifecycleScope.launch { state = accessCheck.state() }
     }
 
     internal companion object {

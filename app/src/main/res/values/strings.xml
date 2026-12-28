@@ -13,7 +13,7 @@
     <string name="access_allow">Allow access</string>
     <string name="access_open_settings">Open Health Connect settings</string>
     <string name="access_unavailable_title">Health Connect is not available</string>
-    <string name="access_unavailable_body">Health Connect is missing or needs an update. Open its settings, then come back.</string>
+    <string name="access_unavailable_body">Health Connect is missing or needs an update. Update or install it, then come back.</string>
     <string name="access_failed_title">Reading failed</string>
     <string name="access_failed_body">Foulée could not check its access to Health Connect. Try again.</string>
     <string name="access_retry">Try again</string>

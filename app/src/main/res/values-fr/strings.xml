@@ -12,7 +12,7 @@
     <string name="access_allow">Autoriser l’accès</string>
     <string name="access_open_settings">Ouvrir les paramètres de Health Connect</string>
     <string name="access_unavailable_title">Health Connect n’est pas disponible</string>
-    <string name="access_unavailable_body">Health Connect est absent ou doit être mis à jour. Ouvrez ses paramètres, puis revenez.</string>
+    <string name="access_unavailable_body">Health Connect est absent ou doit être mis à jour. Mettez-le à jour ou installez-le, puis revenez.</string>
     <string name="access_failed_title">Lecture impossible</string>
     <string name="access_failed_body">Foulée n’a pas pu vérifier son accès à Health Connect. Réessayez.</string>
     <string name="access_retry">Réessayer</string>

@@ -3,6 +3,12 @@
 
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
 
+    <queries>
+        <intent>
+            <action android:name="android.health.connect.action.HEALTH_HOME_SETTINGS" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
