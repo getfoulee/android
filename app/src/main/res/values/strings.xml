@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Foulée</string>
+    <string name="privacy_title">Your data stays on your phone</string>
+    <string name="privacy_read">What Foulée reads: your exercise sessions from Health Connect, with their start, end and pauses.</string>
+    <string name="privacy_why">Why: to show the minutes you moved today and your streak of days.</string>
+    <string name="privacy_local">Nothing leaves your phone. The app has no internet access.</string>
+    <string name="privacy_write">Foulée never writes anything to Health Connect.</string>
+    <string name="privacy_remove">To remove access, open Health Connect settings, choose Foulée and turn off its permissions.</string>
 </resources>
