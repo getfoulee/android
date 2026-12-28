@@ -2,6 +2,15 @@
 
 Dated facts, each with its source. Newest first.
 
+## 2026-12-28 (Compose for #4)
+
+- Compose BOM 2026.12.00 (2026-12-02), activity-compose 1.13.1 (2026-12-18),
+  lifecycle-runtime-compose 2.11.1 (2026-11-19), material3 1.5.0 and ui 1.13.1 from the BOM. Source:
+  Google Maven metadata and POM `Last-Modified`.
+- Adding them to `app` leaves the merged release manifest with one permission, no `INTERNET`, and adds
+  the exported `ProfileInstallReceiver` guarded by `DUMP`. Source: `:app:processReleaseMainManifest`
+  in a throwaway worktree at 518f6a1. See ADR 0006.
+
 ## 2026-12-28 (tech watch)
 
 Repo state: there is no `gradle/libs.versions.toml` and no Gradle wrapper yet (issue 2 creates the
