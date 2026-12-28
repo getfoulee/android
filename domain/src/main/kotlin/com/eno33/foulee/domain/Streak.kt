@@ -10,6 +10,9 @@ data class Goal(val minutes: Int, private val chosenDays: Set<DayOfWeek>) {
     fun isActive(day: LocalDate): Boolean = day.dayOfWeek in activeDays
 
     companion object {
+        /** The minutes the screen offers. `Goal` itself accepts any value. */
+        val MinuteChoices: IntProgression = 10..60 step 5
+
         /** What a new install starts with, as on iOS. */
         val Default = Goal(
             minutes = 20,
@@ -18,6 +21,16 @@ data class Goal(val minutes: Int, private val chosenDays: Set<DayOfWeek>) {
             ),
         )
     }
+}
+
+/**
+ * This set with [day] added, or removed if present. With [keepingOne], removing the last day
+ * returns the set unchanged.
+ */
+fun Set<DayOfWeek>.toggling(day: DayOfWeek, keepingOne: Boolean = false): Set<DayOfWeek> = when {
+    day !in this -> this + day
+    keepingOne && size == 1 -> this
+    else -> this - day
 }
 
 /**
