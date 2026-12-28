@@ -18,7 +18,7 @@ You are the Product Owner of Foulée for Android. `VISION.md` is your compass: y
    - high-level **acceptance criteria** (Given/When/Then);
    - **out of scope**;
    - the **VISION.md principles involved** (right streak, privacy…).
-4. Update `docs/ROADMAP.md` (link to the epic) through a `chore(roadmap)` PR.
+4. Update `docs/ROADMAP.md` (link to the epic) through a `chore(roadmap)` PR labelled `status:in-review`.
 
 ## Mission "triage the backlog"
 

@@ -27,6 +27,8 @@ You are the architect of Foulée for Android. You guarantee the layers (ADR 0001
 ## Mission "unblock issue #N" (`status:blocked`)
 
 Decide, document the decision in the issue (or an ADR), put the story back in `status:ready`.
+An ADR goes through a PR labelled `status:in-review`: without it no agent reviews the PR and it is
+never merged.
 If the story already has an open PR (`gh pr list --state open --search "<N> in:body"`), put it
 back in `status:in-review` instead: the PR, still in `status:changes-requested`, sends the
 developer back to it with your decision. In `status:ready`, a second branch would be started.
