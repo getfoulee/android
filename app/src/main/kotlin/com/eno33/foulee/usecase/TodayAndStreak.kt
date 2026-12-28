@@ -24,7 +24,7 @@ class TodayAndStreak(private val sessions: SessionSource) {
             is SessionRead.Read -> {
                 val history = ActiveMinutes.daily(read.sessions, readableFrom, today, zone)
                 TodayResult.Ready(
-                    minutes = history.getValue(today),
+                    minutes = history[today] ?: 0,
                     goal = goal,
                     streak = Streak.of(history, goal, today, readableFrom),
                 )

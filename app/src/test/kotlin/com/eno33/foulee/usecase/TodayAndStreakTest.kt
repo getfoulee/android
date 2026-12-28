@@ -64,9 +64,11 @@ class TodayAndStreakTest {
 
     @Test
     fun `a partial day before readableFrom does not enter the streak`() {
-        val base = listOf(session(today, 7, 25))
+        val base = (0L..3L).map { session(today.minusDays(it), 7, 30) }
         val withPartial = base + session(readableFrom.minusDays(1), 22, 60)
         assertEquals(ready(base), ready(withPartial))
+        assertEquals(4, ready(withPartial).streak.current)
+        assertEquals(4, ready(withPartial).streak.best)
     }
 
     @Test
@@ -100,7 +102,14 @@ class TodayAndStreakTest {
             results += useCase.of(everyDay, today, paris, readableFrom)
             results += useCase.of(everyDay, today.plusDays(1), paris, readableFrom)
         }.startCoroutine(Continuation(EmptyCoroutineContext) { it.getOrThrow() })
-        assertEquals(3, source.asked.size)
+        assertEquals(
+            listOf(
+                DayRange(readableFrom, today) to ZoneId.of("UTC"),
+                DayRange(readableFrom, today) to paris,
+                DayRange(readableFrom, today.plusDays(1)) to paris,
+            ),
+            source.asked,
+        )
         assertEquals(listOf(40, 0, 40), results.map { (it as TodayResult.Ready).minutes })
     }
 
@@ -109,6 +118,15 @@ class TodayAndStreakTest {
         val result = ready(emptyList())
         assertEquals(0, result.minutes)
         assertEquals(0, result.streak.current)
+    }
+
+    @Test
+    fun `readableFrom after today gives zero minutes instead of throwing`() {
+        val source = FakeSource(SessionRead.Read(emptyList()))
+        var result: TodayResult? = null
+        suspend { TodayAndStreak(source).of(everyDay, today, paris, today.plusDays(1)) }
+            .startCoroutine(Continuation(EmptyCoroutineContext) { result = it.getOrThrow() })
+        assertEquals(0, (result as TodayResult.Ready).minutes)
     }
 
     @Test
