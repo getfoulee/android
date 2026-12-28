@@ -57,21 +57,30 @@ on 2026-12-28.
   reads as `Goal.Default` and the next save works. The adapter also catches `IOException` only, on
   the read (the flow then emits `Goal.Default` and completes) and on the write (`Failed`), and never
   swallows `CancellationException`.
-- **Stored data is untrusted.** A stored `minutes` not in `Goal.MinuteChoices`, or a `days` mask of
-  0 or above 127, is read as `Goal.Default` as a whole. A missing key is the same. Mask 0 is refused
+- **Stored data is untrusted.** A stored `minutes` not in `Goal.MinuteChoices`, or a `days` mask
+  outside `1..127`, is read as `Goal.Default` as a whole. A missing key is the same. Mask 0 is refused
   although the domain reads an empty set as every day, because the last-day guard makes 0 unreachable
   from the screen. `save` accepts any `Goal`: the screen is its only caller. The storage story builds
-  goals from `activeDays` in its tests, since `Goal` equality uses its normalised days.
-- **Domain, as on iOS:**
+  goals from `activeDays` in its tests, since `Goal` equality compares the chosen days, not
+  `activeDays`: an empty set saved reads back as
+  the 7 days.
+- **Domain:**
   - The minutes choice is a pure value in `domain`: `Goal.MinuteChoices = 10..60 step 5`. `Goal`
     itself keeps accepting any `Int`, so the shared cases and the streak keep the iOS rule. The
-    screen offers only `MinuteChoices`, and the adapter refuses anything else on read.
+    screen offers only `MinuteChoices`, and the adapter refuses anything else on read. `MinuteChoices` is an Android
+    addition: iOS keeps the range in the screen.
   - The day toggle is ported to `domain` with the same behaviour as `toggling(_:keepingOne:)`.
     Its three iOS cases become a new shared file, `contract/day-toggle.json`. `contract/` is
     protected, so the board adds that file and its row in `contract/README.md`, not an agent. The
-    domain story tests the toggle with unit tests meanwhile.
-- No dependency injection: the application joins `GoalStore` to the screens by hand, as for
-  `AccessCheck`.
+    domain story tests the toggle with unit tests meanwhile. The toggle takes `activeDays`, not the
+    raw chosen days: an empty set means every day on Android, whereas iOS semantics would give
+    `{day}`. Unreachable today (mask 0 refused, last-day guard), but the toggle must not rely on it.
+- **One DataStore per process.** Two active DataStores on one file throw `IllegalStateException`
+  (1.3.0 `FileStorage.kt:50-58`) and the default scope is never cancelled. So the DataStore is built
+  once, held by the application (or a top-level `preferencesDataStore` delegate), and the adapter
+  receives it. It is never built per activity as `AccessCheck` is (`MainActivity.kt:29`): an activity
+  recreation would crash.
+- No dependency injection: the application joins `GoalStore` to the screens by hand.
 
 ## Rejected
 
