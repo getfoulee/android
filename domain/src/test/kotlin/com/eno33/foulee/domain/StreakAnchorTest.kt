@@ -26,14 +26,20 @@ class StreakAnchorTest {
 
     @Test
     fun `an anchor after a run of rest days still sees the active day before it`() {
-        // History starts on a Thursday: Thu to Sun are rest days, Wednesday before them is active.
-        val first = LocalDate.of(2026, 12, 3)
-        val days = history(first).filterKeys { it >= first }
+        // History starts on a Sunday: Thu to Sat are rest days, Wednesday 4 days back is active.
+        val first = LocalDate.of(2026, 12, 6)
+        val days = history(first)
         assertEquals(
             Streak.of(days, weekdays, today, first.minusDays(30)),
             Streak.of(days, weekdays, today, today.minusYears(10)),
         )
         assertEquals(false, Streak.of(days, weekdays, today, today.minusYears(10)).isAtLeast)
+    }
+
+    @Test(timeout = 1000)
+    fun `a far anchor builds no map larger than the history`() {
+        val days = history(today.minusDays(10))
+        assertEquals(Streak(11, 11, false), Streak.of(days, Goal(20, emptySet()), today, today.minusYears(100_000)))
     }
 
     @Test

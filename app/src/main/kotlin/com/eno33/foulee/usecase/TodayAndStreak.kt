@@ -28,7 +28,7 @@ class TodayAndStreak(private val sessions: SessionSource, private val history: H
             HistoryAccess.Failed -> TodayResult.Failed
         }
 
-    /** Always the same window, limited or not, so the record matches iOS. Days before [readableFrom] are not read. */
+    /** Always the same window, limited or not, so the record matches iOS. Days before [readableFrom] are not counted. */
     private suspend fun read(goal: Goal, today: LocalDate, zone: ZoneId, readableFrom: LocalDate?): TodayResult {
         val window = DayRange(today.minusDays(WINDOW_DAYS - 1), today)
         return when (val read = sessions.sessions(window, zone)) {

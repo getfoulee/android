@@ -107,17 +107,23 @@ class TodayAndStreakTest {
     @Test
     fun `a cutoff later today makes today the first readable day`() {
         val cutoff = today.atTime(15, 0).atZone(paris).toInstant()
-        val sessions = daysUpTo(today, 3).filter { it.start >= cutoff } + session(today, 16, 30)
+        val sessions = listOf(session(today, 16, 30))
         assertEquals(Streak(current = 1, best = 1, isAtLeast = true), ready(sessions, access = HistoryAccess.Since(cutoff)).streak)
     }
 
     @Test
-    fun `a cutoff in the future gives today, not an empty range or no exercise`() {
+    fun `a cutoff in the future reads the window and gives an empty streak`() {
         val cutoff = midnight(today.plusDays(5))
         val source = FakeSource(SessionRead.Read(daysUpTo(today, 3).filter { it.start >= cutoff }))
         val result = run(source, HistoryAccess.Since(cutoff)) as TodayResult.Ready
         assertEquals(listOf(window to paris), source.asked)
         assertEquals(Streak(current = 0, best = 0, isAtLeast = false), result.streak)
+    }
+
+    @Test
+    fun `the streak counts no day before the first readable day`() {
+        val result = run(FakeSource(SessionRead.Read(emptyList())), goal = Goal(minutes = 0, chosenDays = emptySet())) as TodayResult.Ready
+        assertEquals(Streak(current = 4, best = 4, isAtLeast = true), result.streak)
     }
 
     @Test
