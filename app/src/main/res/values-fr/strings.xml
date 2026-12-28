@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="privacy_title">Vos données restent sur votre téléphone</string>
-    <string name="privacy_read">Ce que Foulée lit : vos séances d’exercice dans Health Connect, avec leur début, leur fin et leurs pauses.</string>
-    <string name="privacy_why">Pourquoi : afficher les minutes bougées aujourd’hui et votre série de jours.</string>
+    <string name="privacy_read">Ce que Foulée lit : vos séances d’exercice dans Health Connect, avec leur début, leur fin et leurs pauses.</string>
+    <string name="privacy_why">Pourquoi : afficher les minutes bougées aujourd’hui et votre série de jours.</string>
     <string name="privacy_local">Rien ne quitte votre téléphone. L’application n’a pas accès à Internet.</string>
     <string name="privacy_write">Foulée n’écrit jamais rien dans Health Connect.</string>
     <string name="privacy_remove">Pour retirer l’accès, ouvrez les paramètres de Health Connect, choisissez Foulée et désactivez ses autorisations.</string>

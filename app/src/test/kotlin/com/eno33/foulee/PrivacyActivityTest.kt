@@ -1,14 +1,19 @@
 package com.eno33.foulee
 
+import android.content.ComponentName
 import android.content.Intent
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.core.view.WindowCompat
 import androidx.test.core.app.ApplicationProvider
 import com.eno33.foulee.ui.PrivacyActivity
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,52 +25,38 @@ class PrivacyManifestTest {
     private val manifest =
         DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
 
-    private fun activity(tag: String, name: String): Element =
-        (0 until manifest.getElementsByTagName(tag).length)
-            .map { manifest.getElementsByTagName(tag).item(it) as Element }
-            .first { it.getAttribute("android:name") == name }
+    private fun elements(tag: String, within: Element? = null): List<Element> {
+        val nodes = within?.getElementsByTagName(tag) ?: manifest.getElementsByTagName(tag)
+        return (0 until nodes.length).map { nodes.item(it) as Element }
+    }
 
     @Test
     fun `the only health permission is READ_EXERCISE`() {
-        val names = (0 until manifest.getElementsByTagName("uses-permission").length)
-            .map { (manifest.getElementsByTagName("uses-permission").item(it) as Element).getAttribute("android:name") }
+        val names = elements("uses-permission").map { it.getAttribute("android:name") }
         assertEquals(listOf("android.permission.health.READ_EXERCISE"), names)
     }
 
     @Test
     fun `the settings intent is visible to the package manager`() {
-        val actions = (0 until manifest.getElementsByTagName("queries").length)
-            .flatMap { i ->
-                val queries = manifest.getElementsByTagName("queries").item(i) as Element
-                (0 until queries.getElementsByTagName("action").length)
-                    .map { (queries.getElementsByTagName("action").item(it) as Element).getAttribute("android:name") }
-            }
+        val actions = elements("queries").flatMap { q -> elements("action", q).map { it.getAttribute("android:name") } }
         // Value of HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS on API 34+, read in the 1.1.0 aar.
         assertEquals(listOf("android.health.connect.action.HEALTH_HOME_SETTINGS"), actions)
     }
 
     @Test
-    fun `alias is exported and guarded by the view permission usage permission`() {
-        val alias = activity("activity-alias", ".ViewPermissionUsageActivity")
-        assertEquals("true", alias.getAttribute("android:exported"))
-        assertEquals("android.permission.START_VIEW_PERMISSION_USAGE", alias.getAttribute("android:permission"))
-        assertEquals(".ui.PrivacyActivity", alias.getAttribute("android:targetActivity"))
-    }
-
-    @Test
-    fun `privacy activity is not exported and has no intent filter`() {
-        val privacy = activity("activity", ".ui.PrivacyActivity")
-        assertEquals("false", privacy.getAttribute("android:exported"))
-        assertEquals(0, privacy.getElementsByTagName("intent-filter").length)
+    fun `privacy activity has no intent filter`() {
+        val privacy = elements("activity").first { it.getAttribute("android:name") == ".ui.PrivacyActivity" }
+        assertEquals(emptyList<Element>(), elements("intent-filter", privacy))
     }
 }
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class PrivacyResolutionTest {
+    private val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+
     @Test
     fun `view permission usage intent resolves to privacy activity through the alias`() {
-        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
         val intent =
             Intent("android.intent.action.VIEW_PERMISSION_USAGE")
                 .addCategory("android.intent.category.HEALTH_PERMISSIONS")
@@ -73,15 +64,36 @@ class PrivacyResolutionTest {
         val info = context.packageManager.resolveActivity(intent, 0)
         assertNotNull(info)
         assertEquals("com.eno33.foulee.ViewPermissionUsageActivity", info?.activityInfo?.name)
-        assertEquals(
-            "com.eno33.foulee.ui.PrivacyActivity",
+    }
+
+    @Test
+    fun `merged alias is exported, guarded and targets the privacy activity`() {
+        val info =
             context.packageManager.getActivityInfo(
-                android.content.ComponentName(context, "com.eno33.foulee.ViewPermissionUsageActivity"),
+                ComponentName(context, "com.eno33.foulee.ViewPermissionUsageActivity"),
                 0,
-            ).targetActivity,
-        )
+            )
+        assertTrue(info.exported)
+        assertEquals("android.permission.START_VIEW_PERMISSION_USAGE", info.permission)
+        assertEquals("com.eno33.foulee.ui.PrivacyActivity", info.targetActivity)
+    }
+
+    @Test
+    fun `merged privacy activity is not exported`() {
+        val info = context.packageManager.getActivityInfo(ComponentName(context, PrivacyActivity::class.java), 0)
+        assertFalse(info.exported)
     }
 }
+
+private val privacyStrings =
+    listOf(
+        R.string.privacy_title,
+        R.string.privacy_read,
+        R.string.privacy_why,
+        R.string.privacy_local,
+        R.string.privacy_write,
+        R.string.privacy_remove,
+    )
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en")
@@ -90,8 +102,9 @@ class PrivacyActivityEnTest {
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
     @Test
-    fun `renders the rationale in English`() {
-        rule.onNodeWithText("Your data stays on your phone").assertExists()
+    fun `renders every privacy string in English`() {
+        assertEquals("Your data stays on your phone", rule.activity.getString(R.string.privacy_title))
+        privacyStrings.forEach { rule.onNodeWithText(rule.activity.getString(it)).assertExists() }
     }
 }
 
@@ -102,7 +115,36 @@ class PrivacyActivityFrTest {
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
     @Test
-    fun `renders the rationale in French`() {
-        rule.onNodeWithText("Vos données restent sur votre téléphone").assertExists()
+    fun `renders every privacy string in French`() {
+        assertEquals("Vos données restent sur votre téléphone", rule.activity.getString(R.string.privacy_title))
+        privacyStrings.forEach { rule.onNodeWithText(rule.activity.getString(it)).assertExists() }
     }
+
+    @Test
+    fun `colons in the explanatory lines follow a no-break space`() {
+        listOf(R.string.privacy_read, R.string.privacy_why).forEach {
+            assertTrue(rule.activity.getString(it).contains(" :"))
+        }
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "notnight")
+class PrivacyActivityStatusBarTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<PrivacyActivity>()
+
+    @Test
+    fun `status bar icons are dark in light mode`() {
+        assertTrue(lightIcons(rule.activity))
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    fun `status bar icons are light in night mode`() {
+        assertFalse(lightIcons(rule.activity))
+    }
+
+    private fun lightIcons(activity: ComponentActivity): Boolean =
+        WindowCompat.getInsetsController(activity.window, activity.window.decorView).isAppearanceLightStatusBars
 }
