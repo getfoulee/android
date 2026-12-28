@@ -69,8 +69,5 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
-    testImplementation(platform(libs.composeBom))
     testImplementation(libs.compose.ui.test.junit4)
-    debugImplementation(platform(libs.composeBom))
-    debugImplementation(libs.compose.ui.test.manifest)
 }
