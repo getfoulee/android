@@ -6,6 +6,7 @@ junit = "4.13.2"
 robolectric = "4.18.1"
 healthConnect = "1.1.0"
 composeBom = "2026.12.00"
+coreKtx = "1.20.0"
 activityCompose = "1.13.1"
 lifecycle = "2.11.1"
 
@@ -14,8 +15,9 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 health-connect = { module = "androidx.health.connect:connect-client", version.ref = "healthConnect" }
+core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 
-composeBom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
