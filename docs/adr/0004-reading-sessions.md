@@ -76,11 +76,13 @@ checked on 2026-12-28.
 - `Unavailable` comes from `HealthConnectClient.getSdkStatus` before any read. `SecurityException`
   gives `NotAllowed` (this also covers a background read without `READ_HEALTH_DATA_IN_BACKGROUND`,
   from the documentation, not verified at the source). `IOException`, `RemoteException` and
-  `IllegalStateException` give `Failed`. `IllegalArgumentException` is not mapped, so it crashes.
-  It can mean a bad request built by the adapter, but also a foreign record that the platform
+  `IllegalStateException` give `Failed`. `IllegalArgumentException` also gives `Failed` (board decision,
+  #32): it can mean a bad request built by the adapter, but also a foreign record that the platform
   accepts and `ExerciseSessionRecord` refuses (`require` on overlap, range and segment type, built
-  in `RecordConverters.kt` on read): that would crash on every launch. Whether the platform
-  validates the same way is not verified; #31 decides if it must become `Failed`.
+  in `RecordConverters.kt` on read), and one invalid record written by another app must never crash
+  Foulée on every launch. A page token that comes back (any page already seen) also gives `Failed`, instead of
+  paging for ever. The availability check comes first, so an inverted range on an unavailable
+  Health Connect gives `Unavailable`, not `Read(emptyList())`.
   `CancellationException` is caught first and rethrown.
 - The first readable day (ADR 0003) is not part of this port: issue #5 decides it.
 
