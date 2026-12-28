@@ -4,7 +4,7 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
 
 | File | Rule | Cases |
 |---|---|---|
-| `streak.json` | Current streak, record, "at least" | 17 |
+| `streak.json` | Current streak, record, "at least" | 16 |
 | `active-minutes.json` | Minutes per day from sessions | 14 |
 
 ## Format
