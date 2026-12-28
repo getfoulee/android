@@ -50,17 +50,26 @@ on 2026-12-28.
   }
   ```
 
-  The adapter lives in `com.eno33.foulee.adapter.storage`. It catches `IOException` only, on the
-  read (the flow then emits `Goal.Default`) and on the write (`Failed`), and never swallows
-  `CancellationException`.
-- **Stored data is untrusted.** A stored `minutes` outside 10 to 60 or not a multiple of 5, or a
-  `days` mask of 0 or above 127, is read as `Goal.Default` as a whole. A missing key is the same.
+  The adapter lives in `com.eno33.foulee.adapter.storage`. The DataStore is built with
+  `corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }` (both in 1.3.0), because
+  the default handler rethrows `CorruptionException` (an `IOException`) and `updateData` reads the
+  file first: a corrupt file would make every `save` fail for good. With the handler, a corrupt file
+  reads as `Goal.Default` and the next save works. The adapter also catches `IOException` only, on
+  the read (the flow then emits `Goal.Default` and completes) and on the write (`Failed`), and never
+  swallows `CancellationException`.
+- **Stored data is untrusted.** A stored `minutes` not in `Goal.MinuteChoices`, or a `days` mask of
+  0 or above 127, is read as `Goal.Default` as a whole. A missing key is the same. Mask 0 is refused
+  although the domain reads an empty set as every day, because the last-day guard makes 0 unreachable
+  from the screen. `save` accepts any `Goal`: the screen is its only caller. The storage story builds
+  goals from `activeDays` in its tests, since `Goal` equality uses its normalised days.
 - **Domain, as on iOS:**
   - The minutes choice is a pure value in `domain`: `Goal.MinuteChoices = 10..60 step 5`. `Goal`
     itself keeps accepting any `Int`, so the shared cases and the streak keep the iOS rule. The
     screen offers only `MinuteChoices`, and the adapter refuses anything else on read.
-  - The day toggle is ported to `domain` with the same behaviour as `toggling(_:keepingOne:)`,
-    and its three iOS cases become a new shared file, `contract/day-toggle.json`.
+  - The day toggle is ported to `domain` with the same behaviour as `toggling(_:keepingOne:)`.
+    Its three iOS cases become a new shared file, `contract/day-toggle.json`. `contract/` is
+    protected, so the board adds that file and its row in `contract/README.md`, not an agent. The
+    domain story tests the toggle with unit tests meanwhile.
 - No dependency injection: the application joins `GoalStore` to the screens by hand, as for
   `AccessCheck`.
 
@@ -78,6 +87,9 @@ on 2026-12-28.
 
 - The release manifest must still have no `INTERNET`. Not verified on a merged manifest: the
   storage story runs `:app:processReleaseMainManifest` and the permission gate.
-- A new shared file means an issue on the iOS repository, as `contract/README.md` asks.
+- A new shared file means an issue on the iOS repository, as `contract/README.md` asks, and a
+  `type:chore area:factory` issue for the board to add it.
+- After a transient read error the flow completes, so the home screen stops following saves until it
+  collects again. Accepted: with corruption handled, such errors are rare.
 - The goal is not restored after a reinstall or on a new phone. This is on purpose (principle 2).
 - Nothing here was seen on an emulator or a phone.
