@@ -4,5 +4,7 @@
     <style name="Theme.Foulee" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+        <!-- Material 3 default light surface, as FouleeTheme: no OEM colour before Compose draws. -->
+        <item name="android:windowBackground">#FFFEF7FF</item>
     </style>
 </resources>
