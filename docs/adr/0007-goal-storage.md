@@ -1,0 +1,83 @@
+# ADR 0007: storing the goal and the active days
+
+- Status: accepted (2026-12)
+
+## Context
+
+Issue #7 lets the user choose the daily goal in minutes and the active days. The choice must
+survive a restart, stay on the phone, stay out of every backup and transfer, and the home screen
+must follow a change at once. Nothing in `app` stores anything today. The facts below were checked
+on 2026-12-28.
+
+- iOS (`getfoulee/foulee` at 08536c3):
+  - The goal screen offers 10 to 60 minutes in steps of 5
+    (`Foulee/Features/Settings/SettingsGoalsPage.swift:29-31`). The limit lives in the screen only:
+    the streak counts a day as met when `minutes >= goalMinutes`
+    (`FouleeDomain/Sources/Streak/StreakCalculator.swift:44`).
+  - The rule "the last active day cannot be unticked" is in the domain:
+    `Set<Weekday>.toggling(_:keepingOne:)` (`FouleeDomain/Sources/Preferences/Weekday.swift`),
+    tested by `FouleeDomainTests/WeekdayToggleTests.swift` (three cases).
+  - iOS stores the days as a 7-bit mask, Monday on bit 0, in `UserDefaults`.
+- `androidx.datastore:datastore-preferences` 1.3.0 is the latest stable release (Google Maven
+  `maven-metadata.xml`: 1.3.0-rc01, 1.3.0, then 1.4.0-alpha01). POM `Last-Modified`
+  2026-10-21, so older than 7 days. Licence Apache 2.0 (POM).
+- `uses-sdk minSdkVersion="24"` and no `<uses-permission>` in the AAR manifests of
+  `datastore-preferences-android`, `datastore-android`, `datastore-core-android` and
+  `datastore-preferences-core-android` 1.3.0. Compile dependencies: `kotlin-stdlib` 2.2.20,
+  `kotlinx-coroutines-core` 1.9.0, `okio-jvm` 3.17.0, `annotation-jvm` 1.9.1 (POMs).
+- 1.3.0 sources: `DataStore.data` is a `Flow<T>`, writes go through `suspend fun updateData`.
+  `Context.preferencesDataStoreFile(name)` is `filesDir/datastore/<name>.preferences_pb`, which is
+  the `file` domain. `data_extraction_rules.xml` already excludes `file` from cloud backup, device
+  transfer and the iOS transfer.
+
+## Decision
+
+- **Storage:** Preferences DataStore, `androidx.datastore:datastore-preferences` 1.3.0, one file
+  named `goal`, in `app` only. Two keys: `minutes` (Int) and `days` (Int, the iOS bitmask, Monday
+  on bit 0). No other storage library.
+- **Port** in `com.eno33.foulee.usecase`:
+
+  ```kotlin
+  interface GoalStore {
+      /** The saved goal, then every later change. [Goal.Default] until a first save. */
+      val goal: Flow<Goal>
+      suspend fun save(goal: Goal): GoalSave
+  }
+
+  sealed interface GoalSave {
+      data object Saved : GoalSave
+      data object Failed : GoalSave   // IOException from updateData
+  }
+  ```
+
+  The adapter lives in `com.eno33.foulee.adapter.storage`. It catches `IOException` only, on the
+  read (the flow then emits `Goal.Default`) and on the write (`Failed`), and never swallows
+  `CancellationException`.
+- **Stored data is untrusted.** A stored `minutes` outside 10 to 60 or not a multiple of 5, or a
+  `days` mask of 0 or above 127, is read as `Goal.Default` as a whole. A missing key is the same.
+- **Domain, as on iOS:**
+  - The minutes choice is a pure value in `domain`: `Goal.MinuteChoices = 10..60 step 5`. `Goal`
+    itself keeps accepting any `Int`, so the shared cases and the streak keep the iOS rule. The
+    screen offers only `MinuteChoices`, and the adapter refuses anything else on read.
+  - The day toggle is ported to `domain` with the same behaviour as `toggling(_:keepingOne:)`,
+    and its three iOS cases become a new shared file, `contract/day-toggle.json`.
+- No dependency injection: the application joins `GoalStore` to the screens by hand, as for
+  `AccessCheck`.
+
+## Rejected
+
+- **SharedPreferences**: no `Flow`, so the home screen would need a hand-written listener to follow
+  a change; writes are fire and forget with `apply()` and give no failure to report.
+- **Proto DataStore**: needs a protobuf schema and plugin for two integers.
+- **Room**: a database for two integers.
+- **A typed refusal in `Goal`** (`Goal.of(...)` returning a sealed result): iOS does not refuse in
+  the domain, the shared cases build goals directly, and the only ways in (the screen and the
+  stored file) are already bounded. It would add a rule iOS does not have.
+
+## Consequences
+
+- The release manifest must still have no `INTERNET`. Not verified on a merged manifest: the
+  storage story runs `:app:processReleaseMainManifest` and the permission gate.
+- A new shared file means an issue on the iOS repository, as `contract/README.md` asks.
+- The goal is not restored after a reinstall or on a new phone. This is on purpose (principle 2).
+- Nothing here was seen on an emulator or a phone.
