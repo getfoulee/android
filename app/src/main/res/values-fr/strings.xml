@@ -6,4 +6,14 @@
     <string name="privacy_local">Rien ne quitte votre téléphone. L’application n’a pas accès à Internet.</string>
     <string name="privacy_write">Foulée n’écrit jamais rien dans Health Connect.</string>
     <string name="privacy_remove">Pour retirer l’accès, ouvrez les paramètres de Health Connect, choisissez Foulée et désactivez ses autorisations.</string>
+    <string name="access_missing_title">Autorisez l’accès à vos séances d’exercice</string>
+    <string name="access_missing_read">Foulée lit vos séances d’exercice dans Health Connect, avec leur début, leur fin et leurs pauses.</string>
+    <string name="access_missing_why">Elle en a besoin pour afficher les minutes bougées aujourd’hui et votre série de jours. Rien ne quitte votre téléphone.</string>
+    <string name="access_allow">Autoriser l’accès</string>
+    <string name="access_open_settings">Ouvrir les paramètres de Health Connect</string>
+    <string name="access_unavailable_title">Health Connect n’est pas disponible</string>
+    <string name="access_unavailable_body">Health Connect est absent ou doit être mis à jour. Ouvrez ses paramètres, puis revenez.</string>
+    <string name="access_failed_title">Lecture impossible</string>
+    <string name="access_failed_body">Foulée n’a pas pu vérifier son accès à Health Connect. Réessayez.</string>
+    <string name="access_retry">Réessayer</string>
 </resources>

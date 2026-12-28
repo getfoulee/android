@@ -24,7 +24,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "notnight")
 class MainActivityTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val install = FakeAccessRule(FakeAccess())
+
+    @get:Rule(order = 1)
     val rule = createAndroidComposeRule<MainActivity>()
 
     @Test

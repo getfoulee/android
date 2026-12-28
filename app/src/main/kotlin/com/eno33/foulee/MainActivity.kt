@@ -1,33 +1,61 @@
 package com.eno33.foulee
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.eno33.foulee.adapter.healthconnect.healthConnectAccessCheck
+import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.FouleeTheme
+import com.eno33.foulee.usecase.AccessCheck
+import com.eno33.foulee.usecase.AccessState
+import kotlinx.coroutines.launch
 
-/** Placeholder screen: the access screen replaces its content in a later story. */
 class MainActivity : ComponentActivity() {
+    private val accessCheck: AccessCheck by lazy { accessCheckFactory(this) }
+    private var state by mutableStateOf<AccessState?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) { state = accessCheck.state() }
+        }
         setContent {
+            // The returned set is ignored on purpose: only a fresh check decides.
+            val request = rememberLauncherForActivityResult(
+                PermissionController.createRequestPermissionResultContract(),
+            ) { refresh() }
             FouleeTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-                    }
-                }
+                AccessScreen(
+                    state = state,
+                    onAsk = { request.launch(setOf(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) },
+                    onOpenSettings = { startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) },
+                    onRetry = ::refresh,
+                )
             }
         }
+    }
+
+    private fun refresh() {
+        lifecycleScope.launch { state = accessCheck.state() }
+    }
+
+    internal companion object {
+        /** Replaced by tests. */
+        var accessCheckFactory: (Context) -> AccessCheck = ::healthConnectAccessCheck
     }
 }

@@ -87,3 +87,14 @@ class PrivacyActivityFrTest {
         rule.onNodeWithText("Vos données restent sur votre téléphone").assertExists()
     }
 }
+
+class AccessManifestTest {
+    @Test
+    fun `the only health permission is READ_EXERCISE`() {
+        val manifest =
+            DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+        val names = (0 until manifest.getElementsByTagName("uses-permission").length)
+            .map { (manifest.getElementsByTagName("uses-permission").item(it) as Element).getAttribute("android:name") }
+        assertEquals(listOf("android.permission.health.READ_EXERCISE"), names)
+    }
+}
