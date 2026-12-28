@@ -194,6 +194,25 @@ class HealthConnectSessionsTest {
     }
 
     @Test
+    fun `reports failed on an illegal argument exception`() {
+        assertEquals(SessionRead.Failed, read(failing(IllegalArgumentException())))
+    }
+
+    @Test
+    fun `reports failed when the same page token comes back`() {
+        val fake = FakePages(
+            listOf(
+                SessionPage(emptyList(), "p2"),
+                SessionPage(emptyList(), "p2"),
+                SessionPage(emptyList(), "p2"),
+            ),
+        )
+
+        assertEquals(SessionRead.Failed, read(fake))
+        assertEquals(2, fake.calls.size)
+    }
+
+    @Test
     fun `reports failed, not a partial read, when the second page throws`() {
         var calls = 0
         val pages = SessionPages { _, _, _ ->

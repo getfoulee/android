@@ -43,6 +43,9 @@ internal class HealthConnectSessions(
             SessionRead.Failed
         } catch (e: IllegalStateException) {
             SessionRead.Failed
+        } catch (e: IllegalArgumentException) {
+            // A foreign invalid record must not crash every launch (ADR 0004, #32).
+            SessionRead.Failed
         }
     }
 
@@ -57,7 +60,10 @@ internal class HealthConnectSessions(
         do {
             val page = pages.read(from, until, token)
             page.records.filter { it.endTime.isAfter(rangeStart) }.mapTo(sessions) { it.toSession() }
-            token = page.next?.takeIf { it.isNotEmpty() }
+            val next = page.next?.takeIf { it.isNotEmpty() }
+            // The same token twice would loop for ever.
+            if (next != null && next == token) return SessionRead.Failed
+            token = next
         } while (token != null)
         return SessionRead.Read(sessions)
     }
@@ -70,7 +76,7 @@ internal class HealthConnectSessions(
     }
 }
 
-/** Forwards to Health Connect and nothing else: checked on an emulator, not by unit tests. */
+/** Forwards to Health Connect and nothing else: to be checked on an emulator (#4), not by unit tests. */
 internal class ClientSessionPages(private val client: HealthConnectClient) : SessionPages {
     override suspend fun read(from: Instant, until: Instant, pageToken: String?): SessionPage {
         val response = client.readRecords(
@@ -85,10 +91,11 @@ internal class ClientSessionPages(private val client: HealthConnectClient) : Ses
 }
 
 fun healthConnectSessions(context: Context): SessionSource {
-    val available = { HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE }
+    val app = context.applicationContext
+    val available = { HealthConnectClient.getSdkStatus(app) == HealthConnectClient.SDK_AVAILABLE }
     // Built on first use, and only when available: getOrCreate would throw otherwise.
     val pages = SessionPages { from, until, token ->
-        ClientSessionPages(HealthConnectClient.getOrCreate(context)).read(from, until, token)
+        ClientSessionPages(HealthConnectClient.getOrCreate(app)).read(from, until, token)
     }
     return HealthConnectSessions(pages, available)
 }
