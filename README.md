@@ -29,7 +29,8 @@ A rule changes there first, then in each app.
 ```
 contract/   cases shared by the iOS and Android apps
 domain/     pure Kotlin: goals, streak, active minutes. No Android import.
-docs/       roadmap, decisions, factory
+docs/       roadmap, decisions, engineering rules, factory
+factory/    orchestrator and gates
 ```
 
 The `app` module (Jetpack Compose, Health Connect, widget) arrives with the first issue.
@@ -41,7 +42,7 @@ The `app` module (Jetpack Compose, Health Connect, widget) arrives with the firs
 | [VISION.md](VISION.md) | What the app is, and what it will never do |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones |
 | [docs/adr/](docs/adr/) | Architecture decisions |
-| [docs/factory/SETUP.md](docs/factory/SETUP.md) | How the project is built, and how to start the factory |
+| [docs/factory/FACTORY.md](docs/factory/FACTORY.md) | How the project is built, and how to start the factory |
 
 ## License
 

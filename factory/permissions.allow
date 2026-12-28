@@ -1,0 +1,10 @@
+# PROTECTED (board). Every permission the release APK may ask for, one per line.
+# INTERNET is refused even if it is written here: see VISION.md, principle 2.
+
+# Health Connect, version 1
+android.permission.health.READ_EXERCISE
+android.permission.health.READ_HEALTH_DATA_HISTORY
+android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND
+
+# Added by AndroidX to protect the app's own broadcast receivers
+com.eno33.foulee.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

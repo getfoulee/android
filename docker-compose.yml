@@ -1,0 +1,29 @@
+name: foulee-android
+
+services:
+  factory:
+    image: foulee-android-agent:dev
+    # The Linux build tools of Android exist for x86-64 only. On an Apple Silicon Mac the image runs
+    # emulated, and slowly: prefer the Windows PC or another x86-64 machine.
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: docker/agent.Dockerfile
+    # Optional: build and gates work without .env; the entrypoint requires its variables at startup.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Same choice as Vigie: rule 1 of CLAUDE.md already covers what this hook asks for.
+      ECC_GATEGUARD: "off"
+    volumes:
+      - workspace:/workspace
+      - gradle-home:/home/factory/.gradle
+    restart: unless-stopped
+    # On WSL2, any other value lets each crash write a dump on the Windows disk (seen on Vigie).
+    ulimits:
+      core: 1
+
+volumes:
+  workspace:
+  gradle-home:
