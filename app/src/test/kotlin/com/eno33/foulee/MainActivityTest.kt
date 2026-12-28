@@ -1,19 +1,46 @@
 package com.eno33.foulee
 
-import org.junit.Assert.assertEquals
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.core.view.WindowCompat
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "notnight")
 class MainActivityTest {
-    @Test
-    fun `starts and shows the app name as title`() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
 
-        assertEquals("Foulée", activity.title.toString())
+    @Test
+    fun `shows the app name`() {
+        rule.onNodeWithText("Foulée").assertExists()
+    }
+
+    @Test
+    fun `status bar icons are dark in light mode`() {
+        assertTrue(lightStatusBarIcons(rule.activity))
+    }
+
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "night")
+class MainActivityNightTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun `status bar icons are light in night mode`() {
+        assertFalse(lightStatusBarIcons(rule.activity))
     }
 }
+
+private fun lightStatusBarIcons(activity: ComponentActivity): Boolean =
+    WindowCompat.getInsetsController(activity.window, activity.window.decorView).isAppearanceLightStatusBars
