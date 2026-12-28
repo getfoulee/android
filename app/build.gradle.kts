@@ -36,7 +36,26 @@ kotlin {
     }
 }
 
+// Robolectric would otherwise download its SDK jar itself into ~/.m2, outside Gradle.
+val robolectricSdk = configurations.create("robolectricSdk") {
+    isCanBeConsumed = false
+}
+
+val syncRobolectricSdk = tasks.register<Sync>("syncRobolectricSdk") {
+    from(robolectricSdk)
+    into(layout.buildDirectory.dir("robolectric-sdk"))
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(syncRobolectricSdk)
+    inputs.files(syncRobolectricSdk.map { it.outputs.files })
+        .withPathSensitivity(PathSensitivity.NAME_ONLY)
+    // Relative path keeps the build-cache key stable across worktrees.
+    systemProperty("robolectric.dependency.dir", "build/robolectric-sdk")
+}
+
 dependencies {
+    robolectricSdk(libs.robolectric.android.all)
     implementation(project(":domain"))
 
     testImplementation(libs.junit)
