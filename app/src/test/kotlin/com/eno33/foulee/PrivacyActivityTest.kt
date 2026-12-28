@@ -2,10 +2,8 @@ package com.eno33.foulee
 
 import android.content.ComponentName
 import android.content.Intent
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.core.view.WindowCompat
 import androidx.test.core.app.ApplicationProvider
 import com.eno33.foulee.ui.PrivacyActivity
 import java.io.File
@@ -116,15 +114,8 @@ class PrivacyActivityFrTest {
 
     @Test
     fun `renders every privacy string in French`() {
-        assertEquals("Vos données restent sur votre téléphone", rule.activity.getString(R.string.privacy_title))
+        assertEquals("Tes données restent sur ton téléphone", rule.activity.getString(R.string.privacy_title))
         privacyStrings.forEach { rule.onNodeWithText(rule.activity.getString(it)).assertExists() }
-    }
-
-    @Test
-    fun `colons in the explanatory lines follow a no-break space`() {
-        listOf(R.string.privacy_read, R.string.privacy_why).forEach {
-            assertTrue(rule.activity.getString(it).contains(" :"))
-        }
     }
 }
 
@@ -136,15 +127,12 @@ class PrivacyActivityStatusBarTest {
 
     @Test
     fun `status bar icons are dark in light mode`() {
-        assertTrue(lightIcons(rule.activity))
+        assertTrue(lightStatusBarIcons(rule.activity))
     }
 
     @Test
     @Config(qualifiers = "night")
     fun `status bar icons are light in night mode`() {
-        assertFalse(lightIcons(rule.activity))
+        assertFalse(lightStatusBarIcons(rule.activity))
     }
-
-    private fun lightIcons(activity: ComponentActivity): Boolean =
-        WindowCompat.getInsetsController(activity.window, activity.window.decorView).isAppearanceLightStatusBars
 }

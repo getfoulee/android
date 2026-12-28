@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="privacy_title">Vos données restent sur votre téléphone</string>
-    <string name="privacy_read">Ce que Foulée lit : vos séances d’exercice dans Health Connect, avec leur début, leur fin et leurs pauses.</string>
-    <string name="privacy_why">Pourquoi : afficher les minutes bougées aujourd’hui et votre série de jours.</string>
-    <string name="privacy_local">Rien ne quitte votre téléphone. L’application n’a pas accès à Internet.</string>
-    <string name="privacy_write">Foulée n’écrit jamais rien dans Health Connect.</string>
-    <string name="privacy_remove">Pour retirer l’accès, ouvrez les paramètres de Health Connect, choisissez Foulée et désactivez ses autorisations.</string>
-    <string name="access_missing_title">Autorisez l’accès à vos séances d’exercice</string>
-    <string name="access_missing_read">Foulée lit vos séances d’exercice dans Health Connect, avec leur début, leur fin et leurs pauses.</string>
-    <string name="access_missing_why">Elle en a besoin pour afficher les minutes bougées aujourd’hui et votre série de jours. Rien ne quitte votre téléphone.</string>
+    <string name="privacy_title">Tes données restent sur ton téléphone</string>
+    <string name="privacy_read">Ce que Foulée lit&#160;: tes séances d’exercice dans Santé Connect, avec leur début, leur fin et leurs pauses.</string>
+    <string name="privacy_why">Pourquoi&#160;: afficher tes minutes d’activité d’aujourd’hui et tes jours d’affilée.</string>
+    <string name="privacy_local">Rien ne quitte ton téléphone. L’application n’a pas accès à Internet.</string>
+    <string name="privacy_write">Foulée n’écrit jamais rien dans Santé Connect.</string>
+    <string name="privacy_remove">Pour retirer l’accès, ouvre les paramètres de Santé Connect, choisis Foulée et désactive ses autorisations.</string>
+    <string name="access_missing_title">Autorise l’accès à tes séances d’exercice</string>
+    <string name="access_missing_read">Foulée lit tes séances d’exercice dans Santé Connect, avec leur début, leur fin et leurs pauses.</string>
+    <string name="access_missing_why">Elle en a besoin pour afficher tes minutes d’activité d’aujourd’hui et tes jours d’affilée. Rien ne quitte ton téléphone.</string>
     <string name="access_allow">Autoriser l’accès</string>
-    <string name="access_open_settings">Ouvrir les paramètres de Health Connect</string>
-    <string name="access_unavailable_title">Health Connect n’est pas disponible</string>
-    <string name="access_unavailable_body">Health Connect est absent ou doit être mis à jour. Mettez-le à jour ou installez-le, puis revenez.</string>
+    <string name="access_open_settings">Ouvrir les paramètres de Santé Connect</string>
+    <string name="access_unavailable_title">Santé Connect n’est pas disponible</string>
+    <string name="access_unavailable_body">Santé Connect est absent ou doit être mis à jour. Mets-le à jour ou installe-le, puis reviens.</string>
     <string name="access_failed_title">Lecture impossible</string>
-    <string name="access_failed_body">Foulée n’a pas pu vérifier son accès à Health Connect. Réessayez.</string>
+    <string name="access_failed_body">Foulée n’a pas pu vérifier son accès à Santé Connect. Réessaie.</string>
     <string name="access_retry">Réessayer</string>
 </resources>

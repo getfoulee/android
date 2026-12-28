@@ -79,5 +79,5 @@ private fun windowBackground(activity: ComponentActivity): Int {
     return attrs.getColor(0, 0).also { attrs.recycle() }
 }
 
-private fun lightStatusBarIcons(activity: ComponentActivity): Boolean =
+internal fun lightStatusBarIcons(activity: ComponentActivity): Boolean =
     WindowCompat.getInsetsController(activity.window, activity.window.decorView).isAppearanceLightStatusBars

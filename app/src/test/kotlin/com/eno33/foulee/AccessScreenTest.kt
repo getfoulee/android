@@ -85,14 +85,14 @@ class AccessScreenTest {
     fun `missing is in French`() {
         show(AccessState.Missing)
         rule.onNodeWithText("Autoriser l’accès").assertExists()
-        rule.onNodeWithText("Ouvrir les paramètres de Health Connect").assertExists()
+        rule.onNodeWithText("Ouvrir les paramètres de Santé Connect").assertExists()
     }
 
     @Test
     @Config(qualifiers = "fr")
     fun `unavailable and failed are in French`() {
         show(AccessState.Unavailable)
-        rule.onNodeWithText("Health Connect n’est pas disponible").assertExists()
+        rule.onNodeWithText("Santé Connect n’est pas disponible").assertExists()
         show(AccessState.Failed)
         rule.onNodeWithText("Réessayer").assertExists()
     }
