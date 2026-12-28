@@ -80,7 +80,7 @@ checked on 2026-12-28.
   #32): it can mean a bad request built by the adapter, but also a foreign record that the platform
   accepts and `ExerciseSessionRecord` refuses (`require` on overlap, range and segment type, built
   in `RecordConverters.kt` on read), and one invalid record written by another app must never crash
-  Foulée on every launch. A page token that comes back unchanged also gives `Failed`, instead of
+  Foulée on every launch. A page token that comes back (any page already seen) also gives `Failed`, instead of
   paging for ever. The availability check comes first, so an inverted range on an unavailable
   Health Connect gives `Unavailable`, not `Read(emptyList())`.
   `CancellationException` is caught first and rethrown.

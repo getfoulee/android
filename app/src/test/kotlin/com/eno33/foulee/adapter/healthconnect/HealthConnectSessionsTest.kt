@@ -213,6 +213,28 @@ class HealthConnectSessionsTest {
     }
 
     @Test
+    fun `reports failed when a page token comes back in a cycle`() {
+        val fake = FakePages(
+            listOf(
+                SessionPage(emptyList(), "p2"),
+                SessionPage(emptyList(), "p3"),
+                SessionPage(emptyList(), "p2"),
+                SessionPage(emptyList(), "p3"),
+            ),
+        )
+
+        assertEquals(SessionRead.Failed, read(fake))
+        assertEquals(3, fake.calls.size)
+    }
+
+    @Test
+    fun `reports unavailable, not an empty read, for an inverted range`() {
+        val inverted = DayRange(LocalDate.of(2026, 12, 3), LocalDate.of(2026, 12, 1))
+
+        assertEquals(SessionRead.Unavailable, read(FakePages(emptyList()), inverted, available = false))
+    }
+
+    @Test
     fun `reports failed, not a partial read, when the second page throws`() {
         var calls = 0
         val pages = SessionPages { _, _, _ ->

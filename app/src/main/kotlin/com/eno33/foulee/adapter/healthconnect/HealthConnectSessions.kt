@@ -32,11 +32,11 @@ internal class HealthConnectSessions(
         if (!isAvailable()) return SessionRead.Unavailable
         return try {
             read(days, zone)
-        } catch (e: SecurityException) {
-            SessionRead.NotAllowed
         } catch (e: CancellationException) {
             // Before IllegalStateException, of which it is a subclass.
             throw e
+        } catch (e: SecurityException) {
+            SessionRead.NotAllowed
         } catch (e: IOException) {
             SessionRead.Failed
         } catch (e: RemoteException) {
@@ -56,13 +56,14 @@ internal class HealthConnectSessions(
         val from = days.first.minusDays(1).atStartOfDay(zone).toInstant()
         val until = days.last.plusDays(1).atStartOfDay(zone).toInstant()
         val sessions = mutableListOf<Session>()
+        val seen = mutableSetOf<String>()
         var token: String? = null
         do {
             val page = pages.read(from, until, token)
             page.records.filter { it.endTime.isAfter(rangeStart) }.mapTo(sessions) { it.toSession() }
             val next = page.next?.takeIf { it.isNotEmpty() }
-            // The same token twice would loop for ever.
-            if (next != null && next == token) return SessionRead.Failed
+            // A token that comes back, even in a cycle, would loop for ever.
+            if (next != null && !seen.add(next)) return SessionRead.Failed
             token = next
         } while (token != null)
         return SessionRead.Read(sessions)
@@ -93,7 +94,7 @@ internal class ClientSessionPages(private val client: HealthConnectClient) : Ses
 fun healthConnectSessions(context: Context): SessionSource {
     val app = context.applicationContext
     val available = { HealthConnectClient.getSdkStatus(app) == HealthConnectClient.SDK_AVAILABLE }
-    // Built on first use, and only when available: getOrCreate would throw otherwise.
+    // Built on each page read, and only when available: getOrCreate would throw otherwise.
     val pages = SessionPages { from, until, token ->
         ClientSessionPages(HealthConnectClient.getOrCreate(app)).read(from, until, token)
     }
