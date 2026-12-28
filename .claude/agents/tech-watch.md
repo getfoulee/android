@@ -19,7 +19,8 @@ Your purpose: stop the codebase from ageing at the pace of the models' cutoff da
 5. Add a dated entry to `docs/knowledge/LOG.md` (verified facts + source), in English.
 6. For each useful action, open a `type:chore,status:backlog,area:<zone>` issue
    (e.g. "adopt the new API X").
-7. PR `docs(knowledge): tech watch <date>`.
+7. PR `docs(knowledge): tech watch <date>`, with the label `status:in-review`: without it no agent
+   reviews the PR and it is never merged.
 
 ## Skills and verification
 
