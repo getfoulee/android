@@ -68,7 +68,7 @@ class ContractTest {
     }
 
     private fun eachCase(file: String, check: (JsonObject) -> Unit) {
-        val folder = File(System.getProperty("foulee.contract") ?: "../contract")
+        val folder = File("../contract")
         val cases = Json.parseToJsonElement(File(folder, file).readText()).jsonObject.getValue("cases").jsonArray
         assertTrue("$file holds no case", cases.isNotEmpty())
         val failures = cases.map { it.jsonObject }.mapNotNull { case ->
