@@ -63,6 +63,7 @@ dependencies {
     implementation(project(":domain"))
     implementation(libs.health.connect)
     implementation(libs.core.ktx)
+    implementation(libs.datastore.preferences)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
