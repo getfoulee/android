@@ -57,3 +57,11 @@ were not diffed).
   release notes.
 - A new personal Google Play account needs a physical phone and a test with 12 people for 14 days.
   Whether a fitness app needs an organisation account: not verified.
+
+## 2026-12-28 (goal storage)
+
+- `androidx.datastore:datastore-preferences` 1.3.0 is the latest stable release (2026-10-21);
+  1.4.0-alpha01 exists. AAR `minSdk` 24, no permission in its manifests. Source: Google Maven
+  metadata, POMs and AARs.
+- iOS keeps the last active day in the domain (`toggling(_:keepingOne:)`) and limits the goal to 10
+  to 60 minutes in the screen only. Source: `getfoulee/foulee` at 08536c3.
