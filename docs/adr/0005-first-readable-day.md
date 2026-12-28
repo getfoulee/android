@@ -38,9 +38,11 @@ below were checked on 2026-12-28.
 
 - **The app keeps its own anchor.** The first time it sees any of its health permissions granted,
   it stores that instant on the phone. It sees the grant at or after the platform recorded it, so
-  its cutoff is never earlier than the real one: the error can only make a streak "at least" too
-  soon, never give a wrong exact number (VISION.md principle 1).
-- When it sees no health permission granted, it removes the anchor, as the platform does.
+  its cutoff is never earlier than the real one, except for the known gap below: the error can
+  only make a streak "at least" too soon, never give a wrong exact number (VISION.md principle 1).
+- When a read of the granted permissions succeeds and the set holds no health permission, it
+  removes the anchor, as the platform does. It never removes it on `Unavailable`, `Failed` or an
+  exception. If the stored anchor is after now (clock moved back), the adapter treats it as now.
 - **Storage:** a private `SharedPreferences` file, written by the adapter. No new library. The
   `sharedpref` domain is already excluded from every backup and transfer path in
   `data_extraction_rules.xml`, and `allowBackup` is false. That is required, not only allowed: an
@@ -61,13 +63,24 @@ below were checked on 2026-12-28.
   }
   ```
 
-  The adapter decides from `getGrantedPermissions()`. It does not check the feature: a permission
-  that is not available cannot be granted. Asking for it, with the feature check, belongs to #6.
+  The adapter decides from `getGrantedPermissions()`. It does not check the feature. Not verified:
+  that `READ_HEALTH_DATA_HISTORY` never appears in `getGrantedPermissions()` on API 34 without
+  SDK extension 13, or on the Health Connect app path (Android 13 and below). The check goes in
+  the emulator list of #4 and the tests of #40. Asking for the permission, with the feature check,
+  belongs to #6.
 - **The day**, in the use case: `readableFrom` is the first local day in `zone` whose start is at
-  or after `cutoff`. If that day is after `today` (clock moved back a long way), it is `today`.
+  or after `cutoff`. If that day is after `today`, it is `today` (guard: the adapter already
+  maps a future anchor to now).
+- **The window** is the same for `Since` and `Whole`: the 379 days ending today, as iOS, which
+  always reads `StreakCalculator.historyWindowDays`, limited or not (`TodayStore.refresh`), because
+  a different window makes the record diverge (iOS #176). Only `readableFrom` differs.
 - `TodayAndStreak.of` no longer takes `readableFrom`; it asks `HistoryLimit`.
-  - `Since`: reads `readableFrom..today`, `Streak.of(..., readableFrom)`.
-  - `Whole`: reads the 379 days ending today, as iOS, and `Streak.of(..., readableFrom = null)`.
+  - `Since`: reads the window, `Streak.of(..., readableFrom)`.
+  - `Whole`: reads the window, `Streak.of(..., readableFrom = null)`.
+  - When `readableFrom` is older than the window start, it is kept as is, not clamped: iOS passes
+    `historyStart` unchanged to `reachesHistoryStart` (`TodaySnapshotBuilder.streakLimit`), and a
+    streak cannot reach a day older than the history it was given, so it stays exact. #39 asks
+    for a case in `contract/streak.json` (`readableFrom` older than the window).
   - `NotAllowed`, `Unavailable`, `Failed`: the matching `TodayResult`, without reading sessions.
 
 ## Rejected
@@ -84,6 +97,13 @@ below were checked on 2026-12-28.
   running, the app never sees the gap and keeps the old anchor. Its cutoff is then up to the gap
   earlier than the real one, and a streak can look broken on days the platform hides. No public
   signal tells the app. To revisit if Health Connect publishes the grant time.
+- A `Whole` streak of 379 days or more shows an exact number capped by the window, as on iOS.
+- On the first readable day, a session that starts before the cutoff is dropped whole (ADR 0004),
+  so that day can lose minutes after the cutoff. Known gap, for the product owner.
+- Revoking a runtime permission may kill the app, so revoke-all then grant again may be the usual
+  path, not a rare one. Not verified.
+- Two writers of the anchor (app, widget, background work) are not designed yet: #10 and #11 must
+  say who writes it.
 - A permission granted before the app first runs gives a later anchor: "at least" earlier than
   needed for up to that delay. Accepted.
 - Nothing here was observed on a device. The Android 14 emulator check (grant, seed a session
