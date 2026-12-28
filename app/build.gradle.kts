@@ -19,6 +19,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     lint {
         warningsAsErrors = true
         abortOnError = true
@@ -28,10 +32,14 @@ android {
 kotlin {
     compilerOptions {
         allWarningsAsErrors = true
+        freeCompilerArgs.add("-Xjdk-release=17")
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
 dependencies {
     implementation(project(":domain"))
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }

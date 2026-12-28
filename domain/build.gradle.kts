@@ -6,6 +6,7 @@ plugins {
 kotlin {
     compilerOptions {
         allWarningsAsErrors = true
+        freeCompilerArgs.add("-Xjdk-release=17")
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
@@ -18,8 +19,7 @@ dependencies {
 tasks.test {
     // The shared cases are an input: a changed case reruns the tests.
     val contract = rootProject.layout.projectDirectory.dir("contract")
-    inputs.dir(contract)
-    systemProperty("foulee.contract", contract.asFile.absolutePath)
+    inputs.dir(contract).withPathSensitivity(PathSensitivity.RELATIVE)
     finalizedBy(tasks.jacocoTestReport)
 }
 
