@@ -1,0 +1,147 @@
+package com.eno33.foulee.adapter.healthconnect
+
+import android.os.RemoteException
+import org.robolectric.RuntimeEnvironment
+import com.eno33.foulee.usecase.HistoryAccess
+import java.io.IOException
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.CancellationException
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class HealthConnectHistoryLimitTest {
+    private val exercise = "android.permission.health.READ_EXERCISE"
+    private val history = "android.permission.health.READ_HEALTH_DATA_HISTORY"
+    private val n = Instant.parse("2026-12-28T10:00:00Z")
+    private val window = Duration.ofHours(30 * 24)
+
+    private class FakeAnchor(var value: Instant?) : AnchorStore {
+        var writes = 0
+        var clears = 0
+
+        override fun read() = value
+
+        override fun write(instant: Instant) {
+            writes++
+            value = instant
+        }
+
+        override fun clear() {
+            clears++
+            value = null
+        }
+    }
+
+    private fun access(
+        grants: Grants,
+        anchor: FakeAnchor,
+        now: Instant = n,
+    ): HistoryAccess {
+        var result: Result<HistoryAccess>? = null
+        suspend { HealthConnectHistoryLimit(grants, anchor) { now }.access() }
+            .startCoroutine(Continuation(EmptyCoroutineContext) { result = it })
+        return requireNotNull(result).getOrThrow()
+    }
+
+    private fun granted(vararg p: String, feature: Boolean = true) = Grants { GrantRead.Granted(p.toSet(), feature) }
+
+    @Test
+    fun `history permission gives whole and writes a missing anchor`() {
+        val anchor = FakeAnchor(null)
+        assertEquals(HistoryAccess.Whole, access(granted(history, exercise), anchor))
+        assertEquals(n, anchor.value)
+    }
+
+    @Test
+    fun `history permission without the feature gives since`() {
+        val anchor = FakeAnchor(null)
+        assertEquals(HistoryAccess.Since(n - window), access(granted(history, feature = false), anchor))
+    }
+
+    @Test
+    fun `first grant stores now and cuts 30 days before`() {
+        val anchor = FakeAnchor(null)
+        assertEquals(HistoryAccess.Since(n - window), access(granted(exercise), anchor))
+        assertEquals(n, anchor.value)
+    }
+
+    @Test
+    fun `stored anchor is kept`() {
+        val a = n.minus(Duration.ofDays(5))
+        val anchor = FakeAnchor(a)
+        assertEquals(HistoryAccess.Since(a - window), access(granted(exercise), anchor))
+        assertEquals(0, anchor.writes)
+    }
+
+    @Test
+    fun `anchor after now is used as now and kept`() {
+        val stored = n.plusSeconds(3600)
+        val anchor = FakeAnchor(stored)
+        assertEquals(HistoryAccess.Since(n - window), access(granted(exercise), anchor))
+        assertEquals(stored, anchor.value)
+        assertEquals(0, anchor.writes)
+        assertEquals(HistoryAccess.Since(stored - window), access(granted(exercise), anchor, stored.plusSeconds(1)))
+    }
+
+    @Test
+    fun `whole with a stored anchor does not write`() {
+        val anchor = FakeAnchor(n.minusSeconds(60))
+        assertEquals(HistoryAccess.Whole, access(granted(history), anchor))
+        assertEquals(0, anchor.writes)
+    }
+
+    @Test
+    fun `no permission clears the anchor and a new grant restarts the window`() {
+        val anchor = FakeAnchor(n.minus(Duration.ofDays(5)))
+        assertEquals(HistoryAccess.NotAllowed, access(granted(), anchor))
+        assertNull(anchor.value)
+        val n2 = n.plusSeconds(86_400)
+        assertEquals(HistoryAccess.Since(n2 - window), access(granted(exercise), anchor, n2))
+    }
+
+    @Test
+    fun `unavailable leaves the anchor`() {
+        val anchor = FakeAnchor(n)
+        assertEquals(HistoryAccess.Unavailable, access({ GrantRead.Unavailable }, anchor))
+        assertEquals(n, anchor.value)
+        assertEquals(0, anchor.clears)
+    }
+
+    @Test
+    fun `expected exceptions give failed and leave the anchor`() {
+        listOf(IOException(), RemoteException(), IllegalStateException(), SecurityException(), IllegalArgumentException())
+            .forEach { e ->
+                val anchor = FakeAnchor(n)
+                assertEquals(HistoryAccess.Failed, access({ throw e }, anchor))
+                assertEquals(n, anchor.value)
+                assertEquals(0, anchor.clears)
+            }
+    }
+
+    @Test
+    fun `lets cancellation propagate`() {
+        assertThrows(CancellationException::class.java) { access({ throw CancellationException() }, FakeAnchor(n)) }
+    }
+
+    @Test
+    fun `preferences store writes reads back and clears`() {
+        val context = RuntimeEnvironment.getApplication()
+        val a = Instant.ofEpochMilli(1_766_916_000_123)
+        assertNull(PreferencesAnchorStore(context).read())
+        PreferencesAnchorStore(context).write(a)
+        assertEquals(a, PreferencesAnchorStore(context).read())
+        PreferencesAnchorStore(context).clear()
+        assertNull(PreferencesAnchorStore(context).read())
+    }
+}
