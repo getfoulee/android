@@ -43,6 +43,7 @@ class EmulatorChecks {
         val access = blocking { healthConnectHistoryLimit(context).access() }
         assertTrue("READ_EXERCISE not granted", access is HistoryAccess.Since)
         cutoff = (access as HistoryAccess.Since).cutoff
+        Log.i(tag, "history anchor cutoff: $cutoff")
     }
 
     @After
@@ -65,6 +66,11 @@ class EmulatorChecks {
         assertTrue(sessions.any { it.start == start && it.end == end })
     }
 
+    /**
+     * Health Connect skips its own 30-day cutoff for records written by the calling app, so the platform
+     * returns the hidden session seeded here. That is not a bug: [TodayAndStreak] must drop it itself through
+     * `readableFrom` (ADR 0005), and this test checks that it does.
+     */
     @Test
     fun todayAndStreakCountOnlyWhatIsReadable() {
         val today = LocalDate.now(zone)

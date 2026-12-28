@@ -5,8 +5,13 @@ Debug-only instrumented tests in `app/src/androidTest/.../adapter/healthconnect/
 release manifest does not (the `permissions` gate reads the release APK). Each test deletes the sessions it wrote,
 unless the run is killed.
 
-Not covered yet: the 30-day cutoff check (criterion 2). Health Connect never applies the cutoff to records written
-by the calling app, so it needs sessions seeded by another package. Waiting for a board decision on the issue.
+Criterion 2 (the 30-day cutoff on start time) is cited from the source, not observed. AOSP `HealthFitness`,
+branch `main`, `RecordHelper.getFilterByStartAccessDateWhereClauses` builds `app_info_id = <caller> OR
+start_time >= startDateAccess`, so records written by the calling app always skip the cutoff and a test seeded by
+Foulée cannot show it. Foulée never writes in production, so the cutoff applies to every record it reads. Not
+observed on an emulator or a real phone: whether the Mainline module on Android 14 behaves like `main`.
+Optional: add one session in Health Connect Toolbox starting 1 h before the cutoff and ending 1 h after it
+(the cutoff is in logcat, tag `EmulatorChecks`), and check that Foulée does not show it.
 
 Needs an Android 14 emulator with Health Connect (a Google Play image), and the debug build:
 
