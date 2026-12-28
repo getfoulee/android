@@ -5,6 +5,7 @@ import com.eno33.foulee.domain.Session
 import com.eno33.foulee.domain.Streak
 import java.time.DayOfWeek
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.coroutines.Continuation
@@ -20,6 +21,8 @@ class TodayAndStreakTest {
     private val today = LocalDate.of(2026, 12, 28)
     private val readableFrom = today.minusDays(3)
     private val everyDay = Goal(minutes = 20, chosenDays = emptySet())
+    private val windowStart = today.minusDays(378)
+    private val window = DayRange(windowStart, today)
 
     private class FakeSource(var read: SessionRead) : SessionSource {
         val asked = mutableListOf<Pair<DayRange, ZoneId>>()
@@ -30,51 +33,69 @@ class TodayAndStreakTest {
         }
     }
 
+    private class FakeLimit(val access: HistoryAccess) : HistoryLimit {
+        override suspend fun access(): HistoryAccess = access
+    }
+
+    private fun midnight(day: LocalDate): Instant = day.atStartOfDay(paris).toInstant()
+
+    private val since = HistoryAccess.Since(midnight(readableFrom))
+
     private fun session(day: LocalDate, hour: Int, minutes: Long, zone: ZoneId = paris) =
         Session(day.atTime(hour, 0).atZone(zone).toInstant(), Duration.ofMinutes(minutes))
 
+    private fun daysUpTo(last: LocalDate, count: Long) = (0 until count).map { session(last.minusDays(it), 7, 30) }
+
     private fun run(
         source: SessionSource,
+        access: HistoryAccess = since,
         goal: Goal = everyDay,
         day: LocalDate = today,
         zone: ZoneId = paris,
     ): TodayResult {
         var result: TodayResult? = null
-        suspend { TodayAndStreak(source).of(goal, day, zone, readableFrom) }
+        suspend { TodayAndStreak(source, FakeLimit(access)).of(goal, day, zone) }
             .startCoroutine(Continuation(EmptyCoroutineContext) { result = it.getOrThrow() })
         return checkNotNull(result)
     }
 
-    private fun ready(sessions: List<Session>, source: FakeSource = FakeSource(SessionRead.Read(sessions))) =
-        run(source) as TodayResult.Ready
+    private fun ready(
+        sessions: List<Session>,
+        source: FakeSource = FakeSource(SessionRead.Read(sessions)),
+        access: HistoryAccess = since,
+        day: LocalDate = today,
+    ) = run(source, access, day = day) as TodayResult.Ready
 
     @Test
-    fun `reads the range once and returns today's minutes, goal and streak`() {
+    fun `reads the window once and returns today's minutes, goal and streak`() {
         val sessions = listOf(session(today, 7, 25), session(today.minusDays(1), 7, 30), session(today.minusDays(2), 7, 10))
         val source = FakeSource(SessionRead.Read(sessions))
         val result = ready(sessions, source)
-        assertEquals(listOf(DayRange(readableFrom, today) to paris), source.asked)
+        assertEquals(listOf(window to paris), source.asked)
         assertEquals(25, result.minutes)
         assertEquals(everyDay, result.goal)
-        assertEquals(Streak.of(mapOf(
-            readableFrom to 0, today.minusDays(2) to 10, today.minusDays(1) to 30, today to 25,
-        ), everyDay, today, readableFrom), result.streak)
         assertEquals(2, result.streak.current)
     }
 
     @Test
-    fun `a partial day before readableFrom does not enter the streak`() {
-        val base = (0L..3L).map { session(today.minusDays(it), 7, 30) }
-        val withPartial = base + session(readableFrom.minusDays(1), 22, 60)
-        assertEquals(ready(base), ready(withPartial))
-        assertEquals(4, ready(withPartial).streak.current)
-        assertEquals(4, ready(withPartial).streak.best)
+    fun `a session before the first readable day does not enter the streak`() {
+        val base = daysUpTo(today, 4)
+        val withHidden = base + session(readableFrom.minusDays(1), 22, 60)
+        assertEquals(ready(base), ready(withHidden))
+        assertEquals(4, ready(withHidden).streak.best)
     }
 
     @Test
-    fun `a streak running back to readableFrom is at least`() {
-        val sessions = (0L..3L).map { session(today.minusDays(it), 7, 30) }
-        assertTrue(ready(sessions).streak.isAtLeast)
+    fun `a cutoff at midnight makes that day readable`() {
+        val streak = ready(daysUpTo(today, 6), access = HistoryAccess.Since(midnight(readableFrom))).streak
+        assertEquals(Streak(current = 4, best = 4, isAtLeast = true), streak)
+    }
+
+    @Test
+    fun `a cutoff one second after midnight hides that day`() {
+        val cutoff = midnight(readableFrom).plusSeconds(1)
+        val streak = ready(daysUpTo(today, 6), access = HistoryAccess.Since(cutoff)).streak
+        assertEquals(Streak(current = 3, best = 3, isAtLeast = true), streak)
     }
 
     @Test
@@ -83,31 +104,87 @@ class TodayAndStreakTest {
     }
 
     @Test
-    fun `unavailable gives unavailable`() = assertEquals(TodayResult.Unavailable, run(FakeSource(SessionRead.Unavailable)))
+    fun `a cutoff later today makes today the first readable day`() {
+        val cutoff = HistoryAccess.Since(today.atTime(15, 0).atZone(paris).toInstant())
+        val sessions = daysUpTo(today, 3)
+        assertEquals(Streak(current = 1, best = 1, isAtLeast = true), ready(sessions, access = cutoff).streak)
+    }
 
     @Test
-    fun `not allowed gives not allowed`() = assertEquals(TodayResult.NotAllowed, run(FakeSource(SessionRead.NotAllowed)))
+    fun `a cutoff in the future gives today, not an empty range or no exercise`() {
+        val cutoff = HistoryAccess.Since(midnight(today.plusDays(5)))
+        val source = FakeSource(SessionRead.Read(daysUpTo(today, 3)))
+        val result = ready(emptyList(), source, cutoff)
+        assertEquals(listOf(window to paris), source.asked)
+        assertEquals(Streak(current = 1, best = 1, isAtLeast = true), result.streak)
+    }
 
     @Test
-    fun `failed gives failed`() = assertEquals(TodayResult.Failed, run(FakeSource(SessionRead.Failed)))
+    fun `the day rule holds across the spring DST change`() {
+        val change = LocalDate.of(2026, 3, 29) // 23 h long in Paris
+        val after = change.plusDays(3)
+        val sessions = daysUpTo(after, 6)
+        fun current(cutoff: Instant) = ready(sessions, access = HistoryAccess.Since(cutoff), day = after).streak.current
+        assertEquals(4, current(midnight(change)))
+        assertEquals(3, current(midnight(change).plusSeconds(1)))
+        // The change day lasts 23 h: the next midnight is 23 h later, and 24 h later is already 01:00 of that day.
+        assertEquals(3, current(midnight(change).plus(Duration.ofHours(23))))
+        assertEquals(2, current(midnight(change).plus(Duration.ofHours(24))))
+        // Midnight of the change day minus one second is still the day before.
+        assertEquals(4, current(midnight(change).minusSeconds(1)))
+    }
+
+    @Test
+    fun `whole history reads the 379 day window and is never at least`() {
+        val source = FakeSource(SessionRead.Read(daysUpTo(today, 379)))
+        val result = ready(emptyList(), source, HistoryAccess.Whole)
+        assertEquals(listOf(window to paris), source.asked)
+        assertEquals(379, window.last.toEpochDay() - window.first.toEpochDay() + 1)
+        assertEquals(Streak(current = 379, best = 379, isAtLeast = false), result.streak)
+    }
+
+    @Test
+    fun `a cutoff older than the window is kept and the streak is capped by the window`() {
+        val old = HistoryAccess.Since(midnight(windowStart.minusDays(40)))
+        val result = ready(daysUpTo(today, 379), access = old)
+        assertEquals(Streak(current = 379, best = 379, isAtLeast = false), result.streak)
+    }
+
+    @Test
+    fun `not allowed, unavailable and failed history never read sessions`() {
+        mapOf(
+            HistoryAccess.NotAllowed to TodayResult.NotAllowed,
+            HistoryAccess.Unavailable to TodayResult.Unavailable,
+            HistoryAccess.Failed to TodayResult.Failed,
+        ).forEach { (access, expected) ->
+            val source = FakeSource(SessionRead.Read(emptyList()))
+            assertEquals(expected, run(source, access))
+            assertTrue(source.asked.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a session read that is unavailable, not allowed or failed keeps its mapping`() {
+        listOf(HistoryAccess.Whole, since).forEach { access ->
+            assertEquals(TodayResult.Unavailable, run(FakeSource(SessionRead.Unavailable), access))
+            assertEquals(TodayResult.NotAllowed, run(FakeSource(SessionRead.NotAllowed), access))
+            assertEquals(TodayResult.Failed, run(FakeSource(SessionRead.Failed), access))
+        }
+    }
 
     @Test
     fun `keeps no state between calls`() {
-        val sessions = listOf(session(today, 23, 40, ZoneId.of("UTC")))
-        val source = FakeSource(SessionRead.Read(sessions))
-        val useCase = TodayAndStreak(source)
+        val utc = ZoneId.of("UTC")
+        val source = FakeSource(SessionRead.Read(listOf(session(today, 23, 40, utc))))
+        val useCase = TodayAndStreak(source, FakeLimit(HistoryAccess.Whole))
         val results = mutableListOf<TodayResult>()
         suspend {
-            results += useCase.of(everyDay, today, ZoneId.of("UTC"), readableFrom)
-            results += useCase.of(everyDay, today, paris, readableFrom)
-            results += useCase.of(everyDay, today.plusDays(1), paris, readableFrom)
+            results += useCase.of(everyDay, today, utc)
+            results += useCase.of(everyDay, today, paris)
+            results += useCase.of(everyDay, today.plusDays(1), paris)
         }.startCoroutine(Continuation(EmptyCoroutineContext) { it.getOrThrow() })
         assertEquals(
-            listOf(
-                DayRange(readableFrom, today) to ZoneId.of("UTC"),
-                DayRange(readableFrom, today) to paris,
-                DayRange(readableFrom, today.plusDays(1)) to paris,
-            ),
+            listOf(window to utc, window to paris, DayRange(windowStart.plusDays(1), today.plusDays(1)) to paris),
             source.asked,
         )
         assertEquals(listOf(40, 0, 40), results.map { (it as TodayResult.Ready).minutes })
@@ -121,18 +198,9 @@ class TodayAndStreakTest {
     }
 
     @Test
-    fun `readableFrom after today gives zero minutes instead of throwing`() {
-        val source = FakeSource(SessionRead.Read(emptyList()))
-        var result: TodayResult? = null
-        suspend { TodayAndStreak(source).of(everyDay, today, paris, today.plusDays(1)) }
-            .startCoroutine(Continuation(EmptyCoroutineContext) { result = it.getOrThrow() })
-        assertEquals(0, (result as TodayResult.Ready).minutes)
-    }
-
-    @Test
     fun `rest day goal is passed through`() {
         val goal = Goal(20, setOf(DayOfWeek.MONDAY))
-        val result = run(FakeSource(SessionRead.Read(emptyList())), goal) as TodayResult.Ready
+        val result = run(FakeSource(SessionRead.Read(emptyList())), goal = goal) as TodayResult.Ready
         assertEquals(goal, result.goal)
     }
 }
