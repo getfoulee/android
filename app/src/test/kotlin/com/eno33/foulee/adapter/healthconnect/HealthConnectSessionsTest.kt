@@ -1,0 +1,161 @@
+package com.eno33.foulee.adapter.healthconnect
+
+import androidx.health.connect.client.records.ExerciseSegment
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.metadata.Metadata
+import com.eno33.foulee.domain.Session
+import com.eno33.foulee.usecase.DayRange
+import com.eno33.foulee.usecase.SessionRead
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class HealthConnectSessionsTest {
+    private val paris = ZoneId.of("Europe/Paris")
+    private val december = DayRange(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3))
+
+    private class Call(val from: Instant, val until: Instant, val token: String?)
+
+    private class FakePages(private val pages: List<SessionPage>) : SessionPages {
+        val calls = mutableListOf<Call>()
+
+        override suspend fun read(from: Instant, until: Instant, pageToken: String?): SessionPage {
+            calls += Call(from, until, pageToken)
+            return pages[calls.size - 1]
+        }
+    }
+
+    private fun at(text: String): Instant = ZonedDateTime.parse("$text[Europe/Paris]").toInstant()
+
+    private fun record(
+        start: String,
+        end: String,
+        type: Int = ExerciseSessionRecord.EXERCISE_TYPE_RUNNING,
+        segments: List<ExerciseSegment> = emptyList(),
+    ) = ExerciseSessionRecord(at(start), null, at(end), null, Metadata.manualEntry(), type, segments = segments)
+
+    private fun segment(start: String, end: String, type: Int) = ExerciseSegment(at(start), at(end), type)
+
+    private fun read(fake: FakePages, days: DayRange = december): SessionRead {
+        var result: Result<SessionRead>? = null
+        suspend { HealthConnectSessions(fake).sessions(days, paris) }
+            .startCoroutine(Continuation(EmptyCoroutineContext) { result = it })
+        return requireNotNull(result).getOrThrow()
+    }
+
+    private fun sessionsOf(read: SessionRead): List<Session> = (read as SessionRead.Read).sessions
+
+    @Test
+    fun `follows the page token and returns both pages`() {
+        val fake = FakePages(
+            listOf(
+                SessionPage(listOf(record("2026-12-01T08:00+01:00", "2026-12-01T09:00+01:00")), "p2"),
+                SessionPage(listOf(record("2026-12-02T08:00+01:00", "2026-12-02T09:00+01:00")), null),
+            ),
+        )
+
+        val sessions = sessionsOf(read(fake))
+
+        assertEquals(2, sessions.size)
+        assertEquals(listOf(null, "p2"), fake.calls.map { it.token })
+    }
+
+    @Test
+    fun `stops on an empty token`() {
+        val fake = FakePages(listOf(SessionPage(emptyList(), "")))
+
+        read(fake)
+
+        assertEquals(1, fake.calls.size)
+    }
+
+    @Test
+    fun `reads one day before the first day to one day after the last`() {
+        val fake = FakePages(listOf(SessionPage(emptyList(), null)))
+
+        read(fake)
+
+        assertEquals(at("2026-11-30T00:00+01:00"), fake.calls[0].from)
+        assertEquals(at("2026-12-04T00:00+01:00"), fake.calls[0].until)
+    }
+
+    @Test
+    fun `leaves pauses out of the active time and keeps rests`() {
+        val fake = FakePages(
+            listOf(
+                SessionPage(
+                    listOf(
+                        record(
+                            "2026-12-01T08:00+01:00",
+                            "2026-12-01T09:00+01:00",
+                            segments = listOf(
+                                segment("2026-12-01T08:10+01:00", "2026-12-01T08:20+01:00", ExerciseSegment.EXERCISE_SEGMENT_TYPE_PAUSE),
+                                segment("2026-12-01T08:30+01:00", "2026-12-01T08:35+01:00", ExerciseSegment.EXERCISE_SEGMENT_TYPE_REST),
+                            ),
+                        ),
+                    ),
+                    null,
+                ),
+            ),
+        )
+
+        assertEquals(
+            listOf(Session(at("2026-12-01T08:00+01:00"), Duration.ofMinutes(50), at("2026-12-01T09:00+01:00"))),
+            sessionsOf(read(fake)),
+        )
+    }
+
+    @Test
+    fun `keeps every exercise type`() {
+        val types = listOf(
+            ExerciseSessionRecord.EXERCISE_TYPE_RUNNING,
+            ExerciseSessionRecord.EXERCISE_TYPE_WALKING,
+            ExerciseSessionRecord.EXERCISE_TYPE_YOGA,
+        )
+        val fake = FakePages(
+            listOf(SessionPage(types.map { record("2026-12-01T08:00+01:00", "2026-12-01T09:00+01:00", it) }, null)),
+        )
+
+        assertEquals(3, sessionsOf(read(fake)).size)
+    }
+
+    @Test
+    fun `returns a session that began the day before whole`() {
+        val fake = FakePages(listOf(SessionPage(listOf(record("2026-11-30T23:30+01:00", "2026-12-01T00:20+01:00")), null)))
+
+        assertEquals(
+            listOf(Session(at("2026-11-30T23:30+01:00"), Duration.ofMinutes(50), at("2026-12-01T00:20+01:00"))),
+            sessionsOf(read(fake)),
+        )
+    }
+
+    @Test
+    fun `drops a record that ends exactly at the range start`() {
+        val fake = FakePages(listOf(SessionPage(listOf(record("2026-11-30T23:00+01:00", "2026-12-01T00:00+01:00")), null)))
+
+        assertTrue(sessionsOf(read(fake)).isEmpty())
+    }
+
+    @Test
+    fun `reads nothing when first is after last`() {
+        val fake = FakePages(emptyList())
+
+        val result = read(fake, DayRange(LocalDate.of(2026, 12, 3), LocalDate.of(2026, 12, 1)))
+
+        assertEquals(SessionRead.Read(emptyList()), result)
+        assertTrue(fake.calls.isEmpty())
+    }
+}
