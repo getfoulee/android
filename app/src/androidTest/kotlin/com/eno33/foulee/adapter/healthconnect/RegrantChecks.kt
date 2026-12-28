@@ -7,8 +7,9 @@ import com.eno33.foulee.usecase.HistoryAccess
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
@@ -22,15 +23,15 @@ class RegrantChecks {
     @Test
     fun step1WhileRevoked() {
         assertEquals(HistoryAccess.NotAllowed, blocking { healthConnectHistoryLimit(context).access() })
-        assertFalse(context.getSharedPreferences("history_anchor", Context.MODE_PRIVATE).contains("anchor_epoch_ms"))
+        assertNull(PreferencesAnchorStore(context).read())
     }
 
     /** Step 2: run after granting again, with `-e since <epoch ms taken just before the grant>`. */
     @Test
     fun step2AnchorIsNew() {
-        val since = Instant.ofEpochMilli(
-            InstrumentationRegistry.getArguments().getString("since")?.toLong() ?: error("pass -e since <epoch ms>"),
-        )
+        val arg = InstrumentationRegistry.getArguments().getString("since")
+        assumeTrue("pass -e since <epoch ms>", arg != null)
+        val since = Instant.ofEpochMilli(arg?.toLong() ?: return)
         val access = blocking { healthConnectHistoryLimit(context).access() } as HistoryAccess.Since
         val anchor = access.cutoff.plus(Duration.ofHours(30 * 24))
         Log.i("RegrantChecks", "anchor $anchor, grant not before $since")

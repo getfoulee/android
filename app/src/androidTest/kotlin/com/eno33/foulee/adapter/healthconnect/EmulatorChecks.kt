@@ -69,7 +69,8 @@ class EmulatorChecks {
     /**
      * Health Connect skips its own 30-day cutoff for records written by the calling app, so the platform
      * returns the hidden session seeded here. That is not a bug: [TodayAndStreak] must drop it itself through
-     * `readableFrom` (ADR 0005), and this test checks that it does.
+     * `readableFrom` (ADR 0005), and this test checks that it does: the hidden session is on the day just before
+     * the readable run, so keeping it would raise the streak by one day.
      */
     @Test
     fun todayAndStreakCountOnlyWhatIsReadable() {
@@ -78,12 +79,13 @@ class EmulatorChecks {
         // Today's session ends 5 minutes ago and lasts 30: keep clear of midnight.
         assumeTrue(now.atZone(zone).toLocalTime().isAfter(LocalTime.of(1, 0)))
         val firstDay = cutoff.atZone(zone).toLocalDate().let { if (it.atStartOfDay(zone).toInstant() >= cutoff) it else it.plusDays(1) }
-        // Hidden: noon, 2 days before the first readable day. Readable: 30 minutes at noon on every day from
+        // Hidden: start of the day before the first readable day: before the cutoff, and no empty day between it and
+        // the readable run, so keeping it would lengthen the streak. Readable: 30 minutes at noon on every day from
         // the first readable day to yesterday, and 30 minutes ending 5 minutes ago today.
         val noon = { d: LocalDate -> d.atTime(12, 0).atZone(zone).toInstant() }
         val thirty = Duration.ofMinutes(30)
         seed(
-            listOf(noon(firstDay.minusDays(2)) to noon(firstDay.minusDays(2)).plus(thirty)) +
+            listOf(firstDay.minusDays(1).atStartOfDay(zone).toInstant().let { it to it.plus(thirty) }) +
                 firstDay.datesUntil(today).map { noon(it) to noon(it).plus(thirty) }.toList() +
                 (now.minus(Duration.ofMinutes(35)) to now.minus(Duration.ofMinutes(5))),
         )

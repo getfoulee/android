@@ -32,7 +32,8 @@ Health Connect settings instead. Say which was used.
 `EmulatorChecks` covers criterion 1 (`sessionAcrossMidnightIsReturnedWhole`) and criterion 3
 (`todayAndStreakCountOnlyWhatIsReadable`; run it between 01:00 and 24:00 local time, it skips otherwise). The
 observed values are in logcat, tag `EmulatorChecks`. Criterion 3 seeds from the app itself, so it checks the
-cutoff applied by `TodayAndStreak`, not by the platform.
+cutoff applied by `TodayAndStreak`, not by the platform. It expects no other session today: delete leftovers
+(Toolbox, a killed run) first.
 
 Criterion 4, regrant (`RegrantChecks`, one step at a time):
 
