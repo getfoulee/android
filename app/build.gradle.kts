@@ -57,6 +57,7 @@ tasks.withType<Test>().configureEach {
 dependencies {
     robolectricSdk(libs.robolectric.android.all)
     implementation(project(":domain"))
+    implementation(libs.health.connect)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
