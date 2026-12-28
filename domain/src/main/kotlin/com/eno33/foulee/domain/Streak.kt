@@ -1,0 +1,86 @@
+package com.eno33.foulee.domain
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+
+/** What the user aims for. No day chosen means every day. */
+data class Goal(val minutes: Int, private val chosenDays: Set<DayOfWeek>) {
+    val activeDays: Set<DayOfWeek> = chosenDays.ifEmpty { DayOfWeek.entries.toSet() }
+
+    fun isActive(day: LocalDate): Boolean = day.dayOfWeek in activeDays
+
+    companion object {
+        /** What a new install starts with, as on iOS. */
+        val Default = Goal(
+            minutes = 20,
+            chosenDays = setOf(
+                DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
+            ),
+        )
+    }
+}
+
+/**
+ * The streak: active days in a row whose goal was met.
+ *
+ * A rest day neither extends nor breaks it. An unfinished today does not break it either.
+ * Same rules as the iOS app, pinned by `contract/streak.json`.
+ */
+data class Streak(
+    val current: Int,
+    val best: Int,
+    /** Health Connect hides older days and the streak runs back to the first readable one. */
+    val isAtLeast: Boolean,
+) {
+    companion object {
+        /** [readableFrom] is the first day the app may read, null with the whole history. */
+        fun of(
+            history: Map<LocalDate, Int>,
+            goal: Goal,
+            today: LocalDate,
+            readableFrom: LocalDate? = null,
+        ): Streak {
+            val current = current(history, goal, today)
+            return Streak(
+                current = current,
+                best = best(history, goal),
+                isAtLeast = readableFrom != null && reachesStart(current, history, goal, today, readableFrom),
+            )
+        }
+
+        private fun current(history: Map<LocalDate, Int>, goal: Goal, today: LocalDate): Int {
+            val earliest = history.keys.minOrNull() ?: return 0
+            val lastCounted = if (goal.isActive(today) && !history.meets(goal, today)) today.minusDays(1) else today
+            return generateSequence(lastCounted) { it.minusDays(1) }
+                .takeWhile { it >= earliest }
+                .filter(goal::isActive)
+                .takeWhile { history.meets(goal, it) }
+                .count()
+        }
+
+        private fun best(history: Map<LocalDate, Int>, goal: Goal): Int {
+            val first = history.keys.minOrNull() ?: return 0
+            val last = history.keys.max()
+            return daysBetween(first, last)
+                .filter(goal::isActive)
+                .runningFold(0) { run, day -> if (history.meets(goal, day)) run + 1 else 0 }
+                .max()
+        }
+
+        /** Whether [current] is as long as the readable days allow, today counted as it stands. */
+        private fun reachesStart(
+            current: Int,
+            history: Map<LocalDate, Int>,
+            goal: Goal,
+            today: LocalDate,
+            readableFrom: LocalDate,
+        ): Boolean {
+            val everyDayMet = daysBetween(readableFrom, today)
+                .associateWith { if (it == today) history[today] ?: 0 else goal.minutes }
+            val longest = current(everyDayMet, goal, today)
+            return longest > 0 && current >= longest
+        }
+
+        private fun Map<LocalDate, Int>.meets(goal: Goal, day: LocalDate): Boolean = (this[day] ?: 0) >= goal.minutes
+    }
+}
