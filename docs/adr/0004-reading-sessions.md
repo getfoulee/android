@@ -5,7 +5,7 @@
 ## Context
 
 Issue #3 needs a library, a port and a set of outcomes before it can be coded. The facts below were
-checked on 2026-12-28; the conclusions and their sources are in the comment that unblocked #3.
+checked on 2026-12-28.
 
 - `androidx.health.connect:connect-client` 1.1.0 is the latest stable release (Google Maven
   metadata: every later version is `1.2.0-alpha*`). Its AAR was published on 2025-10-08. Licence
@@ -24,8 +24,7 @@ checked on 2026-12-28; the conclusions and their sources are in the comment that
   only in the aggregate path. So a session begun before the range is **not** returned by a read of
   that range. The 30-day history limit is also a filter on the start time, not an error: a session
   that began before the cutoff and ends after it is not returned. Both were read in the AOSP
-  source, not observed on a device. Android 13 and below run Health Connect as an APK, not as an
-  AOSP module: behaviour there is not verified.
+  source, not observed on a device (see Consequences).
 - `readRecords` is documented to throw `SecurityException`, `RemoteException` and `IOException`;
   the guide adds `IllegalStateException` (service unavailable, rate limit).
   `CancellationException` is a subclass of `IllegalStateException`. The client also converts
@@ -55,10 +54,12 @@ checked on 2026-12-28; the conclusions and their sources are in the comment that
 
   A range whose `first` is after `last` reads nothing and returns `Read(emptyList())`.
 - The adapter lives in `com.eno33.foulee.adapter.healthconnect`, in module `app`. Because a read
-  filters on start time only, it reads `[first at 00:00 - 1 day, last + 1 day at 00:00)` in
-  `zone`, as `Instant`s (`TimeRangeFilter.between(Instant, Instant)`; the `LocalDateTime` overload
-  would use each record's own offset). One day is the longest session the app keeps: a session that
-  began more than a day before `first` is not seen. The adapter follows `pageToken` until it is
+  filters on start time only, it reads
+  `[first.minusDays(1).atStartOfDay(zone), last.plusDays(1).atStartOfDay(zone))` as `Instant`s
+  (`TimeRangeFilter.between(Instant, Instant)`; the `LocalDateTime` overload would use each record's
+  own offset). Not `minus 24 h`: a day is not always 24 h. Assumption: no session lasts more than
+  a day. Known gap against iOS, which counts every overlapping workout: a session that began more
+  than a day before `first` is not seen here. The adapter follows `pageToken` until it is
   null or empty, keeps every exercise type, and returns sessions whole: cutting at midnight is the
   domain's job.
 - `Session.start` and `Session.end` are the record's start and end. `end` is set explicitly: the
@@ -74,8 +75,12 @@ checked on 2026-12-28; the conclusions and their sources are in the comment that
   `HealthConnectClient` stays a few lines long and is checked on an emulator.
 - `Unavailable` comes from `HealthConnectClient.getSdkStatus` before any read. `SecurityException`
   gives `NotAllowed` (this also covers a background read without `READ_HEALTH_DATA_IN_BACKGROUND`,
-  from the documentation, not verified at the source). `IllegalArgumentException` is not mapped: it
-  means the adapter built a bad request, so it is a bug and crashes. `IOException`, `RemoteException` and `IllegalStateException` give `Failed`.
+  from the documentation, not verified at the source). `IOException`, `RemoteException` and
+  `IllegalStateException` give `Failed`. `IllegalArgumentException` is not mapped, so it crashes.
+  It can mean a bad request built by the adapter, but also a foreign record that the platform
+  accepts and `ExerciseSessionRecord` refuses (`require` on overlap, range and segment type, built
+  in `RecordConverters.kt` on read): that would crash on every launch. Whether the platform
+  validates the same way is not verified; #31 decides if it must become `Failed`.
   `CancellationException` is caught first and rethrown.
 - The first readable day (ADR 0003) is not part of this port: issue #5 decides it.
 
@@ -91,7 +96,7 @@ checked on 2026-12-28; the conclusions and their sources are in the comment that
 
 - The exported `HealthDataSdkService` must be looked at by the security audit.
 - Start-time filtering and the history filter come from the AOSP source on `main`. Nothing was
-  observed on a device. The story that adds the `READ_EXERCISE` permission (#4) must check them on
+  observed on a device, and `minSdk` is 34, so only the platform module is in scope. The story that adds the `READ_EXERCISE` permission (#4) must check them on
   an Android 14 emulator with the permission granted, with a seeded session that crosses midnight
   and one that crosses the history cutoff. #31 cannot: without the permission its read returns
   `NotAllowed` and no record is read. A real phone has not checked them.
