@@ -75,7 +75,9 @@ data class Streak(
             today: LocalDate,
             readableFrom: LocalDate,
         ): Boolean {
-            val everyDayMet = daysBetween(readableFrom, today)
+            // A week back is enough: some day in it is active, so nothing older can lengthen the run.
+            val from = maxOf(readableFrom, (history.keys.minOrNull() ?: today).minusWeeks(1))
+            val everyDayMet = daysBetween(from, today)
                 .associateWith { if (it == today) history[today] ?: 0 else goal.minutes }
             val longest = current(everyDayMet, goal, today)
             return longest > 0 && current >= longest
