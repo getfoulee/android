@@ -20,7 +20,6 @@ tasks.test {
     // The shared cases are an input: a changed case reruns the tests.
     val contract = rootProject.layout.projectDirectory.dir("contract")
     inputs.dir(contract).withPathSensitivity(PathSensitivity.RELATIVE)
-    finalizedBy(tasks.jacocoTestReport)
 }
 
 tasks.jacocoTestReport {
@@ -28,7 +27,4 @@ tasks.jacocoTestReport {
     reports { csv.required = true }
 }
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
+tasks.withType<JavaCompile>().configureEach { options.release = 17 }

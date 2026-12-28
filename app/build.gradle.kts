@@ -25,7 +25,6 @@ android {
 
     lint {
         warningsAsErrors = true
-        abortOnError = true
     }
 }
 
