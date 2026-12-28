@@ -21,8 +21,9 @@ class TodayAndStreakTest {
     private val today = LocalDate.of(2026, 12, 28)
     private val readableFrom = today.minusDays(3)
     private val everyDay = Goal(minutes = 20, chosenDays = emptySet())
-    private val windowStart = today.minusDays(378)
-    private val window = DayRange(windowStart, today)
+    private val window = DayRange(today.minusDays(378), today)
+    private val windowStart = window.first
+    private val newYork = ZoneId.of("America/New_York")
 
     private class FakeSource(var read: SessionRead) : SessionSource {
         val asked = mutableListOf<Pair<DayRange, ZoneId>>()
@@ -37,7 +38,7 @@ class TodayAndStreakTest {
         override suspend fun access(): HistoryAccess = access
     }
 
-    private fun midnight(day: LocalDate): Instant = day.atStartOfDay(paris).toInstant()
+    private fun midnight(day: LocalDate, zone: ZoneId = paris): Instant = day.atStartOfDay(zone).toInstant()
 
     private val since = HistoryAccess.Since(midnight(readableFrom))
 
@@ -74,7 +75,7 @@ class TodayAndStreakTest {
         assertEquals(listOf(window to paris), source.asked)
         assertEquals(25, result.minutes)
         assertEquals(everyDay, result.goal)
-        assertEquals(2, result.streak.current)
+        assertEquals(Streak(current = 2, best = 2, isAtLeast = false), result.streak)
     }
 
     @Test
@@ -87,7 +88,7 @@ class TodayAndStreakTest {
 
     @Test
     fun `a cutoff at midnight makes that day readable`() {
-        val streak = ready(daysUpTo(today, 6), access = HistoryAccess.Since(midnight(readableFrom))).streak
+        val streak = ready(daysUpTo(today, 6), access = since).streak
         assertEquals(Streak(current = 4, best = 4, isAtLeast = true), streak)
     }
 
@@ -105,18 +106,27 @@ class TodayAndStreakTest {
 
     @Test
     fun `a cutoff later today makes today the first readable day`() {
-        val cutoff = HistoryAccess.Since(today.atTime(15, 0).atZone(paris).toInstant())
-        val sessions = daysUpTo(today, 3)
-        assertEquals(Streak(current = 1, best = 1, isAtLeast = true), ready(sessions, access = cutoff).streak)
+        val cutoff = today.atTime(15, 0).atZone(paris).toInstant()
+        val sessions = daysUpTo(today, 3).filter { it.start >= cutoff } + session(today, 16, 30)
+        assertEquals(Streak(current = 1, best = 1, isAtLeast = true), ready(sessions, access = HistoryAccess.Since(cutoff)).streak)
     }
 
     @Test
     fun `a cutoff in the future gives today, not an empty range or no exercise`() {
-        val cutoff = HistoryAccess.Since(midnight(today.plusDays(5)))
-        val source = FakeSource(SessionRead.Read(daysUpTo(today, 3)))
-        val result = ready(emptyList(), source, cutoff)
+        val cutoff = midnight(today.plusDays(5))
+        val source = FakeSource(SessionRead.Read(daysUpTo(today, 3).filter { it.start >= cutoff }))
+        val result = run(source, HistoryAccess.Since(cutoff)) as TodayResult.Ready
         assertEquals(listOf(window to paris), source.asked)
-        assertEquals(Streak(current = 1, best = 1, isAtLeast = true), result.streak)
+        assertEquals(Streak(current = 0, best = 0, isAtLeast = false), result.streak)
+    }
+
+    @Test
+    fun `the first readable day uses the zone of the user`() {
+        // New York midnight is 06:00 in Paris: read with the Paris zone, that day would look partly hidden.
+        val cutoff = midnight(readableFrom, newYork)
+        val sessions = (0L..6L).map { session(today.minusDays(it), 7, 30, newYork) }.filter { it.start >= cutoff }
+        val result = run(FakeSource(SessionRead.Read(sessions)), HistoryAccess.Since(cutoff), zone = newYork) as TodayResult.Ready
+        assertEquals(Streak(current = 4, best = 4, isAtLeast = true), result.streak)
     }
 
     @Test
@@ -137,9 +147,8 @@ class TodayAndStreakTest {
     @Test
     fun `whole history reads the 379 day window and is never at least`() {
         val source = FakeSource(SessionRead.Read(daysUpTo(today, 379)))
-        val result = ready(emptyList(), source, HistoryAccess.Whole)
-        assertEquals(listOf(window to paris), source.asked)
-        assertEquals(379, window.last.toEpochDay() - window.first.toEpochDay() + 1)
+        val result = run(source, HistoryAccess.Whole) as TodayResult.Ready
+        assertEquals(listOf(DayRange(today.minusDays(378), today) to paris), source.asked)
         assertEquals(Streak(current = 379, best = 379, isAtLeast = false), result.streak)
     }
 
