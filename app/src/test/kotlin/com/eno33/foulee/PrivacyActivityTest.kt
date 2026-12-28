@@ -26,6 +26,25 @@ class PrivacyManifestTest {
             .first { it.getAttribute("android:name") == name }
 
     @Test
+    fun `the only health permission is READ_EXERCISE`() {
+        val names = (0 until manifest.getElementsByTagName("uses-permission").length)
+            .map { (manifest.getElementsByTagName("uses-permission").item(it) as Element).getAttribute("android:name") }
+        assertEquals(listOf("android.permission.health.READ_EXERCISE"), names)
+    }
+
+    @Test
+    fun `the settings intent is visible to the package manager`() {
+        val actions = (0 until manifest.getElementsByTagName("queries").length)
+            .flatMap { i ->
+                val queries = manifest.getElementsByTagName("queries").item(i) as Element
+                (0 until queries.getElementsByTagName("action").length)
+                    .map { (queries.getElementsByTagName("action").item(it) as Element).getAttribute("android:name") }
+            }
+        // Value of HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS on API 34+, read in the 1.1.0 aar.
+        assertEquals(listOf("android.health.connect.action.HEALTH_HOME_SETTINGS"), actions)
+    }
+
+    @Test
     fun `alias is exported and guarded by the view permission usage permission`() {
         val alias = activity("activity-alias", ".ViewPermissionUsageActivity")
         assertEquals("true", alias.getAttribute("android:exported"))

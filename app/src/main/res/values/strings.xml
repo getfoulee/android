@@ -7,4 +7,14 @@
     <string name="privacy_local">Nothing leaves your phone. The app has no internet access.</string>
     <string name="privacy_write">Foulée never writes anything to Health Connect.</string>
     <string name="privacy_remove">To remove access, open Health Connect settings, choose Foulée and turn off its permissions.</string>
+    <string name="access_missing_title">Allow access to your exercise sessions</string>
+    <string name="access_missing_read">Foulée reads your exercise sessions from Health Connect, with their start, end and pauses.</string>
+    <string name="access_missing_why">It needs them to show the minutes you moved today and your streak of days. Nothing leaves your phone.</string>
+    <string name="access_allow">Allow access</string>
+    <string name="access_open_settings">Open Health Connect settings</string>
+    <string name="access_unavailable_title">Health Connect is not available</string>
+    <string name="access_unavailable_body">Health Connect is missing or needs an update. Update or install it, then come back.</string>
+    <string name="access_failed_title">Reading failed</string>
+    <string name="access_failed_body">Foulée could not check its access to Health Connect. Try again.</string>
+    <string name="access_retry">Try again</string>
 </resources>

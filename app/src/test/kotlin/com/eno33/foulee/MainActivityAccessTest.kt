@@ -1,0 +1,82 @@
+package com.eno33.foulee
+
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.health.connect.client.HealthConnectClient
+import androidx.lifecycle.Lifecycle
+import com.eno33.foulee.usecase.AccessState
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en")
+class MainActivityAccessTest {
+    private val fake = FakeAccess(AccessState.Granted)
+
+    @get:Rule(order = 0)
+    val install = FakeAccessRule(fake)
+
+    @get:Rule(order = 1)
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    private fun resumeWith(state: AccessState) {
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        fake.next = state
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun `granted shows the granted content`() {
+        rule.onNodeWithText("Foulée").assertExists()
+        rule.onNodeWithText("Allow access").assertDoesNotExist()
+    }
+
+    @Test
+    fun `access removed while in the background shows the missing state on return`() {
+        rule.onNodeWithText("Foulée").assertExists()
+        resumeWith(AccessState.Missing)
+        rule.onNodeWithText("Allow access").assertExists()
+    }
+
+    @Test
+    fun `allow access requests exercise sessions only`() {
+        resumeWith(AccessState.Missing)
+        rule.onNodeWithText("Allow access").performClick()
+        val started = shadowOf(rule.activity).nextStartedActivityForResult.intent
+        assertEquals(
+            listOf("android.permission.health.READ_EXERCISE"),
+            started.getStringArrayExtra(REQUEST_PERMISSIONS_NAMES)?.toList(),
+        )
+    }
+
+    @Test
+    fun `settings button is hidden when nothing handles the settings intent`() {
+        resumeWith(AccessState.Unavailable)
+        rule.onNodeWithText("Open Health Connect settings").assertDoesNotExist()
+    }
+
+    @Test
+    fun `settings button opens the settings when something handles the intent`() {
+        val intent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
+        val handler = ComponentName("com.example.settings", "com.example.settings.Home")
+        shadowOf(rule.activity.packageManager).addActivityIfNotPresent(handler)
+        shadowOf(rule.activity.packageManager)
+            .addIntentFilterForActivity(handler, IntentFilter(intent.action).apply { addCategory(Intent.CATEGORY_DEFAULT) })
+        resumeWith(AccessState.Unavailable)
+        rule.onNodeWithText("Open Health Connect settings").performClick()
+        assertEquals(intent.action, shadowOf(rule.activity).nextStartedActivity.action)
+    }
+}
+
+// Platform extra of android.content.pm.action.REQUEST_PERMISSIONS (hidden constant PackageManager.EXTRA_REQUEST_PERMISSIONS_NAMES).
+private const val REQUEST_PERMISSIONS_NAMES = "android.content.pm.extra.REQUEST_PERMISSIONS_NAMES"
