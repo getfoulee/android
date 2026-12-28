@@ -2,6 +2,40 @@
 
 Dated facts, each with its source. Newest first.
 
+## 2026-12-28 (tech watch)
+
+Repo state: there is no `gradle/libs.versions.toml` and no Gradle wrapper yet (issue 2 creates the
+build), so nothing is pinned and no version gap exists. Latest stable versions, for that story:
+
+- Gradle 9.9.4, built 2026-12-10. Source: `services.gradle.org/versions/current`.
+- Kotlin 2.5.0, released 2026-12-02; 2.5.20 planned for March 2027. Source: kotlinlang.org release
+  page and the 2.5.0 artifact dates on Maven Central.
+- Android Gradle Plugin 9.5.3 is the latest stable (9.6.0-rc01 and 9.7.0-alpha01 exist). Source: Google
+  Maven metadata. Release date of 9.5.3 and its Kotlin compatibility: not verified.
+- Compose BOM 2026.12.00 is the latest (Google Maven metadata); Compose 1.13.1 and Material 3 1.5.0
+  were stable on 2026-12-16 (AndroidX Compose release page). `compose.compiler` is frozen at 1.5.15,
+  so the `org.jetbrains.kotlin.plugin.compose` plugin is the way.
+- `connect-client` 1.1.0 is still the latest stable; 1.2.0-alpha06 is the newest alpha. Source: Google
+  Maven metadata.
+- Google Play: a search found no 2026 change to the Health Connect or health apps policy. The last
+  change found is the Health Connect policy of 2025-03-05. Not verified at the Play Console.
+- `docker/agent.Dockerfile` pins were not compared with upstream this week (not verified).
+
+Pinned plugins (`factory/plugins.lock`), checked with the GitHub API:
+
+- `ponytail`: v5.4.0 (2026-12-12, commit 4b36f09c) is newer than the pin v5.3.3.
+- `caveman`: v5.1.0 (2026-11-30, commit 35c0b306) is newer than the pin v4.1.0.
+- `impeccable`: skill-v4.13.16 (2026-12-14, commit df119e72) is newer than skill-v4.10.0. Newer
+  stable tags are less than 7 days old or too close to the limit.
+- `security-audit-skill`: main has commit ff8913ca (2026-12-17), newer than the pin c1c8a8c1.
+- `hallmark`, `ECC` (v2.2.3), `mattpocock/skills` (v1.3.2): pin is current.
+
+iOS `FouleeDomain` (getfoulee/foulee, commits since 2026-11-28 via the GitHub API): new unit system
+by region (#1680), midnight-crossing outing assigned to the day it ends on (#1754), pace rounding
+unified (#1655), an unreadable session file told apart from an absent one (#1741). Whether any of
+these changes the streak or active-minutes rule in `contract/`: not verified (the Swift sources
+were not diffed).
+
 ## 2026-12-28
 
 - Health Connect has no exercise minutes. `ActivityIntensityRecord` is behind
