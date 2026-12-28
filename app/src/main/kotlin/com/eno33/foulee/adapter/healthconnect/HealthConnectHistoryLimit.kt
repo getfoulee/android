@@ -2,6 +2,7 @@ package com.eno33.foulee.adapter.healthconnect
 
 import android.content.Context
 import android.os.RemoteException
+import androidx.core.content.edit
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
@@ -91,9 +92,9 @@ internal class PreferencesAnchorStore(context: Context) : AnchorStore {
 
     override fun read(): Instant? = if (prefs.contains(KEY)) Instant.ofEpochMilli(prefs.getLong(KEY, 0)) else null
 
-    override fun write(instant: Instant) = prefs.edit().putLong(KEY, instant.toEpochMilli()).apply()
+    override fun write(instant: Instant) = prefs.edit { putLong(KEY, instant.toEpochMilli()) }
 
-    override fun clear() = prefs.edit().remove(KEY).apply()
+    override fun clear() = prefs.edit { remove(KEY) }
 
     private companion object {
         const val KEY = "anchor_epoch_ms"
