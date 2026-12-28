@@ -77,7 +77,7 @@ internal class HealthConnectSessions(
     }
 }
 
-/** Forwards to Health Connect and nothing else: to be checked on an emulator (#4), not by unit tests. */
+/** Forwards to Health Connect and nothing else: to be checked on an emulator (#4, docs/knowledge/EMULATOR_CHECKS.md), not by unit tests. */
 internal class ClientSessionPages(private val client: HealthConnectClient) : SessionPages {
     override suspend fun read(from: Instant, until: Instant, pageToken: String?): SessionPage {
         val response = client.readRecords(
