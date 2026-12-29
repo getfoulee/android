@@ -25,6 +25,7 @@ import com.eno33.foulee.ui.components.SecondaryPill
 import com.eno33.foulee.ui.home.HomeTop
 import com.eno33.foulee.ui.home.LastOutingBanner
 import com.eno33.foulee.ui.home.NothingSinceBanner
+import com.eno33.foulee.ui.home.WeekSection
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.TodayResult
@@ -75,12 +76,14 @@ fun HomeScreen(
             }
             val spokenToday = stringResource(R.string.home_spoken_today, result.minutes, minutes(result.goal))
             HomeTop(result.minutes, result.goal, result.streak, spokenToday, spokenStreak, today, onOpenGoal)
+            WeekSection(result.week, result.goal)
             result.lastOuting?.let { LastOutingBanner(it, now, zone) }
             if (result.canAskWhole && atLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
         is TodayResult.NothingRecorded -> Page {
             val spokenToday = stringResource(R.string.home_spoken_today, 0, minutes(result.goal))
             HomeTop(0, result.goal, null, spokenToday, null, today, onOpenGoal)
+            WeekSection(result.week, result.goal)
             val since = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                 .withLocale(LocalConfiguration.current.locales[0])
                 .format(result.since)
