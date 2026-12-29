@@ -16,16 +16,17 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.FouleeTheme
 import com.eno33.foulee.ui.GoalActivity
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.usecase.AccessState
+import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.TodayAndStreak
 import com.eno33.foulee.usecase.TodayResult
 import java.time.LocalDate
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -33,7 +34,6 @@ class MainActivity : ComponentActivity() {
     private var state by mutableStateOf<AccessState?>(null)
     private var home by mutableStateOf<Home?>(null)
     private var canOpenSettings by mutableStateOf(false)
-    private var goal = Goal.Default
     private var goalOpening = false
     private val settingsIntent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
@@ -45,10 +45,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             // Resuming restarts the flow, so it also refreshes the sessions; a save while resumed refreshes at once.
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                ports.goals.goal.collect {
-                    goal = it
-                    refresh()
-                }
+                // The value is read again inside refresh, so a retry also reads the goal first.
+                ports.goals.goal.collect { refresh() }
             }
         }
         setContent {
@@ -120,7 +118,10 @@ class MainActivity : ComponentActivity() {
                 home = null
                 return@launch
             }
-            val result = TodayAndStreak(ports.sessions, ports.history).of(goal, date, clock.zone)
+            val result = when (val read = ports.goals.goal.first()) {
+                is GoalRead.Read -> TodayAndStreak(ports.sessions, ports.history).of(read.goal, date, clock.zone)
+                GoalRead.Failed -> TodayResult.Failed
+            }
             // Write once, after the re-check: a refused read must not show "Allow access" meanwhile.
             home = if (result == TodayResult.NotAllowed || result == TodayResult.Unavailable) {
                 // The permission may have been removed meanwhile: let the access screen take over.

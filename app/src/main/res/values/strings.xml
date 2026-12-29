@@ -26,6 +26,7 @@
     <string name="goal_minutes_more">More minutes</string>
     <string name="goal_days_title">Active days</string>
     <string name="goal_save_failed">Your choice could not be saved. The previous goal is kept.</string>
+    <string name="goal_read_failed">Your goal could not be read, so it cannot be changed now. Close this screen and open it again.</string>
     <string name="home_loading">Loading</string>
     <string name="home_change_goal">Change your goal</string>
     <string name="home_today_label">Minutes today</string>

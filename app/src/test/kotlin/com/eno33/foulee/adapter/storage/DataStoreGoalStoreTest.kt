@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import java.io.File
 import java.time.DayOfWeek
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import kotlin.coroutines.cancellation.CancellationException
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -52,7 +55,7 @@ class DataStoreGoalStoreTest {
 
     @Test
     fun `nothing saved gives the default`() = runBlocking {
-        assertEquals(Goal.Default, DataStoreGoalStore(dataStore()).goal.first())
+        assertEquals(GoalRead.Read(Goal.Default), DataStoreGoalStore(dataStore()).goal.first())
     }
 
     @Test
@@ -61,17 +64,17 @@ class DataStoreGoalStoreTest {
         assertEquals(GoalSave.Saved, DataStoreGoalStore(first).save(weekend()))
         scopes.forEach { it.coroutineContext[Job]?.cancelAndJoin() }
         scopes.clear()
-        assertEquals(weekend(), DataStoreGoalStore(dataStore()).goal.first())
+        assertEquals(GoalRead.Read(weekend()), DataStoreGoalStore(dataStore()).goal.first())
     }
 
     @Test
     fun `a collector receives a later save`(): Unit = runBlocking {
         val store = DataStoreGoalStore(dataStore())
-        val seen = Channel<Goal>(Channel.UNLIMITED)
+        val seen = Channel<GoalRead>(Channel.UNLIMITED)
         val job = launch(Dispatchers.IO) { store.goal.collect { seen.send(it) } }
-        assertEquals(Goal.Default, seen.receive())
+        assertEquals(GoalRead.Read(Goal.Default), seen.receive())
         store.save(weekend())
-        assertEquals(weekend(), seen.receive())
+        assertEquals(GoalRead.Read(weekend()), seen.receive())
         job.cancel()
     }
 
@@ -84,7 +87,7 @@ class DataStoreGoalStoreTest {
                 it[intPreferencesKey("minutes")] = minutes
                 it[intPreferencesKey("days")] = days
             }
-            assertEquals("$minutes/$days", Goal.Default, store.goal.first())
+            assertEquals("$minutes/$days", GoalRead.Read(Goal.Default), store.goal.first())
         }
     }
 
@@ -92,7 +95,7 @@ class DataStoreGoalStoreTest {
     fun `a missing key reads as the default`() = runBlocking {
         val raw = dataStore()
         raw.edit { it[intPreferencesKey("minutes")] = 30 }
-        assertEquals(Goal.Default, DataStoreGoalStore(raw).goal.first())
+        assertEquals(GoalRead.Read(Goal.Default), DataStoreGoalStore(raw).goal.first())
     }
 
     @Test
@@ -109,18 +112,31 @@ class DataStoreGoalStoreTest {
     fun `a corrupt file reads as the default and the next save works`() = runBlocking {
         file.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9))
         val store = DataStoreGoalStore(dataStore())
-        assertEquals(Goal.Default, store.goal.first())
+        assertEquals(GoalRead.Read(Goal.Default), store.goal.first())
         assertEquals(GoalSave.Saved, store.save(weekend()))
-        assertEquals(weekend(), store.goal.first())
+        assertEquals(GoalRead.Read(weekend()), store.goal.first())
     }
 
     @Test
-    fun `a failing read emits the default and completes`() = runBlocking {
-        val failing = object : DataStore<Preferences> {
-            override val data = flow<Preferences> { throw IOException("read") }
-            override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
-                emptyPreferences()
-        }
-        assertEquals(listOf(Goal.Default), DataStoreGoalStore(failing).goal.toList())
+    fun `a failing read emits Failed and completes`() = runBlocking {
+        val failing = readThrowing(IOException("read"))
+        assertEquals(listOf(GoalRead.Failed), DataStoreGoalStore(failing).goal.toList())
+    }
+
+    @Test
+    fun `another read exception is not caught`() {
+        val failing = readThrowing(IllegalStateException("bug"))
+        assertThrows(IllegalStateException::class.java) { runBlocking { DataStoreGoalStore(failing).goal.toList() } }
+    }
+
+    @Test
+    fun `a cancellation is not caught`() {
+        val cancelled = readThrowing(CancellationException("stop"))
+        assertThrows(CancellationException::class.java) { runBlocking { DataStoreGoalStore(cancelled).goal.toList() } }
+    }
+
+    private fun readThrowing(e: Throwable) = object : DataStore<Preferences> {
+        override val data = flow<Preferences> { throw e }
+        override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = emptyPreferences()
     }
 }

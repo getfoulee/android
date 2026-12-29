@@ -234,6 +234,33 @@ class MainActivityHomeTest {
     }
 
     @Test
+    fun `an unreadable goal shows the failed state without reading the sessions`() {
+        val source = Source { today(15) }
+        app.sessions = source
+        app.goals.fail()
+        start()
+        rule.onNodeWithText("Try again").assertExists()
+        assertEquals(0, source.calls)
+    }
+
+    @Test
+    fun `retry reads the goal again before the sessions`() {
+        val source = Source { today(15) }
+        app.sessions = source
+        app.goals.fail()
+        start()
+        // The goal flow ended after Failed: only the retry can read it again.
+        val readsBefore = app.goals.reads
+        app.goals.recover()
+        assertEquals(0, source.calls)
+        rule.onNodeWithText("Try again").performClick()
+        rule.waitForIdle()
+        assertTrue(app.goals.reads > readsBefore)
+        assertEquals(1, source.calls)
+        rule.onNodeWithContentDescription("15 of 20 minutes today").assertExists()
+    }
+
+    @Test
     fun `a saved goal shows at once without a resume`() {
         app.sessions = Source { today(15) }
         start()

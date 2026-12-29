@@ -4,10 +4,18 @@ import com.eno33.foulee.domain.Goal
 import kotlinx.coroutines.flow.Flow
 
 interface GoalStore {
-    /** The saved goal, then every later change. [Goal.Default] until a first save, and when the stored data is invalid, corrupt or unreadable (a read error ends the flow after it). */
-    val goal: Flow<Goal>
+    /** The saved goal, then every later change. A read error emits [GoalRead.Failed], then the flow ends. */
+    val goal: Flow<GoalRead>
 
     suspend fun save(goal: Goal): GoalSave
+}
+
+sealed interface GoalRead {
+    /** [goal] is [Goal.Default] when nothing valid is stored: no save yet, keys missing, values out of range, or a corrupt file. */
+    data class Read(val goal: Goal) : GoalRead
+
+    /** An `IOException` other than corruption: the stored goal is unknown. */
+    data object Failed : GoalRead
 }
 
 sealed interface GoalSave {

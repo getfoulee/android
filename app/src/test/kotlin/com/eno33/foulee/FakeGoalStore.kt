@@ -1,17 +1,39 @@
 package com.eno33.foulee
 
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
 class FakeGoalStore(initial: Goal = Goal.Default) : GoalStore {
-    private val state = MutableStateFlow(initial)
-    override val goal: Flow<Goal> = state
+    private val state = MutableStateFlow<GoalRead>(GoalRead.Read(initial))
+    private var failing = false
+
+    /** Number of times the goal flow was subscribed to. */
+    var reads = 0
+        private set
+
+    // Like the real adapter: a read error emits Failed, then the flow ends.
+    override val goal: Flow<GoalRead> = flow {
+        reads++
+        if (failing) emit(GoalRead.Failed) else emitAll(state)
+    }
+
+    /** Every new subscription to the goal reads as a read error, until [recover]. */
+    fun fail() {
+        failing = true
+    }
+
+    fun recover() {
+        failing = false
+    }
 
     override suspend fun save(goal: Goal): GoalSave {
-        state.value = goal
+        state.value = GoalRead.Read(goal)
         return GoalSave.Saved
     }
 }

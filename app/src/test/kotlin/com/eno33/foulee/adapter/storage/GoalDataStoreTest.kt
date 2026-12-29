@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import java.io.File
 import java.time.DayOfWeek
@@ -29,10 +30,10 @@ class GoalDataStoreTest {
         val store = DataStoreGoalStore(
             PreferenceDataStoreFactory.create(corruptionHandler = goalCorruptionHandler) { file },
         )
-        assertEquals(Goal.Default, store.goal.first())
+        assertEquals(GoalRead.Read(Goal.Default), store.goal.first())
         val goal = Goal(30, setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
         assertEquals(GoalSave.Saved, store.save(goal))
-        assertEquals(goal, store.goal.first())
+        assertEquals(GoalRead.Read(goal), store.goal.first())
     }
 
     @Test
