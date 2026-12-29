@@ -9,7 +9,7 @@ import java.time.ZoneId
  * A recorded session, reduced to what the minutes need.
  *
  * [active] leaves the pauses out, so it can be shorter than the time between [start] and [end].
- * [sport] is null for a sport Foulée cannot name (a "séance", never an outing).
+ * [sport] is null for a sport Foulée cannot name. Such a session counts its minutes and can be the last one ("Dernière séance").
  */
 data class Session(
     val start: Instant,
