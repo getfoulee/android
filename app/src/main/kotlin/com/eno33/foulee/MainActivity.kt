@@ -25,6 +25,7 @@ import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.TodayAndStreak
 import com.eno33.foulee.usecase.TodayResult
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -46,7 +47,7 @@ class MainActivity : ComponentActivity() {
             // Resuming restarts the flow, so it also refreshes the sessions; a save while resumed refreshes at once.
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 // The value is read again inside refresh, so a retry also reads the goal first.
-                ports.goals.goal.collect { refresh() }
+                ports.goals.goal.collect { refresh(it) }
             }
         }
         setContent {
@@ -73,7 +74,7 @@ class MainActivity : ComponentActivity() {
                         HomeScreen(
                             result = shown?.result,
                             today = day,
-                            onRetry = ::refresh,
+                            onRetry = { refresh() },
                             onAsk = onAsk,
                             onAskWhole = onAskWhole,
                             onOpenSettings = onOpenSettings,
@@ -82,7 +83,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     AccessState.Missing, AccessState.Unavailable, AccessState.Failed ->
-                        AccessScreen(access, onAsk, onOpenSettings, ::refresh, canOpenSettings)
+                        AccessScreen(access, onAsk, onOpenSettings, { refresh() }, canOpenSettings)
                 }
             }
         }
@@ -102,14 +103,20 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
-    private fun refresh() {
+    // [emitted] is the goal that triggered the refresh, null for a retry.
+    private fun refresh(emitted: GoalRead? = null) {
         check?.cancel()
         canOpenSettings = settingsIntent.resolveActivity(packageManager) != null
         // Read once per refresh: the zone must follow the phone.
         val clock = ports.clock()
         val date = LocalDate.now(clock)
-        // Another day: the old figures are not today's, show loading until the new read answers.
-        if (home?.day != date) home = null
+        // Figures stay only if computed for this day, zone and goal, and are not a failure.
+        val shown = home
+        if (shown == null || shown.day != date || shown.zone != clock.zone ||
+            shown.result == TodayResult.Failed || (emitted != null && shown.goal != emitted)
+        ) {
+            home = null
+        }
         check = lifecycleScope.launch {
             val access = ports.access.state()
             state = access
@@ -118,7 +125,8 @@ class MainActivity : ComponentActivity() {
                 home = null
                 return@launch
             }
-            val result = when (val read = ports.goals.goal.first()) {
+            val goal = ports.goals.goal.first()
+            val result = when (val read = goal) {
                 is GoalRead.Read -> TodayAndStreak(ports.sessions, ports.history).of(read.goal, date, clock.zone)
                 GoalRead.Failed -> TodayResult.Failed
             }
@@ -128,12 +136,12 @@ class MainActivity : ComponentActivity() {
                 val again = ports.access.state()
                 state = again
                 // Granted yet refused: the cause is unknown, so offer a retry rather than a permission already given.
-                if (again == AccessState.Granted) Home(TodayResult.Failed, date) else null
+                if (again == AccessState.Granted) Home(TodayResult.Failed, date, clock.zone, goal) else null
             } else {
-                Home(result, date)
+                Home(result, date, clock.zone, goal)
             }
         }
     }
 
-    private class Home(val result: TodayResult, val day: LocalDate)
+    private class Home(val result: TodayResult, val day: LocalDate, val zone: ZoneId, val goal: GoalRead)
 }
