@@ -244,7 +244,7 @@ class HomeScreenTest {
     }
 
     private val streakReasonEn = "Your streak may go back further than Foulée can read. Allow the full history to let Foulée see more of it."
-    private val streakReasonFr = "Ta série peut remonter plus loin que ce que Foulée peut lire. Autorise tout l’historique pour que Foulée en voie plus."
+    private val streakReasonFr = "Tes jours d’affilée peuvent remonter plus loin que ce que Foulée peut lire. Autorise tout l’historique pour que Foulée en voie plus."
     private val nothingReasonFr = "Foulée ne peut pas encore lire tout ton historique. Autorise tout l’historique pour regarder plus loin."
     private val settingsEn = "Open Health Connect settings"
     private val askingStreak = ready(Streak(30, 30, true), readableFrom = today.minusDays(29), canAskWhole = true)
@@ -254,6 +254,20 @@ class HomeScreenTest {
     fun `the streak reason in French claims no further reach and no exact number`() {
         show(askingStreak)
         rule.onNodeWithText(streakReasonFr).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `the streak reason in French names no fixed number of days when the span has grown`() {
+        show(ready(Streak(130, 130, true), readableFrom = today.minusDays(129), canAskWhole = true))
+        rule.onNodeWithText(streakReasonFr).assertExists()
+    }
+
+    @Test
+    fun `the nothing recorded prompt asks for the whole history, not the settings`() {
+        show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true))
+        rule.onNodeWithText("Read the full history").performScrollTo().performClick()
+        assertEquals(listOf("whole"), calls)
     }
 
     @Test

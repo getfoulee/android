@@ -33,7 +33,7 @@ class FrenchStringsTest {
 
     @Test
     fun `fixed vocabulary`() {
-        val banned = Regex("minutes bougées|série de jours|Health Connect", RegexOption.IGNORE_CASE)
+        val banned = Regex("minutes bougées|série|Health Connect", RegexOption.IGNORE_CASE)
         assertEquals(emptyList<String>(), offenders(banned))
     }
 
