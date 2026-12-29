@@ -24,10 +24,11 @@ sealed interface OutingMoment {
                 local.hour < 18 -> DayPart.Afternoon
                 else -> DayPart.Evening
             }
-            return when (ChronoUnit.DAYS.between(date, now.atZone(zone).toLocalDate())) {
-                0L -> Today(part)
-                1L -> Yesterday(part)
-                in Long.MIN_VALUE..6L -> ThisWeek(date.dayOfWeek)
+            val days = ChronoUnit.DAYS.between(date, now.atZone(zone).toLocalDate())
+            return when {
+                days == 0L -> Today(part)
+                days == 1L -> Yesterday(part)
+                days < 7 -> ThisWeek(date.dayOfWeek) // no lower bound, as in iOS: a future start lands here
                 else -> Earlier(date)
             }
         }

@@ -16,13 +16,14 @@ class OutingMomentTest {
 
     private fun moment(start: Instant, now: Instant = at(15, 20)) = OutingMoment.of(start, now, paris)
 
-    // iOS source for the next two tests: FouleeDomainTests/OutingMomentTests.swift, "recent".
+    // iOS source: FouleeDomainTests/OutingMomentTests.swift, "recent".
     @Test
     fun todayByPartOfDay() {
         assertEquals(OutingMoment.Today(DayPart.Morning), moment(at(15, 8)))
         assertEquals(OutingMoment.Today(DayPart.Evening), moment(at(15, 19)))
     }
 
+    // Afternoon is from iOS "recent"; Evening comes from the criteria of issue #137.
     @Test
     fun yesterdayByPartOfDay() {
         assertEquals(OutingMoment.Yesterday(DayPart.Afternoon), moment(at(14, 14)))
@@ -34,6 +35,7 @@ class OutingMomentTest {
     fun partBoundaries() {
         val now = at(15, 22)
         assertEquals(OutingMoment.Today(DayPart.Morning), moment(at(15, 8, 10), now))
+        assertEquals(OutingMoment.Today(DayPart.Morning), moment(at(15, 11, 59), now))
         assertEquals(OutingMoment.Today(DayPart.Afternoon), moment(at(15, 12), now))
         assertEquals(OutingMoment.Today(DayPart.Afternoon), moment(at(15, 17, 59), now))
         assertEquals(OutingMoment.Today(DayPart.Evening), moment(at(15, 18), now))
@@ -43,7 +45,7 @@ class OutingMomentTest {
     @Test
     fun thisWeekByDay() {
         assertEquals(OutingMoment.ThisWeek(DayOfWeek.SATURDAY), moment(at(12, 9)))
-        assertEquals(OutingMoment.ThisWeek(DayOfWeek.WEDNESDAY), moment(at(9, 9), at(15, 20)))
+        assertEquals(OutingMoment.ThisWeek(DayOfWeek.WEDNESDAY), moment(at(9, 9)))
     }
 
     // iOS source: OutingMomentTests.swift, "older" (1 December, 14 days back); 7 days is the cut (days < 7).
@@ -51,6 +53,12 @@ class OutingMomentTest {
     fun earlierAsDate() {
         assertEquals(OutingMoment.Earlier(LocalDate.of(2026, 12, 1)), moment(at(1, 9)))
         assertEquals(OutingMoment.Earlier(LocalDate.of(2026, 12, 8)), moment(at(8, 9)))
+    }
+
+    // iOS OutingMoment.swift: `days < 7` has no lower bound, so a start after `now` is ThisWeek.
+    @Test
+    fun startAfterNowIsThisWeek() {
+        assertEquals(OutingMoment.ThisWeek(DayOfWeek.WEDNESDAY), moment(at(16, 9)))
     }
 
     // iOS source: OutingMoment.swift uses the calendar zone for the day and the hour.
