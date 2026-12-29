@@ -5,8 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -95,19 +96,18 @@ fun DayChip(
     modifier: Modifier = Modifier,
 ) {
     val look = FouleeTheme.colors.look(style, FouleeTheme.space, FouleeTheme.type)
-    val toggle = look.toggle
     val selected = style == DayChipStyle.Selected
     val shape = FouleeTheme.shapes.full
-    val textStyle = look.textStyle
     val action = when {
         onClick == null -> Modifier
-        toggle -> Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+        look.toggle -> Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
         else -> Modifier.clickable(role = Role.Button, onClick = onClick)
     }
     Box(
         modifier = modifier
-            // Compose widens the hit area of a pointer input to 48 dp without growing the layout.
-            .size(look.size)
+            // Shrinks below the nominal size when the row is short. Compose widens the hit area to 48 dp anyway.
+            .sizeIn(maxWidth = look.size, maxHeight = look.size)
+            .aspectRatio(1f)
             .clip(shape)
             .then(look.fill?.let { Modifier.background(it) } ?: Modifier)
             .then(
@@ -121,7 +121,7 @@ fun DayChip(
             .clearAndSetSemantics {
                 this.contentDescription = contentDescription
                 // Without onClick there is no toggleable to announce the role and the state.
-                if (toggle && onClick == null) {
+                if (look.toggle && onClick == null) {
                     role = Role.Checkbox
                     toggleableState = ToggleableState(selected)
                 }
@@ -134,14 +134,14 @@ fun DayChip(
         } else {
             Text(
                 label,
-                style = textStyle,
+                style = look.textStyle,
                 color = look.text,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 softWrap = false,
                 autoSize = TextAutoSize.StepBased(
-                    minFontSize = textStyle.fontSize * MIN_LABEL_SCALE,
-                    maxFontSize = textStyle.fontSize,
+                    minFontSize = look.textStyle.fontSize * MIN_LABEL_SCALE,
+                    maxFontSize = look.textStyle.fontSize,
                 ),
             )
         }

@@ -1,6 +1,7 @@
 package com.eno33.foulee.ui.components
 
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -110,6 +112,25 @@ class DayChipTest {
         }
         rule.onNodeWithContentDescription("a").assertWidthIsEqualTo(44.dp)
         rule.onNodeWithContentDescription("b").assertLeftPositionInRootIsEqualTo(44.dp)
+    }
+
+    @Test
+    fun `seven clickable chips with 6 dp gaps fit 320 dp and keep a 48 dp touch target`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                FouleeTheme {
+                    Row(Modifier.width(320.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (day in 1..7) DayChip("$day", DayChipStyle.Upcoming, "d$day", onClick = {}, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        val first = rule.onNodeWithContentDescription("d1").fetchSemanticsNode().boundsInRoot
+        val last = rule.onNodeWithContentDescription("d7").fetchSemanticsNode().boundsInRoot
+        assertEquals(first.width, first.height, 0.01f)
+        assertTrue("chip must be narrower than 44 dp", first.width < 44f)
+        assertTrue("last chip overflows 320 dp", last.right <= 320.01f)
+        rule.onNodeWithContentDescription("d4").assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
     }
 
     @Test
