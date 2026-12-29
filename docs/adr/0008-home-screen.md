@@ -11,7 +11,8 @@ Issue #6 (home screen) was blocked on three questions:
    (`readableFrom = today`, goal not met yet) the screen must not show "0" as a broken streak, while
    the domain keeps returning `Streak(0, 0, isAtLeast = false)` as iOS does. The screen cannot tell
    that case from a real broken streak. The criterion "nothing recorded yet" has the same problem:
-   `Ready(0, goal, Streak(0, 0, false))` is also what sessions below the goal give.
+   `Ready(0, goal, Streak(0, 0, false))` is also what sessions below the goal give. Both assumed
+   `readableFrom` is often today; with this adapter it is not (see "What the adapter really gives").
 2. The story is far above the ~300 lines a story may be.
 3. `MainActivity.kt:66` uses a global mutable `accessCheckFactory` as a test seam. The home screen
    adds `HistoryLimit`, `SessionSource` and `GoalStore`, and ADR 0007 requires the goal DataStore to
@@ -57,14 +58,34 @@ sealed interface TodayResult {
 
 - `readableFrom` is the same value `TodayAndStreak` already computes and passes to `Streak.of`.
 - With it the screen draws the iOS cases: `null` is `none`; non-null with `streak.isAtLeast` is
-  `streakAndRecord` ("30+"); non-null otherwise is `recordOnly`. "The count starts today" is
-  `readableFrom == today` with `streak.current == 0`. The screen gets `today` from the same clock
-  the use case was called with.
+  `streakAndRecord` ("30+"); non-null otherwise is `recordOnly`. The screen gets `today` from the
+  same clock the use case was called with.
 - `NothingRecorded` is decided in the use case from the daily minutes it already builds: every
   readable day of the window is 0. A session that gives no minute (ADR 0002) counts as nothing.
+  It does not mean "nothing ever recorded": with `readableFrom != null` it means nothing on the
+  readable days, and older days may hold sessions the app cannot see (VISION: when the app cannot
+  know, it says so). The screen words it from `readableFrom`:
+  - `readableFrom == null`: "nothing recorded yet";
+  - `readableFrom != null`: "nothing since <readableFrom>", with the goal.
 - The later request for the whole history (story of #6) adds `canAskWhole: Boolean` to
-  `HistoryAccess.Since`, set from the feature status the adapter already reads, and carries it to
-  `Ready`. Not decided here beyond that shape.
+  `HistoryAccess.Since`, set from the feature status the adapter already reads. Whether it also
+  reaches `NothingRecorded` is decided in #83: that is the case where asking matters most for a
+  long-time walker with a quiet month.
+
+### What the adapter really gives
+
+`HealthConnectHistoryLimit.decide` returns `Since(anchor - WINDOW)` with `WINDOW` = 30 x 24 h, and
+the anchor is the first grant time (ADR 0005). So `firstReadableDay` is about `today - 29` on the
+day of the grant, not `today` (`HealthConnectHistoryLimit.kt:78`, `TodayAndStreak.firstReadableDay`).
+
+- On the first day, a user with sessions in the last 29 days gets the real streak (up to 29) as
+  `recordOnly`. With no session in those days: `NothingRecorded(goal, today - 29)`, worded
+  "nothing since <date>".
+- `readableFrom == today` happens only when the cutoff is in the future, that is a wrong clock (the
+  guard in `firstReadableDay`). The rule of #43 ("the count starts today", no "0") stays for that
+  case, because the screen still gets it from the result. It is not the normal first day.
+- The real first-day experience differs from what #43 pictured. Flagged to the product owner on
+  #6: keep it as is, or give the first days their own wording. No code depends on the answer.
 
 ### Where the app is joined
 
@@ -77,18 +98,25 @@ sealed interface TodayResult {
       val history: HistoryLimit,
       val sessions: SessionSource,
       val goals: GoalStore,
-      val clock: Clock,
+      /** Read on every refresh: a `Clock` freezes its zone when built. */
+      val clock: () -> Clock,
   )
   ```
 
-  `FouleeApplication` exposes `open val ports: Ports`, built from `healthConnectAccessCheck`,
+  `FouleeApplication` is an `open class` (a test subclass needs it) and exposes
+  `open val ports: Ports`, built from `healthConnectAccessCheck`,
   `healthConnectHistoryLimit`, `healthConnectSessions`, `DataStoreGoalStore(goalDataStore)` and
-  `Clock.systemDefaultZone()`. It lives in the root package: it is the only place that knows both
+  `{ Clock.systemDefaultZone() }`. A `Clock` keeps the zone it was built with (jshell, JDK 21: built
+  under `Europe/Paris`, then `TimeZone.setDefault(America/New_York)`, `getZone()` still gave
+  `Europe/Paris`), so a process that outlives a trip would give the wrong day to the screen, the
+  widget (#10) and the work (#11). Each caller calls `ports.clock()` once per refresh and uses that
+  one `Clock` for both `LocalDate.now(clock)` and `clock.zone`. It lives in the root package: it is the only place that knows both
   `adapter` and `usecase`, and `ui` still never sees an adapter.
 - `MainActivity` reads `(application as FouleeApplication).ports`. `accessCheckFactory` and
   `FakeAccessRule` are removed. Tests run with `@Config(application = TestApplication::class)`,
-  a subclass whose `ports` holds fakes. Robolectric builds a new application per test, so no state
-  leaks between tests.
+  a subclass whose `ports` holds fakes. Tests never read the real `FouleeApplication.ports`:
+  `preferencesDataStore` is a delegate held per process, so a real DataStore could keep one test's
+  context in a reused sandbox (not verified). Only `TestApplication` fakes are used.
 - No dependency injection library, no `ViewModel` for now: the activity already refreshes on every
   resume, so state lost on rotation is read again at once.
 
