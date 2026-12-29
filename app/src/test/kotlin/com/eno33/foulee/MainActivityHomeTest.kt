@@ -22,7 +22,6 @@ import java.time.Duration
 import java.time.ZoneOffset
 import java.time.Instant
 import java.time.ZoneId
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -202,6 +201,7 @@ class MainActivityHomeTest {
             SessionRead.NotAllowed
         }
         start()
+        rule.onNodeWithContentDescription("Loading").assertExists()
         rule.onNodeWithText("Allow access").assertDoesNotExist()
     }
 
@@ -211,9 +211,8 @@ class MainActivityHomeTest {
         app.sessions = Source {
             try {
                 CompletableDeferred<SessionRead>().await()
-            } catch (e: CancellationException) {
+            } finally {
                 cancelled = true
-                throw e
             }
         }
         start()
@@ -332,5 +331,51 @@ class MainActivityHomeTest {
         scenario.onActivity {
             assertEquals(ComponentName(it, GoalActivity::class.java), shadowOf(it).nextStartedActivity.component)
         }
+    }
+
+    @Test
+    fun `a new goal shows loading, not the streak of the old goal`() {
+        var n = 0
+        val never = CompletableDeferred<SessionRead>()
+        app.sessions = Source { if (n++ == 0) today(25) else never.await() }
+        start()
+        rule.onNodeWithContentDescription("25 of 20 minutes today").assertExists()
+        runBlocking { app.goals.save(Goal(30, Goal.Default.activeDays)) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Loading").assertExists()
+        rule.onNodeWithContentDescription("25 of 20 minutes today").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a new zone on the same date shows loading`() {
+        var n = 0
+        val never = CompletableDeferred<SessionRead>()
+        app.sessions = Source { if (n++ == 0) today(25) else never.await() }
+        start()
+        rule.onNodeWithContentDescription("25 of 20 minutes today").assertExists()
+        app.clock = Clock.fixed(Instant.parse("2026-12-28T10:00:00Z"), ZoneId.of("America/New_York"))
+        comeBack()
+        rule.onNodeWithContentDescription("Loading").assertExists()
+        rule.onNodeWithContentDescription("25 of 20 minutes today").assertDoesNotExist()
+    }
+
+    @Test
+    fun `try again after a failure shows loading, not the failure`() {
+        var n = 0
+        val never = CompletableDeferred<SessionRead>()
+        app.sessions = Source { if (n++ == 0) SessionRead.NotAllowed else never.await() }
+        start()
+        rule.onNodeWithText("Try again").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Loading").assertExists()
+        rule.onNodeWithText("Try again").assertDoesNotExist()
+    }
+
+    @Test
+    fun `unavailable access on refresh shows the access screen`() {
+        app.sessions = Source { today(25) }
+        app.access.next = AccessState.Unavailable
+        start()
+        rule.onNodeWithText("missing or needs an update", substring = true).assertExists()
     }
 }
