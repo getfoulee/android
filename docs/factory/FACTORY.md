@@ -49,6 +49,9 @@ A **pull** system: finish before starting. On each tick, the first rule that app
    closes what is done, obsolete or duplicated, fills the ready queue up to 3 useful issues.
 9. Nothing ready → `product-owner` plans the next epic.
 
+An epic whose sub-issues are all closed is closed at the start of a tick. This opens one
+`type:chore` issue, ready for the developer, to bring `README.md` up to date with `main`.
+
 Once a week: `tech-watch`, then the `product-owner` report (a `type:report` issue).
 When the Claude usage limit is reached, the orchestrator waits and resumes (backoff).
 

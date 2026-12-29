@@ -549,14 +549,45 @@ heartbeat() {
     "Factory $state. Merges (24 h): $merged. Open PRs: $open.${waiting:+ Waiting for the board: $waiting.}${idle:+ Idle: $idle.}"
 }
 
+# The README says where the project stands: a finished epic opens one ordinary issue to refresh it. The
+# developer writes it from main, and it goes through review and gates like any other change.
+README_ISSUE_TITLE="Bring the README up to date with the finished epics"
+
+request_readme_update() {
+  local epic="$1" open
+  open="$(gh issue list --repo "$REPO" --state open --label type:chore --limit 200 --json number,title,labels \
+    --jq "[.[] | select(.title == \"$README_ISSUE_TITLE\")] | length" 2>/dev/null)" || open=""
+  open="${open%$'\r'}"
+  [ "$open" != 0 ] && [ -n "$open" ] && return 0
+  if gh issue create --repo "$REPO" --title "$README_ISSUE_TITLE" \
+      --label type:chore,status:ready,prio:p1,area:app --body "Epic #$epic is finished. The README must say what the app does today.
+
+## Acceptance criteria
+
+- The \"Status\" section of \`README.md\` has one row per milestone of \`docs/ROADMAP.md\`, in the same order. State: done, in progress or planned.
+- A milestone is \"done\" only if its \"Done when\" holds on \`main\`. It is \"in progress\" if part of it is on \`main\` or one of its epics is open.
+- \"What the app does today\" lists only what a user can see in the app on \`main\`. Each line is checked in the code, with file and line in the PR.
+- \"Layout\" names the modules and folders that exist. No count that goes stale, no promise, no date.
+- The rest of the README changes only where it has become false. Nothing else changes in the repository.
+
+## Test plan
+
+Documentation only: no test to write. \`factory/gates.sh --local\` stays green. PR title: \`docs: bring the README up to date\`." >/dev/null; then
+    log "README update requested after epic #$epic"
+  else
+    log "README update not requested after epic #$epic: issue creation failed"
+  fi
+}
+
 close_finished_epics() {
   local epic total completed
   for epic in $(epics_with_status status:in-progress); do
     total="$(sub_issue_total "$epic")"
     completed="$(sub_issue_completed "$epic")"
     if [ "$total" -gt 0 ] && [ "$total" = "$completed" ]; then
-      gh issue close "$epic" --repo "$REPO" --comment "all sub-issues closed ($completed/$total)."
+      gh issue close "$epic" --repo "$REPO" --comment "all sub-issues closed ($completed/$total)." || continue
       log "✓ epic #$epic closed"
+      request_readme_update "$epic"
     fi
   done
 }

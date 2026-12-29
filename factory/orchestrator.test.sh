@@ -14,6 +14,7 @@ mkdir -p "$TMP/bin"
 cat >"$TMP/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 # Fake gh: "gh issue list … --label A --label B --jq EXPR" on $GH_FIXTURE.
+case "$1 $2" in "issue create" | "issue close") printf '%s\n' "$*" >>"$GH_WRITES"; exit "${GH_WRITE_EXIT:-0}" ;; esac
 labels=(); expr='.'; path=""; cmd="$1"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -54,7 +55,7 @@ issue() { local n="$1"; shift; jq -n --argjson n "$n" '{number: $n, labels: [$AR
   # Split parent (#649): a chore in progress with sub-issues is not work in progress.
   issue 23 type:chore status:in-progress prio:p1 | jq '. + {sub_issues_summary: {total: 2, completed: 0}}'
 } | jq -s . >"$TMP/issues.json"
-export GH_FIXTURE="$TMP/issues.json"
+export GH_FIXTURE="$TMP/issues.json" GH_WRITES="$TMP/writes"
 export PATH="$TMP/bin:$PATH"
 
 export REPO=test/android GIT_AUTHOR_EMAIL=t@example.invalid LOG_DIR="$TMP/logs" STATE_DIR="$TMP/state"
@@ -169,6 +170,23 @@ expect_eq "disk: back to 40 GB: running" "running" "$(paused)"
 expect_eq "disk: one resume notification" "1" "$(grep -c 'resumed' "$notified")"
 fake_used="?"
 expect_eq "disk: unreadable usage: running (no pause on a measurement error)" "running" "$(paused)"
+
+# Finished epics: closed, then one issue to refresh the README.
+epic() { issue "$1" type:epic status:in-progress | jq --argjson t "$2" --argjson c "$3" '. + {sub_issues_summary: {total: $t, completed: $c}}'; }
+writes() { grep -cE "$1" "$GH_WRITES"; }
+{ epic 60 3 3; epic 61 3 2; epic 62 0 0; } | jq -s . >"$GH_FIXTURE"; : >"$GH_WRITES"
+close_finished_epics >/dev/null
+expect_eq "epics: only the finished one is closed" "issue close 60" "$(grep -oE '^issue close [0-9]+' "$GH_WRITES")"
+expect_eq "README: one issue after a finished epic" "1" "$(writes '^issue create ')"
+expect_eq "README: ready for the developer, never for the board" "1" \
+  "$(writes '^issue create .*--label type:chore,status:ready,prio:p1,area:app --body Epic #60 ')"
+{ epic 60 3 3; issue 70 type:chore status:ready | jq --arg t "$README_ISSUE_TITLE" '. + {title: $t}'; } | jq -s . >"$GH_FIXTURE"
+: >"$GH_WRITES"; close_finished_epics >/dev/null
+expect_eq "README: no second issue while one is open" "0" "$(writes '^issue create ')"
+{ epic 61 3 2; } | jq -s . >"$GH_FIXTURE"; : >"$GH_WRITES"; close_finished_epics >/dev/null
+expect_eq "README: nothing while the epic is open" "0" "$(wc -l <"$GH_WRITES" | tr -d ' ')"
+{ epic 60 3 3; } | jq -s . >"$GH_FIXTURE"; : >"$GH_WRITES"; GH_WRITE_EXIT=1 close_finished_epics >/dev/null
+expect_eq "README: no issue if the epic could not be closed" "0" "$(writes '^issue create ')"
 
 echo
 if [ "$failures" -eq 0 ]; then echo "✓ orchestrator.sh: all tests pass"
