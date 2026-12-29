@@ -1,0 +1,82 @@
+package com.eno33.foulee.ui.pictures
+
+import android.graphics.BitmapFactory
+import androidx.compose.runtime.Composable
+import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Streak
+import com.eno33.foulee.ui.AccessScreen
+import com.eno33.foulee.ui.GoalScreen
+import com.eno33.foulee.ui.HomeScreen
+import com.eno33.foulee.usecase.AccessState
+import com.eno33.foulee.usecase.TodayResult
+import java.io.File
+import java.time.DayOfWeek
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class ScreenPicturesTest {
+    private val today = LocalDate.of(2026, 12, 29)
+    private val weekdays = setOf(
+        DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
+    )
+    private val goal30 = Goal(30, weekdays)
+
+    @Composable
+    private fun Home(result: TodayResult) = HomeScreen(
+        result, today,
+        onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {}, onOpenGoal = {},
+        canOpenSettings = true,
+    )
+
+    @Test
+    fun main() = picture("Main", 1130) {
+        Home(TodayResult.Ready(18, goal30, Streak(current = 12, best = 12, isAtLeast = false), readableFrom = null, canAskWhole = false))
+    }
+
+    @Test
+    fun accueilSombre() = picture("AccueilSombre", 1263) {
+        Home(TodayResult.Ready(34, goal30, Streak(current = 30, best = 30, isAtLeast = true), readableFrom = today.minusDays(30), canAskWhole = true))
+    }
+
+    @Test
+    fun accueilPremierJour() = picture("AccueilPremierJour", 1104) {
+        Home(TodayResult.NothingRecorded(goal30, since = today, canAskWhole = false))
+    }
+
+    @Test
+    fun objectif() = picture("Objectif", 915) {
+        GoalScreen(goal30, save = null, saving = false, onMinutes = {}, onToggle = {})
+    }
+
+    @Test
+    fun acces() = picture("Acces", 915) {
+        AccessScreen(AccessState.Missing, onAsk = {}, onOpenSettings = {}, onRetry = {}, canOpenSettings = true)
+    }
+
+    @Test
+    fun writesPngsOfTheAskedSize() {
+        picture("Size", 640) { AccessScreen(AccessState.Missing, {}, {}, {}, true) }
+        for (mode in listOf("light", "dark")) {
+            val file = File(PICTURES_DIR, "Size-$mode.png")
+            assertTrue(file.exists())
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, options)
+            assertEquals(PICTURE_WIDTH_DP, options.outWidth)
+            assertEquals(640, options.outHeight)
+        }
+        File(PICTURES_DIR, "Size-light.png").delete()
+        File(PICTURES_DIR, "Size-dark.png").delete()
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun aThrowingComposableFailsTheTest() = picture("Boom", 100) { error("boom") }
+}

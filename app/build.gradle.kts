@@ -58,6 +58,20 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.dependency.dir", "build/robolectric-sdk")
 }
 
+// Renders the screens to PNG on the JVM (ADR 0010) and copies them to app/pictures/, next to design/screens/.
+val recordPictures = tasks.register<Sync>("recordPictures") {
+    dependsOn("testDebugUnitTest")
+    from(layout.buildDirectory.dir("pictures"))
+    into(layout.projectDirectory.dir("pictures"))
+}
+
+// Only the picture tests run when the pictures are recorded; `test` still runs everything.
+gradle.taskGraph.whenReady {
+    if (hasTask(recordPictures.get())) {
+        tasks.withType<Test>().configureEach { filter.includeTestsMatching("com.eno33.foulee.ui.pictures.*") }
+    }
+}
+
 dependencies {
     robolectricSdk(libs.robolectric.android.all)
     implementation(project(":domain"))
