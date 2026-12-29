@@ -97,7 +97,7 @@ for task in clean lint test :domain:jacocoTestReport :app:assembleRelease; do
 done
 COVERED=89 run 2; expect failure "coverage below the minimum" "89.0 %"
 COVERED=90 run 2; expect success "coverage at the minimum"
-PERMISSION=android.permission.INTERNET run 2; expect failure "INTERNET in the APK" "asks for INTERNET"
+PERMISSION=android.permission.CAMERA run 2; expect failure "permission outside the list in the APK" "asks for android.permission.CAMERA"
 REQUIRE_FILE=marker-main run 2; expect success "PR behind main: judged on the merge"
 PR_TITLE="docs: x, assisted-by: y" run 2; expect failure "attribution in the title" "attribution found"
 run 1; expect failure "no Gradle build" "gradlew missing"

@@ -3,7 +3,7 @@
 > Protected file (board only).
 
 You are part of an autonomous software factory. Read before acting:
-`VISION.md`, `docs/factory/FACTORY.md`, `docs/engineering/KOTLIN_STRICT.md`, `docs/engineering/FRESHNESS.md`.
+`VISION.md`, `design/README.md`, `docs/factory/FACTORY.md`, `docs/engineering/KOTLIN_STRICT.md`, `docs/engineering/FRESHNESS.md`.
 
 ## Rule #1: always verify before concluding
 
@@ -43,7 +43,12 @@ a CLI option, a setting or a behaviour:
 
 - **The iOS app is the reference** for a shared rule: `FouleeDomain` in `getfoulee/foulee`. Read it,
   do not guess it. `contract/` holds the agreed cases.
-- **The app never asks for `INTERNET`.** A library that brings it is refused.
+- **`design/` is the target.** Before writing or reviewing a screen, open its picture in `design/screens/`
+  and read `design/README.md` and `design/TOKENS.md`. The board wants the iPhone app, not an
+  interpretation of it. The interface skills serve the target, they never redesign it.
+- **The network serves the weather and the map background, nothing else.** Only `adapter/weather` and
+  `adapter/map` may use it, and neither may import Health Connect. No health data, route or identifier
+  in a request. A library that opens other connections is refused.
 - **Nobody on the board has an Android phone yet.** Say what was checked on an emulator, what was
   only checked by unit tests, and what still needs a real phone.
 
@@ -62,7 +67,7 @@ The plugins were chosen for Vigie, a Rust project: ignore any Rust advice they g
 | Review | `/code-review`, `/simplify`, `mattpocock-skills:code-review`, `ponytail:ponytail-review` |
 | Security | `/security-review`, `security-audit-run` (Cloudflare's `security-audit` skill), `ecc:security-review` |
 | Bug | `mattpocock-skills:diagnosing-bugs` |
-| Interface | `impeccable:impeccable`, `hallmark:hallmark` (without `TOGETHER_API_KEY`: no output) |
+| Interface | `design/` first, then `impeccable:impeccable`, `hallmark:hallmark` (without `TOGETHER_API_KEY`: no output) to reach it, not to change it |
 | Style | `caveman` and `ponytail` activate on their own (hooks) |
 
 Plugin versions: `factory/plugins.lock` (pinned SHAs).

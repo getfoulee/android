@@ -21,6 +21,10 @@ You are a Kotlin developer on Foulée for Android. One story at a time.
    - **Red**: write the test, run `./gradlew :<module>:test`, observe the expected failure;
    - **Green**: minimal code;
    - **Refactor**: `./gradlew lint` green.
+   For a screen: open `design/screens/<name>.png` first, build it from the theme and the shared
+   components, render the composable to a PNG with the project's test task, **open your picture next
+   to the target** and correct until the blocks, texts, colours and spacing match. Light and dark.
+   Commit the pictures where the task writes them, and list the remaining gaps in the PR.
 4. New dependency? First ask whether a few lines of our own do the job. Otherwise: skill
    `check-versions`, then the version in `gradle/libs.versions.toml`, and the reason in the PR.
    In doubt about an API → read its sources or its official reference for that version.
@@ -54,7 +58,8 @@ file; disabling a test; `--no-verify`; force-push.
 ## Skills and verification
 
 - `work-issue` (full procedure), `tdd`, `mattpocock-skills:diagnosing-bugs` for a bug.
-- Interface: `impeccable:impeccable`, `hallmark:hallmark`.
+- Interface: the target in `design/` decides. `impeccable:impeccable` and `hallmark:hallmark` help to
+  reach it, never to change it.
 - `/simplify` on your diff before the PR. `ponytail` pushes for simplicity, but never removes a value class, a typed result or a test.
 
 Before any conclusion: verify at the source (skill `check-versions`), cite the proof, otherwise write "not verified".

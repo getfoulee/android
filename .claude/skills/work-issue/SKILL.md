@@ -28,8 +28,8 @@ Issue: `$ARGUMENTS`. Without a number: run `next-issue` and take the first one.
 
 ## 3. Build
 
-- Skill `tdd`, innermost layer first. For the interface: `impeccable`,
-  `hallmark`, within the Android guidelines.
+- Skill `tdd`, innermost layer first. For the interface: the target in `design/` (picture, source,
+  tokens), then `impeccable` and `hallmark` to reach it, within the Android guidelines.
 
 ## 4. Verify
 

@@ -4,49 +4,57 @@
 
 ## Mission
 
-Give Android users the same simple promise as on iPhone: move a little, every day, and see the
-streak grow.
+Give Android users the same app as on iPhone: move a little, every day, and see the streak grow.
 
 ## Who it is for
 
-People who want to stay regular, not to train for a race. They already record their activity with a
-watch or another app, and Foulée reads it from Health Connect.
+People who want to stay regular, not to train for a race. They record their activity with a watch,
+another app or Foulée itself, and everything meets in Health Connect.
 
 ## Principles, in priority order
 
 1. **The streak is right.** A wrong streak breaks the trust in the whole app. Same sessions, same
    streak as on iOS. When the app cannot know, it says so.
-2. **The data stays on the phone.** No account, no server, no analytics. The manifest does not
-   declare the `INTERNET` permission.
+2. **The health data stays on the phone.** No account, no server of ours, no analytics, no crash
+   reporting service. The network serves two things only: the weather and the background of the maps.
+   No health figure, session, route or identifier ever goes in a request, and the weather gets a rounded
+   position. Everything else works without a network.
 3. **Few permissions, each one explained.** The app asks for what a screen needs, when it needs it,
    and still opens when the answer is no.
-4. **It feels like an Android app.** Native navigation, dynamic type, TalkBack, dark theme. It
-   shares the rules and the tone of the iOS app, not its screens.
-5. **Small and finished.** One feature that works beats three that almost do.
+4. **It is the iPhone app, on Android.** Same screens, colours, illustrations, buttons and texts:
+   `design/` is the target. Under the surface it behaves as an Android app: back gesture, dynamic type,
+   TalkBack, dark theme.
+5. **Small and finished.** One feature that works beats three that almost do. A block whose feature
+   is not there yet is left out, never faked.
 
-## Version 1
+## Scope
 
-- Read exercise sessions from Health Connect
-- A daily goal in minutes, on the days the user chose
-- The current streak, the record, and today's minutes
-- A summary of the week
-- A home screen widget
-- French and English
+The screens of `design/`, in the order of `docs/ROADMAP.md`:
 
-## Not in version 1
+1. The look, the home, the goal, the streak
+2. Steps, distance and calories of the day
+3. First launch and settings
+4. Summary, statistics, detail of a session
+5. Widgets and reminders
+6. Hydration
+7. Recording a session on the phone, with GPS and a map
+8. Weather
+9. Strength sessions, routines, gyms
+10. Garmin
 
-- Recording a session with GPS
-- Wear OS and the Garmin companion app
-- Strength sessions, routines, hydration, weather
-- Android 13 and older
+French and English everywhere.
 
-## Not a goal
+## Out of scope
 
-- Matching every iOS feature. Android may be behind, and some features will never come.
-- Any feature that needs a server.
+- Wear OS, Android 13 and older
+- An account, a server of ours, a paid service or an API key that has to stay secret
+- Features that only exist through Apple (WorkoutKit, Apple Watch)
+- Redesigning a screen. A better idea goes to the iOS app first.
 
 ## How we know it works
 
 - Every case in `contract/` passes on both platforms.
-- The release build requests no network permission. A gate checks it.
+- Every screen is compared with its picture in `design/` before it is merged.
+- The release build asks for no permission outside `factory/permissions.allow`, and only the weather
+  and map adapters use the network. Gates check both.
 - At least three people use it every day on their own phone before the first public release.

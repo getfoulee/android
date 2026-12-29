@@ -1,2 +1,2 @@
-^(VISION\.md|CLAUDE\.md|contract/|docs/(factory|engineering)/|\.claude/|\.githooks/|\.github/|docker/|docker-compose\.yml|\.dockerignore|factory/)
+^(VISION\.md|CLAUDE\.md|contract/|design/|docs/(factory|engineering)/|\.claude/|\.githooks/|\.github/|docker/|docker-compose\.yml|\.dockerignore|factory/)
 ^([^/]+/)*lint(-baseline)?\.xml$

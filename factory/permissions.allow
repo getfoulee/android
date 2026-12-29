@@ -1,10 +1,51 @@
 # PROTECTED (board). Every permission the release APK may ask for, one per line.
-# INTERNET is refused even if it is written here: see VISION.md, principle 2.
+# Being listed here is not a reason to ask: a permission enters the manifest with the first screen that
+# uses it, never before (VISION.md, principle 3).
 
-# Health Connect, version 1
+# Health Connect: sessions, streak
 android.permission.health.READ_EXERCISE
 android.permission.health.READ_HEALTH_DATA_HISTORY
 android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND
+
+# M3: the day
+android.permission.health.READ_STEPS
+android.permission.health.READ_DISTANCE
+android.permission.health.READ_ACTIVE_CALORIES_BURNED
+android.permission.health.READ_TOTAL_CALORIES_BURNED
+
+# M5: detail of a session
+android.permission.health.READ_EXERCISE_ROUTES
+android.permission.health.READ_HEART_RATE
+android.permission.health.READ_SPEED
+android.permission.health.READ_ELEVATION_GAINED
+
+# M6: reminders, widgets
+android.permission.POST_NOTIFICATIONS
+android.permission.RECEIVE_BOOT_COMPLETED
+android.permission.WAKE_LOCK
+
+# M7: hydration
+android.permission.health.READ_HYDRATION
+android.permission.health.WRITE_HYDRATION
+
+# M8: recording a session on the phone
+android.permission.ACCESS_COARSE_LOCATION
+android.permission.ACCESS_FINE_LOCATION
+android.permission.ACTIVITY_RECOGNITION
+android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_HEALTH
+android.permission.FOREGROUND_SERVICE_LOCATION
+android.permission.health.WRITE_EXERCISE
+android.permission.health.WRITE_EXERCISE_ROUTE
+android.permission.health.WRITE_DISTANCE
+android.permission.health.WRITE_STEPS
+android.permission.health.WRITE_ACTIVE_CALORIES_BURNED
+android.permission.health.WRITE_ELEVATION_GAINED
+
+# M8 and M9: map background and weather, nothing else (VISION.md, principle 2).
+# check-rules.sh limits the code that may use it.
+android.permission.INTERNET
+android.permission.ACCESS_NETWORK_STATE
 
 # Added by AndroidX to protect the app's own broadcast receivers
 com.eno33.foulee.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

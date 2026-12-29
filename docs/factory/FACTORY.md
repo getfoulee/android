@@ -64,16 +64,20 @@ after a big cleanup, compact `docker_data.vhdx` (Docker Desktop stopped, `diskpa
 
 | Gate | Command | Blocks if |
 |---|---|---|
-| Integrity | diff against `factory/protected.pattern` | a PR touches a protected file, `contract/` included |
+| Integrity | diff against `factory/protected.pattern` | a PR touches a protected file, `contract/` and `design/` included |
 | Attribution | commits, PR title and body vs `factory/attribution.patterns` | an attribution to an AI, a `Co-Authored-By` |
-| Rules | `factory/check-rules.sh` | Android in `domain`, `!!`, a hidden warning, a pre-release version |
+| Rules | `factory/check-rules.sh` | Android in `domain`, `!!`, a hidden warning, a pre-release version, the network outside `adapter/weather` and `adapter/map` |
 | Lints | `./gradlew lint` | a single warning |
 | Tests | `./gradlew test` | a failure, a shared case of `contract/` included |
 | Coverage | JaCoCo report of `domain` | < 90 % of lines |
 | Release build | `./gradlew :app:assembleRelease` | the release variant does not build |
-| Permissions | `factory/check-permissions.sh`, on the APK | `INTERNET`, or a permission outside `factory/permissions.allow` |
+| Permissions | `factory/check-permissions.sh`, on the APK | a permission outside `factory/permissions.allow` |
 
 The build scripts of a PR run without the GitHub token and without the agents' token.
+
+**The look** is not a gate: the reviewer compares the picture made by the tests with the target in
+`design/screens/` (`design/README.md`, "How a screen is judged"), because two font renderers never give
+the same pixels.
 
 **Not covered yet:** emulator tests (they need hardware virtualisation inside Docker), mutation testing
 and known vulnerabilities in dependencies. Dependabot alerts cover the last one in part.

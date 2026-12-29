@@ -22,10 +22,11 @@ expect() {
 
 expect 0 "no permission"
 expect 0 "allowed permission" "uses-permission: name='android.permission.health.READ_EXERCISE'"
-expect 1 "INTERNET" "uses-permission: name='android.permission.INTERNET'"
-expect 1 "INTERNET after an allowed one" "uses-permission: name='android.permission.health.READ_EXERCISE'" \
-  "uses-permission: name='android.permission.INTERNET'"
+expect 0 "INTERNET, for the weather and the maps" "uses-permission: name='android.permission.INTERNET'"
 expect 1 "permission outside the list" "uses-permission: name='android.permission.CAMERA'"
+expect 1 "permission outside the list after an allowed one" "uses-permission: name='android.permission.health.READ_EXERCISE'" \
+  "uses-permission: name='android.permission.CAMERA'"
+expect 1 "advertising identifier" "uses-permission: name='com.google.android.gms.permission.AD_ID'"
 expect 1 "permission limited to some versions" "uses-permission-sdk-23: name='android.permission.CAMERA' maxSdkVersion='34'"
 expect 0 "permission declared, not asked for" "permission: com.eno33.foulee.OWN"
 
