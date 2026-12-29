@@ -66,13 +66,13 @@ class HealthConnectHistoryLimitTest {
     @Test
     fun `history permission without the feature gives since`() {
         val anchor = FakeAnchor(null)
-        assertEquals(HistoryAccess.Since(n - window), access(granted(history, feature = false), anchor))
+        assertEquals(HistoryAccess.Since(n - window, canAskWhole = false), access(granted(history, feature = false), anchor))
     }
 
     @Test
     fun `first grant stores now and cuts 30 days before`() {
         val anchor = FakeAnchor(null)
-        assertEquals(HistoryAccess.Since(n - window), access(granted(exercise), anchor))
+        assertEquals(HistoryAccess.Since(n - window, canAskWhole = true), access(granted(exercise), anchor))
         assertEquals(n, anchor.value)
     }
 
@@ -80,7 +80,7 @@ class HealthConnectHistoryLimitTest {
     fun `stored anchor is kept`() {
         val a = n.minus(Duration.ofDays(5))
         val anchor = FakeAnchor(a)
-        assertEquals(HistoryAccess.Since(a - window), access(granted(exercise), anchor))
+        assertEquals(HistoryAccess.Since(a - window, canAskWhole = true), access(granted(exercise), anchor))
         assertEquals(0, anchor.writes)
     }
 
@@ -88,10 +88,10 @@ class HealthConnectHistoryLimitTest {
     fun `anchor after now is used as now and kept`() {
         val stored = n.plusSeconds(3600)
         val anchor = FakeAnchor(stored)
-        assertEquals(HistoryAccess.Since(n - window), access(granted(exercise), anchor))
+        assertEquals(HistoryAccess.Since(n - window, canAskWhole = true), access(granted(exercise), anchor))
         assertEquals(stored, anchor.value)
         assertEquals(0, anchor.writes)
-        assertEquals(HistoryAccess.Since(stored - window), access(granted(exercise), anchor, stored.plusSeconds(1)))
+        assertEquals(HistoryAccess.Since(stored - window, canAskWhole = true), access(granted(exercise), anchor, stored.plusSeconds(1)))
     }
 
     @Test
@@ -107,7 +107,7 @@ class HealthConnectHistoryLimitTest {
         assertEquals(HistoryAccess.NotAllowed, access(granted(), anchor))
         assertNull(anchor.value)
         val n2 = n.plusSeconds(86_400)
-        assertEquals(HistoryAccess.Since(n2 - window), access(granted(exercise), anchor, n2))
+        assertEquals(HistoryAccess.Since(n2 - window, canAskWhole = true), access(granted(exercise), anchor, n2))
     }
 
     @Test
@@ -143,5 +143,15 @@ class HealthConnectHistoryLimitTest {
         assertEquals(a, PreferencesAnchorStore(context).read())
         PreferencesAnchorStore(context).clear()
         assertNull(PreferencesAnchorStore(context).read())
+    }
+
+    @Test
+    fun `history granted without the feature cannot be asked`() {
+        assertEquals(HistoryAccess.Since(n - window, canAskWhole = false), access(granted(history, exercise, feature = false), FakeAnchor(null)))
+    }
+
+    @Test
+    fun `feature missing and permission not granted cannot be asked`() {
+        assertEquals(HistoryAccess.Since(n - window, canAskWhole = false), access(granted(exercise, feature = false), FakeAnchor(null)))
     }
 }

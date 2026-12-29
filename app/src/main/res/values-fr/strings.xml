@@ -60,4 +60,7 @@
     </plurals>
     <string name="home_failed_title">Lecture impossible</string>
     <string name="home_failed_body">Foulée n’a pas pu lire tes séances d’exercice. Réessaie.</string>
+    <string name="home_whole_action">Lire tout l’historique</string>
+    <string name="home_whole_why_streak">Ta série remonte plus loin que ce que Foulée peut lire. Autorise tout l’historique pour voir le nombre exact.</string>
+    <string name="home_whole_why_nothing">Foulée ne peut pas encore lire tout ton historique. Autorise tout l’historique pour regarder plus loin.</string>
 </resources>
