@@ -4,6 +4,7 @@ import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import com.eno33.foulee.domain.Session
+import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.SessionRead
 import android.os.RemoteException
@@ -117,9 +118,51 @@ class HealthConnectSessionsTest {
         )
 
         assertEquals(
-            listOf(Session(at("2026-12-01T08:00+01:00"), Duration.ofMinutes(50), at("2026-12-01T09:00+01:00"))),
+            listOf(Session(at("2026-12-01T08:00+01:00"), Duration.ofMinutes(50), at("2026-12-01T09:00+01:00"), Sport.Running)),
             sessionsOf(read(fake)),
         )
+    }
+
+    private val sportTable = mapOf(
+        ExerciseSessionRecord.EXERCISE_TYPE_RUNNING to Sport.Running,
+        ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL to Sport.IndoorRunning,
+        ExerciseSessionRecord.EXERCISE_TYPE_WALKING to Sport.Walking,
+        ExerciseSessionRecord.EXERCISE_TYPE_HIKING to Sport.Hiking,
+        ExerciseSessionRecord.EXERCISE_TYPE_BIKING to Sport.Cycling,
+        ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY to Sport.IndoorCycling,
+        ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL to Sport.Elliptical,
+        ExerciseSessionRecord.EXERCISE_TYPE_ROWING to Sport.Rowing,
+        ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE to Sport.Rowing,
+        ExerciseSessionRecord.EXERCISE_TYPE_YOGA to Sport.Yoga,
+        ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING to Sport.Strength,
+        ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING to Sport.Strength,
+        ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING to Sport.Hiit,
+        ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL to Sport.PoolSwimming,
+        ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER to Sport.OpenWaterSwimming,
+        ExerciseSessionRecord.EXERCISE_TYPE_SNOWBOARDING to Sport.Snowboarding,
+    )
+
+    private fun sportOf(type: Int): Sport? {
+        val page = SessionPage(listOf(record("2026-12-01T08:00+01:00", "2026-12-01T09:00+01:00", type)), null)
+        return sessionsOf(read(FakePages(listOf(page)))).single().sport
+    }
+
+    @Test
+    fun `maps every listed exercise type to its sport`() {
+        sportTable.forEach { (type, sport) -> assertEquals("type $type", sport, sportOf(type)) }
+    }
+
+    @Test
+    fun `gives no sport to other workout, skiing or an unknown type`() {
+        listOf(ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT, ExerciseSessionRecord.EXERCISE_TYPE_SKIING, 999)
+            .forEach { assertEquals("type $it", null, sportOf(it)) }
+    }
+
+    @Test
+    fun `an unnamed sport keeps the minutes`() {
+        val page = SessionPage(listOf(record("2026-12-01T08:00+01:00", "2026-12-01T09:00+01:00", 999)), null)
+
+        assertEquals(Duration.ofMinutes(60), sessionsOf(read(FakePages(listOf(page)))).single().active)
     }
 
     @Test
@@ -141,7 +184,7 @@ class HealthConnectSessionsTest {
         val fake = FakePages(listOf(SessionPage(listOf(record("2026-11-30T23:30+01:00", "2026-12-01T00:20+01:00")), null)))
 
         assertEquals(
-            listOf(Session(at("2026-11-30T23:30+01:00"), Duration.ofMinutes(50), at("2026-12-01T00:20+01:00"))),
+            listOf(Session(at("2026-11-30T23:30+01:00"), Duration.ofMinutes(50), at("2026-12-01T00:20+01:00"), Sport.Running)),
             sessionsOf(read(fake)),
         )
     }
