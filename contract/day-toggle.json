@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "a day not chosen is added", "source": "ios:WeekdayToggleTests.togglesBothWays", "activeDays": ["monday", "friday"], "toggle": "tuesday", "keepingOne": false, "expected": ["monday", "tuesday", "friday"]},
+    {"name": "a chosen day is removed", "source": "ios:WeekdayToggleTests.togglesBothWays", "activeDays": ["monday", "friday"], "toggle": "friday", "keepingOne": false, "expected": ["monday"]},
+    {"name": "without the guard the last day can go", "source": "ios:WeekdayToggleTests.lastDayCanGoWithoutTheGuard", "activeDays": ["sunday"], "toggle": "sunday", "keepingOne": false, "expected": []},
+    {"name": "with the guard the last day stays", "source": "ios:WeekdayToggleTests.lastDayStaysWithTheGuard", "activeDays": ["sunday"], "toggle": "sunday", "keepingOne": true, "expected": ["sunday"]},
+    {"name": "with the guard another day is still added", "source": "ios:WeekdayToggleTests.lastDayStaysWithTheGuard", "activeDays": ["sunday"], "toggle": "monday", "keepingOne": true, "expected": ["monday", "sunday"]},
+    {"name": "with the guard one of two days can go", "source": "ios:WeekdayToggleTests.lastDayStaysWithTheGuard", "activeDays": ["monday", "sunday"], "toggle": "sunday", "keepingOne": true, "expected": ["monday"]}
+  ]
+}
