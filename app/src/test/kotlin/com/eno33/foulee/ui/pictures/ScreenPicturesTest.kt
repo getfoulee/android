@@ -13,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.ui.components.CardSection
+import com.eno33.foulee.ui.components.DayChip
+import com.eno33.foulee.ui.components.DayChipStyle
+import com.eno33.foulee.ui.components.StreakBadge
 import com.eno33.foulee.ui.components.PrimaryPill
 import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.SecondaryPill
@@ -90,6 +93,31 @@ class ScreenPicturesTest {
             SecondaryPill("Ouvrir Santé Connect", onClick = {})
             PrimaryPill("Désactivé", onClick = {}, enabled = false)
             CardSection("Objectif d’activité", "Au moins un jour.") { Text("30 minutes", color = FouleeTheme.colors.ink) }
+        }
+    }
+
+    @Test
+    fun componentsDays() = picture("Components-days", 300) {
+        Column(Modifier.fillMaxSize().background(FouleeTheme.colors.background).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                DayChip("", DayChipStyle.Kept, "Kept", null)
+                DayChip("28", DayChipStyle.Missed, "Missed", null)
+                DayChip("29", DayChipStyle.Today, "Today", null)
+                DayChip("30", DayChipStyle.Upcoming, "Upcoming", null)
+                DayChip("2", DayChipStyle.Rest, "Rest", null)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (letter in listOf("L", "M", "M", "J", "V")) DayChip(letter, DayChipStyle.Selected, letter, {})
+                for (letter in listOf("S", "D")) DayChip(letter, DayChipStyle.Unselected, letter, {})
+            }
+        }
+    }
+
+    @Test
+    fun componentsBadge() = picture("Components-badge", 160) {
+        Column(Modifier.fillMaxSize().background(FouleeTheme.colors.background).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            StreakBadge("12 j", "12 jours")
+            StreakBadge("30+ j", "Au moins 30 jours")
         }
     }
 

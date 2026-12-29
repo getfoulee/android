@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- design/html/Main.html, streak badge flame, viewport 20 by 22. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="17dp"
+    android:height="19dp"
+    android:viewportWidth="20"
+    android:viewportHeight="22">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M10.6,0.8C11.4,4.6 17.8,7.6 17.8,13.9C17.8,18.4 14.4,21.2 10,21.2C5.6,21.2 2.2,18.3 2.2,14.1C2.2,11.2 3.7,9.2 5.2,7.6C5.5,9.3 6.3,10.2 7.3,10.5C6.9,6.5 8.2,3.1 10.6,0.8Z" />
+</vector>
