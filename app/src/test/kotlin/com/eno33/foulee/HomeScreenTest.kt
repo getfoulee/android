@@ -102,7 +102,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `a real break shows zero and an at least record`() {
+    fun `a real break hides the zero and still speaks the at least record`() {
         show(ready(Streak(0, 6, false), readableFrom = today.minusDays(20)))
         said("0 days in a row, record at least 6 days").assertExists()
         rule.onNodeWithText("0 days", useUnmergedTree = true).assertDoesNotExist()
