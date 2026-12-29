@@ -23,6 +23,7 @@ import com.eno33.foulee.ui.components.DayChip
 import com.eno33.foulee.ui.components.DayChipStyle
 import com.eno33.foulee.ui.components.DayHero
 import com.eno33.foulee.ui.components.HeroTrack
+import com.eno33.foulee.ui.components.IllustrationBanner
 import com.eno33.foulee.ui.components.PrimaryPill
 import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.SecondaryPill
@@ -133,6 +134,15 @@ class ScreenPicturesTest {
                     listOf(HeroTrack(label, progress, FouleeTheme.colors.heroMinutes)), label,
                 )
             }
+        }
+    }
+
+    @Test
+    fun componentsBanner() = picture("Components-banner", 520) {
+        Column(Modifier.fillMaxSize().background(FouleeTheme.colors.background).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            IllustrationBanner(R.drawable.sport_running, FouleeTheme.colors.heroCard, "Dernière sortie", "Course", "Ce matin · 2,9 km · 18 min", "Course")
+            IllustrationBanner(R.drawable.sport_walking, FouleeTheme.colors.heroCard, "Dernière sortie", "Marche", "Hier · 3,4 km · 40 min", "Marche")
+            IllustrationBanner(null, FouleeTheme.colors.heroCard, "Dernière sortie", "Course", "Ce matin · 2,9 km · 18 min", "Course")
         }
     }
 
