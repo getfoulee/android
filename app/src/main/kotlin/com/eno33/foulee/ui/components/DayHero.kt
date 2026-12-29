@@ -77,7 +77,7 @@ fun DayHero(
                         .padding(end = 23.dp, top = 14.dp + TRACK_ROW_GAP * index),
                 )
             }
-            Canvas(Modifier.fillMaxWidth().height(TRACK_AREA_HEIGHT)) {
+            Canvas(Modifier.matchParentSize()) {
                 tracks.forEachIndexed { index, track -> drawTrack(index, track, colors.heroTrack, colors.highlight, colors.heroCard) }
             }
         }
@@ -100,9 +100,11 @@ private fun DrawScope.drawTrack(index: Int, track: HeroTrack, trackColor: Color,
     drawPath(path, trackColor, style = stroke)
     val measure = PathMeasure().apply { setPath(path, false) }
     val filled = filledLength(track.progress, measure.length)
-    val part = Path()
-    measure.getSegment(0f, filled, part, true)
-    if (filled > 0f) drawPath(part, track.color, style = stroke)
+    if (filled > 0f) {
+        val part = Path()
+        measure.getSegment(0f, filled, part, true)
+        drawPath(part, track.color, style = stroke)
+    }
     val end: Offset = measure.getPosition(filled)
     // Full: a dark centre inside the colour reads as a ring; otherwise the highlight dot.
     drawCircle(if (track.progress >= 1f) card else highlight, DOT_RADIUS.toPx(), end)

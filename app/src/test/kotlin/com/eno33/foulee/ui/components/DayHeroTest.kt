@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -71,13 +72,16 @@ class DayHeroTest {
         assertEquals(3, texts.size)
         for (node in texts) {
             val layout = layoutOf(node)
-            assertTrue("${layout.layoutInput.text} wider than its box", layout.size.width <= layout.layoutInput.constraints.maxWidth)
+            // size is coerced into the constraints, so only the right edge of each line can show a cut in width.
+            for (line in 0 until layout.lineCount) {
+                assertTrue("${layout.layoutInput.text} line $line cut in width", layout.getLineRight(line) <= layout.size.width)
+            }
             assertFalse("${layout.layoutInput.text} cut in height", layout.didOverflowHeight)
         }
         return layoutOf(texts.first { layoutOf(it).layoutInput.text.text.startsWith("Encore") })
     }
 
-    private fun layoutOf(node: androidx.compose.ui.semantics.SemanticsNode): TextLayoutResult {
+    private fun layoutOf(node: SemanticsNode): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
         assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
         return results.single()
