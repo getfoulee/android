@@ -1,6 +1,6 @@
 # ADR 0007: storing the goal and the active days
 
-- Status: accepted (2026-12)
+- Status: accepted (2026-12), amended by ADR 0009
 
 ## Context
 

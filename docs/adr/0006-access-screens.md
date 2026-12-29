@@ -1,6 +1,6 @@
 # ADR 0006: the first screens and the Health Connect access request
 
-- Status: accepted (2026-12)
+- Status: accepted (2026-12), amended by ADR 0009
 
 ## Context
 

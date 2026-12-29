@@ -1,6 +1,6 @@
 # ADR 0008: what the home screen receives and where the app is joined
 
-- Status: accepted (2026-12)
+- Status: accepted (2026-12), amended by ADR 0009
 
 ## Context
 
