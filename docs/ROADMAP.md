@@ -40,7 +40,7 @@ The release (#12) is a board task. It can happen from the end of M6, with what e
 | M8 | Map library and source of the map background: free, no secret key, attribution, licence, offline behaviour |
 | M8 | What keeps a session alive when the screen is off, on several manufacturers |
 | M9 | Weather service: free for this use, no secret key, attribution, licence |
-| M11 | What the Connect IQ Mobile SDK for Android allows, and what the existing Garmin app already understands |
+| M11 | What the Connect IQ Mobile SDK for Android allows, and what the existing Garmin app already understands (its messages are in `contract/garmin/`) |
 
 ## Testing without a phone
 

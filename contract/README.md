@@ -8,6 +8,7 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
 | `active-minutes.json` | Minutes per day from sessions | 14 |
 | `week-strip.json` | State of each day of the week, kept days out of planned days | 5 |
 | `day-toggle.json` | Choosing the active days, with or without keeping at least one | 6 |
+| [`garmin/`](garmin/README.md) | The messages of the Garmin watch app, for M11, with their own format | 109 |
 
 ## Format
 
