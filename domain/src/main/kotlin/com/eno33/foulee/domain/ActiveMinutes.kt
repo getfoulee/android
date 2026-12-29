@@ -9,8 +9,14 @@ import java.time.ZoneId
  * A recorded session, reduced to what the minutes need.
  *
  * [active] leaves the pauses out, so it can be shorter than the time between [start] and [end].
+ * [sport] is null for a sport Foulée cannot name (a "séance", never an outing).
  */
-data class Session(val start: Instant, val active: Duration, val end: Instant = start.plus(active))
+data class Session(
+    val start: Instant,
+    val active: Duration,
+    val end: Instant = start.plus(active),
+    val sport: Sport? = null,
+)
 
 /**
  * Active minutes per day, counted from sessions.
