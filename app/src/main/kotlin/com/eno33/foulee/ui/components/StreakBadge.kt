@@ -26,7 +26,7 @@ fun StreakBadge(text: String, contentDescription: String, modifier: Modifier = M
     val colors = FouleeTheme.colors
     Row(
         modifier = modifier
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minHeight = FouleeTheme.space.dayChip)
             .clip(FouleeTheme.shapes.full)
             .background(colors.heroMinutes.copy(alpha = BADGE_FILL_ALPHA))
             .clearAndSetSemantics { this.contentDescription = contentDescription }
@@ -35,6 +35,6 @@ fun StreakBadge(text: String, contentDescription: String, modifier: Modifier = M
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(painterResource(R.drawable.ic_flame), contentDescription = null, tint = colors.minutesText)
-        Text(text, style = FouleeTheme.type.title3, color = colors.minutesText)
+        Text(text, style = FouleeTheme.type.title3, color = colors.minutesText, maxLines = 1)
     }
 }

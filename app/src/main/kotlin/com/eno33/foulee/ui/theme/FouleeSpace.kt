@@ -18,4 +18,5 @@ data class FouleeSpace(
     val roundButton: Dp = 48.dp,
     val roundButtonBesidePill: Dp = 58.dp,
     val touchTarget: Dp = 48.dp,
+    val dayChip: Dp = 44.dp,
 )
