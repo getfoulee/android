@@ -40,7 +40,9 @@ class TodayAndStreakTest {
 
     private fun midnight(day: LocalDate, zone: ZoneId = paris): Instant = day.atStartOfDay(zone).toInstant()
 
-    private val since = HistoryAccess.Since(midnight(readableFrom))
+    private fun limited(cutoff: Instant, canAskWhole: Boolean = false) = HistoryAccess.Since(cutoff, canAskWhole)
+
+    private val since = limited(midnight(readableFrom))
 
     private fun session(day: LocalDate, hour: Int, minutes: Long, zone: ZoneId = paris) =
         Session(day.atTime(hour, 0).atZone(zone).toInstant(), Duration.ofMinutes(minutes))
@@ -95,7 +97,7 @@ class TodayAndStreakTest {
     @Test
     fun `a cutoff one second after midnight hides that day`() {
         val cutoff = midnight(readableFrom).plusSeconds(1)
-        val streak = ready(daysUpTo(today, 6), access = HistoryAccess.Since(cutoff)).streak
+        val streak = ready(daysUpTo(today, 6), access = limited(cutoff)).streak
         assertEquals(Streak(current = 3, best = 3, isAtLeast = true), streak)
     }
 
@@ -108,14 +110,14 @@ class TodayAndStreakTest {
     fun `a cutoff later today makes today the first readable day`() {
         val cutoff = today.atTime(15, 0).atZone(paris).toInstant()
         val sessions = listOf(session(today, 16, 30))
-        assertEquals(Streak(current = 1, best = 1, isAtLeast = true), ready(sessions, access = HistoryAccess.Since(cutoff)).streak)
+        assertEquals(Streak(current = 1, best = 1, isAtLeast = true), ready(sessions, access = limited(cutoff)).streak)
     }
 
     @Test
     fun `a cutoff in the future reads the window and gives an empty streak`() {
         val cutoff = midnight(today.plusDays(5))
         val source = FakeSource(SessionRead.Read(daysUpTo(today, 3).filter { it.start >= cutoff }))
-        assertEquals(TodayResult.NothingRecorded(everyDay, today), run(source, HistoryAccess.Since(cutoff)))
+        assertEquals(TodayResult.NothingRecorded(everyDay, today, canAskWhole = false), run(source, limited(cutoff)))
         assertEquals(listOf(window to paris), source.asked)
     }
 
@@ -130,7 +132,7 @@ class TodayAndStreakTest {
         // New York midnight is 06:00 in Paris: read with the Paris zone, that day would look partly hidden.
         val cutoff = midnight(readableFrom, newYork)
         val sessions = (0L..6L).map { session(today.minusDays(it), 7, 30, newYork) }.filter { it.start >= cutoff }
-        val result = run(FakeSource(SessionRead.Read(sessions)), HistoryAccess.Since(cutoff), zone = newYork) as TodayResult.Ready
+        val result = run(FakeSource(SessionRead.Read(sessions)), limited(cutoff), zone = newYork) as TodayResult.Ready
         assertEquals(Streak(current = 4, best = 4, isAtLeast = true), result.streak)
     }
 
@@ -139,7 +141,7 @@ class TodayAndStreakTest {
         val change = LocalDate.of(2026, 3, 29) // 23 h long in Paris
         val after = change.plusDays(3)
         val sessions = daysUpTo(after, 6)
-        fun current(cutoff: Instant) = ready(sessions, access = HistoryAccess.Since(cutoff), day = after).streak.current
+        fun current(cutoff: Instant) = ready(sessions, access = limited(cutoff), day = after).streak.current
         assertEquals(4, current(midnight(change)))
         assertEquals(3, current(midnight(change).plusSeconds(1)))
         // The change day lasts 23 h: the next midnight is 23 h later, and 24 h later is already 01:00 of that day.
@@ -159,7 +161,7 @@ class TodayAndStreakTest {
 
     @Test
     fun `a cutoff older than the window is kept and the streak is capped by the window`() {
-        val old = HistoryAccess.Since(midnight(windowStart.minusDays(40)))
+        val old = limited(midnight(windowStart.minusDays(40)))
         val result = ready(daysUpTo(today, 379), access = old)
         assertEquals(Streak(current = 379, best = 379, isAtLeast = false), result.streak)
     }
@@ -237,47 +239,61 @@ class TodayAndStreakTest {
 
     @Test
     fun `a future cutoff gives today and nothing recorded without session`() {
-        val access = HistoryAccess.Since(midnight(today.plusDays(5)))
+        val access = limited(midnight(today.plusDays(5)))
         assertEquals(today, ready(daysUpTo(today, 1), access = access).readableFrom)
-        assertEquals(TodayResult.NothingRecorded(everyDay, today), nothing(access))
+        assertEquals(TodayResult.NothingRecorded(everyDay, today, canAskWhole = false), nothing(access))
     }
 
     @Test
     fun `a cutoff 30 days before a grant made today gives about today minus 29`() {
-        val access = HistoryAccess.Since(today.atTime(12, 0).atZone(paris).toInstant().minus(Duration.ofHours(30 * 24)))
+        val access = limited(today.atTime(12, 0).atZone(paris).toInstant().minus(Duration.ofHours(30 * 24)))
         assertEquals(today.minusDays(29), ready(daysUpTo(today, 3), access = access).readableFrom)
     }
 
     @Test
     fun `nothing recorded starts at the window with whole history`() {
-        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart), nothing(HistoryAccess.Whole))
+        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart, canAskWhole = false), nothing(HistoryAccess.Whole))
     }
 
     @Test
     fun `nothing recorded starts at the first readable day with a recent cutoff`() {
-        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom), nothing())
+        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = false), nothing())
     }
 
     @Test
     fun `nothing recorded never starts before the window with an old cutoff`() {
-        val access = HistoryAccess.Since(midnight(today.minusDays(400)))
-        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart), nothing(access))
+        val access = limited(midnight(today.minusDays(400)))
+        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart, canAskWhole = false), nothing(access))
     }
 
     @Test
     fun `sessions only on hidden days give nothing recorded`() {
         val hidden = listOf(session(readableFrom.minusDays(1), 7, 30))
-        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom), nothing(sessions = hidden))
+        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = false), nothing(sessions = hidden))
     }
 
     @Test
     fun `a session of zero minutes gives nothing recorded`() {
-        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom), nothing(sessions = listOf(session(today, 7, 0))))
+        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = false), nothing(sessions = listOf(session(today, 7, 0))))
     }
 
     @Test
     fun `a short session ten days ago is ready with zero minutes`() {
         val result = nothing(HistoryAccess.Whole, listOf(session(today.minusDays(10), 7, 5)))
         assertEquals(0, (result as TodayResult.Ready).minutes)
+    }
+
+    @Test
+    fun `ready can ask the whole history only when the access says so`() {
+        val sessions = daysUpTo(today, 3)
+        assertEquals(true, ready(sessions, access = limited(midnight(readableFrom), canAskWhole = true)).canAskWhole)
+        assertEquals(false, ready(sessions, access = since).canAskWhole)
+        assertEquals(false, ready(sessions, access = HistoryAccess.Whole).canAskWhole)
+    }
+
+    @Test
+    fun `nothing recorded can ask the whole history when the access says so`() {
+        val result = nothing(limited(midnight(readableFrom), canAskWhole = true))
+        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = true), result)
     }
 }

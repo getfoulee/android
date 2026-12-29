@@ -49,13 +49,14 @@ class MainActivity : ComponentActivity() {
             ) {}
             FouleeTheme {
                 val onAsk = { request.launch(setOf(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) }
+                val onAskWhole = { request.launch(setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY)) }
                 val onOpenSettings = { startActivity(settingsIntent) }
                 when (val access = state) {
                     null, AccessState.Granted -> {
                         val shown = home
                         // The date is not read while loading.
                         val day = shown?.day ?: LocalDate.now(ports.clock())
-                        HomeScreen(shown?.result, day, ::refresh, onAsk, onOpenSettings, canOpenSettings)
+                        HomeScreen(shown?.result, day, ::refresh, onAsk, onAskWhole, onOpenSettings, canOpenSettings)
                     }
                     AccessState.Missing, AccessState.Unavailable, AccessState.Failed ->
                         AccessScreen(access, onAsk, onOpenSettings, ::refresh, canOpenSettings)

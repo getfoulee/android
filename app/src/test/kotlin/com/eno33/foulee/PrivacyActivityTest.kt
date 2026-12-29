@@ -29,9 +29,10 @@ class PrivacyManifestTest {
     }
 
     @Test
-    fun `the only health permission is READ_EXERCISE`() {
+    fun `the only health permissions are READ_EXERCISE and READ_HEALTH_DATA_HISTORY`() {
         val names = elements("uses-permission").map { it.getAttribute("android:name") }
-        assertEquals(listOf("android.permission.health.READ_EXERCISE"), names)
+        val expected = listOf("android.permission.health.READ_EXERCISE", "android.permission.health.READ_HEALTH_DATA_HISTORY")
+        assertEquals(expected, names)
     }
 
     @Test

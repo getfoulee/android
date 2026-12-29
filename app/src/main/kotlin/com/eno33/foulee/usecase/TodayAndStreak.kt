@@ -9,10 +9,16 @@ import java.time.ZoneId
 
 sealed interface TodayResult {
     /** [readableFrom]: first readable day, null with the whole history. */
-    data class Ready(val minutes: Int, val goal: Goal, val streak: Streak, val readableFrom: LocalDate?) : TodayResult
+    data class Ready(
+        val minutes: Int,
+        val goal: Goal,
+        val streak: Streak,
+        val readableFrom: LocalDate?,
+        val canAskWhole: Boolean,
+    ) : TodayResult
 
     /** No minutes on any day actually read; [since] = maxOf(window.first, readableFrom). Older days may hold sessions the app cannot see. */
-    data class NothingRecorded(val goal: Goal, val since: LocalDate) : TodayResult
+    data class NothingRecorded(val goal: Goal, val since: LocalDate, val canAskWhole: Boolean) : TodayResult
 
     data object Unavailable : TodayResult
 
@@ -25,28 +31,29 @@ sealed interface TodayResult {
 class TodayAndStreak(private val sessions: SessionSource, private val history: HistoryLimit) {
     suspend fun of(goal: Goal, today: LocalDate, zone: ZoneId): TodayResult =
         when (val access = history.access()) {
-            HistoryAccess.Whole -> read(goal, today, zone, readableFrom = null)
-            is HistoryAccess.Since -> read(goal, today, zone, firstReadableDay(access.cutoff, today, zone))
+            HistoryAccess.Whole -> read(goal, today, zone, readableFrom = null, canAskWhole = false)
+            is HistoryAccess.Since -> read(goal, today, zone, firstReadableDay(access.cutoff, today, zone), access.canAskWhole)
             HistoryAccess.NotAllowed -> TodayResult.NotAllowed
             HistoryAccess.Unavailable -> TodayResult.Unavailable
             HistoryAccess.Failed -> TodayResult.Failed
         }
 
     /** Always the same window, limited or not, so the record matches iOS. Days before [readableFrom] are not counted. */
-    private suspend fun read(goal: Goal, today: LocalDate, zone: ZoneId, readableFrom: LocalDate?): TodayResult {
+    private suspend fun read(goal: Goal, today: LocalDate, zone: ZoneId, readableFrom: LocalDate?, canAskWhole: Boolean): TodayResult {
         val window = DayRange(today.minusDays(WINDOW_DAYS - 1), today)
         return when (val read = sessions.sessions(window, zone)) {
             is SessionRead.Read -> {
                 val first = maxOf(window.first, readableFrom ?: window.first)
                 val days = ActiveMinutes.daily(read.sessions, first, today, zone)
                 if (days.values.all { it == 0 }) {
-                    TodayResult.NothingRecorded(goal, since = first)
+                    TodayResult.NothingRecorded(goal, since = first, canAskWhole = canAskWhole)
                 } else {
                     TodayResult.Ready(
                         minutes = days[today] ?: 0,
                         goal = goal,
                         streak = Streak.of(days, goal, today, readableFrom),
                         readableFrom = readableFrom,
+                        canAskWhole = canAskWhole,
                     )
                 }
             }

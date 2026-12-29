@@ -46,6 +46,7 @@ class HomeScreenTest {
                         result, today,
                         onRetry = { calls += "retry" },
                         onAsk = { calls += "ask" },
+                        onAskWhole = { calls += "whole" },
                         onOpenSettings = { calls += "settings" },
                         canOpenSettings = true,
                     )
@@ -56,8 +57,8 @@ class HomeScreenTest {
 
     private fun said(sentence: String) = rule.onNodeWithContentDescription(sentence)
 
-    private fun ready(streak: Streak, readableFrom: LocalDate? = null, minutes: Int = 12) =
-        TodayResult.Ready(minutes, goal, streak, readableFrom)
+    private fun ready(streak: Streak, readableFrom: LocalDate? = null, minutes: Int = 12, canAskWhole: Boolean = false) =
+        TodayResult.Ready(minutes, goal, streak, readableFrom, canAskWhole)
 
     private fun date(d: LocalDate, locale: Locale = Locale.ENGLISH) =
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(d)
@@ -111,7 +112,7 @@ class HomeScreenTest {
     @Test
     fun `nothing recorded over the whole history says since the first day`() {
         val since = today.minusDays(378)
-        show(TodayResult.NothingRecorded(goal, since))
+        show(TodayResult.NothingRecorded(goal, since, canAskWhole = false))
         rule.onNodeWithText("Nothing since ${date(since)}").assertExists()
         rule.onNodeWithText("Goal: 20 minutes").assertExists()
         rule.onNodeWithText("nothing recorded yet", substring = true, ignoreCase = true).assertDoesNotExist()
@@ -120,7 +121,7 @@ class HomeScreenTest {
     @Test
     fun `nothing recorded with a limited history says since the first readable day`() {
         val since = today.minusDays(29)
-        show(TodayResult.NothingRecorded(goal, since))
+        show(TodayResult.NothingRecorded(goal, since, canAskWhole = false))
         rule.onNodeWithText("Nothing since ${date(since)}").assertExists()
         rule.onNodeWithText("Goal: 20 minutes").assertExists()
     }
@@ -158,7 +159,7 @@ class HomeScreenTest {
     @Config(qualifiers = "fr")
     fun `nothing recorded is in French`() {
         val since = today.minusDays(29)
-        show(TodayResult.NothingRecorded(goal, since))
+        show(TodayResult.NothingRecorded(goal, since, canAskWhole = false))
         rule.onNodeWithText("Rien depuis le ${date(since, Locale.FRENCH)}").assertExists()
         rule.onNodeWithText("Objectif : 20 minutes").assertExists()
     }
@@ -171,7 +172,7 @@ class HomeScreenTest {
 
     @Test
     fun `today uses the singular for one minute`() {
-        show(TodayResult.Ready(1, Goal(1, emptySet()), Streak(4, 9, false), null))
+        show(TodayResult.Ready(1, Goal(1, emptySet()), Streak(4, 9, false), null, false))
         said("1 of 1 minute today").assertExists()
     }
 
@@ -231,5 +232,31 @@ class HomeScreenTest {
     fun `ready holds at the largest font size in the dark theme`() {
         show(ready(Streak(4, 9, false)), fontScale = 2f)
         assertWholeReadyReachable()
+    }
+
+    @Test
+    fun `a streak at least that can ask shows the action with its reason and taps once`() {
+        show(ready(Streak(30, 30, true), readableFrom = today.minusDays(29), canAskWhole = true))
+        rule.onNodeWithText("Your streak reaches the 30 days Foulée can read. Allow the full history to see the exact number.").assertExists()
+        rule.onNodeWithText("Read the full history").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(listOf("whole"), calls)
+    }
+
+    @Test
+    fun `no action when the streak is exact or the phone cannot ask`() {
+        show(ready(Streak(4, 9, false), canAskWhole = true))
+        rule.onNodeWithText("Read the full history").assertDoesNotExist()
+    }
+
+    @Test
+    fun `no action when the streak is at least but the phone cannot ask`() {
+        show(ready(Streak(30, 30, true), readableFrom = today.minusDays(29), canAskWhole = false))
+        rule.onNodeWithText("Read the full history").assertDoesNotExist()
+    }
+
+    @Test
+    fun `nothing recorded that can ask shows the action`() {
+        show(TodayResult.NothingRecorded(goal, today.minusDays(29), canAskWhole = true))
+        rule.onNodeWithText("Read the full history").assertExists()
     }
 }

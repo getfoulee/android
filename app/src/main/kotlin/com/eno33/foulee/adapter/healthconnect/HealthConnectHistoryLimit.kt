@@ -75,7 +75,7 @@ internal class HealthConnectHistoryLimit(
         // An anchor after now means the clock is wrong: treat it as now, but keep it (ADR 0005).
         val anchor = minOf(stored ?: current, current)
         val whole = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY in read.permissions && read.historyFeature
-        return if (whole) HistoryAccess.Whole else HistoryAccess.Since(anchor - WINDOW)
+        return if (whole) HistoryAccess.Whole else HistoryAccess.Since(anchor - WINDOW, canAskWhole = read.historyFeature)
     }
 
     private companion object {

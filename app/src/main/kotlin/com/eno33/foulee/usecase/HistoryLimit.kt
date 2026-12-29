@@ -11,8 +11,8 @@ sealed interface HistoryAccess {
     /** `READ_HEALTH_DATA_HISTORY` is granted: nothing is hidden. */
     data object Whole : HistoryAccess
 
-    /** Sessions that start before [cutoff] are hidden. */
-    data class Since(val cutoff: Instant) : HistoryAccess
+    /** Sessions that start before [cutoff] are hidden. [canAskWhole]: the phone offers `READ_HEALTH_DATA_HISTORY` and it is not granted. */
+    data class Since(val cutoff: Instant, val canAskWhole: Boolean) : HistoryAccess
 
     /** No health permission at all. */
     data object NotAllowed : HistoryAccess
