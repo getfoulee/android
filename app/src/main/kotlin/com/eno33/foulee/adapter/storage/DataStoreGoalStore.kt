@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
 import java.time.DayOfWeek
@@ -19,9 +20,9 @@ import kotlinx.coroutines.flow.map
 
 /** Keeps the goal in a Preferences DataStore. Days are the iOS bitmask, Monday on bit 0. */
 class DataStoreGoalStore(private val store: DataStore<Preferences>) : GoalStore {
-    override val goal: Flow<Goal> = store.data
-        .map(::toGoal)
-        .catch { e -> if (e is IOException) emit(Goal.Default) else throw e }
+    override val goal: Flow<GoalRead> = store.data
+        .map<Preferences, GoalRead> { GoalRead.Read(toGoal(it)) }
+        .catch { e -> if (e is IOException) emit(GoalRead.Failed) else throw e }
 
     override suspend fun save(goal: Goal): GoalSave = try {
         store.edit {

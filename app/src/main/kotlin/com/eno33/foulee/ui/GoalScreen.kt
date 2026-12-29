@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.toggling
+import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
 import java.time.DayOfWeek
@@ -47,31 +48,54 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun GoalRoute(store: GoalStore) {
-    var shown by remember { mutableStateOf<Goal?>(null) }
+    var shown by remember { mutableStateOf<GoalRead?>(null) }
     var save by remember { mutableStateOf<GoalSave?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(store) { store.goal.collect { shown = it } }
 
     fun change(next: Goal) {
-        val current = shown ?: return
+        val current = (shown as? GoalRead.Read)?.goal ?: return
         if (saving || (next.minutes == current.minutes && next.activeDays == current.activeDays)) return
         saving = true
         scope.launch {
             val result = withContext(NonCancellable) { store.save(next) }
-            if (result == GoalSave.Saved) shown = next
+            if (result == GoalSave.Saved) shown = GoalRead.Read(next)
             save = result
             saving = false
         }
     }
 
-    shown?.let { goal ->
-        GoalScreen(
-            goal,
-            save,
-            onMinutes = { change(Goal(it, goal.activeDays)) },
-            onToggle = { change(Goal(goal.minutes, goal.activeDays.toggling(it, keepingOne = true))) },
-        )
+    when (val read = shown) {
+        null -> Unit
+        GoalRead.Failed -> GoalReadFailed()
+        is GoalRead.Read -> {
+            val goal = read.goal
+            GoalScreen(
+                goal,
+                save,
+                onMinutes = { change(Goal(it, goal.activeDays)) },
+                onToggle = { change(Goal(goal.minutes, goal.activeDays.toggling(it, keepingOne = true))) },
+            )
+        }
+    }
+}
+
+/** No control: nothing may be saved on top of a goal the app could not read. */
+@Composable
+private fun GoalReadFailed() {
+    Surface(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                stringResource(R.string.goal_title),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(stringResource(R.string.goal_read_failed), color = MaterialTheme.colorScheme.error)
+        }
     }
 }
 

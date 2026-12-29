@@ -25,6 +25,7 @@ import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.ui.FouleeTheme
 import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.PrivacyActivity
+import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
 import java.time.DayOfWeek
@@ -138,7 +139,7 @@ class GoalScreenTest {
     fun `nothing can be tapped before the store has answered`() {
         val store = CountingStore(FakeGoalStore())
         show(object : GoalStore by store {
-            override val goal: Flow<Goal> = flow { awaitCancellation() }
+            override val goal: Flow<GoalRead> = flow { awaitCancellation() }
         })
         rule.onNodeWithContentDescription("More minutes").assertDoesNotExist()
         day("Saturday").assertDoesNotExist()
@@ -150,7 +151,7 @@ class GoalScreenTest {
         val release = CompletableDeferred<Unit>()
         val saved = mutableListOf<Goal>()
         show(object : GoalStore {
-            override val goal: Flow<Goal> = flow { emit(Goal.Default); awaitCancellation() }
+            override val goal: Flow<GoalRead> = flow { emit(GoalRead.Read(Goal.Default)); awaitCancellation() }
 
             override suspend fun save(goal: Goal): GoalSave {
                 saved += goal
@@ -194,12 +195,21 @@ class GoalScreenTest {
     @Test
     fun `a saved goal is shown even when the store flow has ended after a read error`() {
         show(object : GoalStore {
-            override val goal: Flow<Goal> = flowOf(Goal.Default)
+            override val goal: Flow<GoalRead> = flowOf(GoalRead.Read(Goal.Default))
 
             override suspend fun save(goal: Goal) = GoalSave.Saved
         })
         rule.onNodeWithContentDescription("More minutes").performClick()
         rule.onNodeWithText("25 minutes").assertExists()
+    }
+
+    @Test
+    fun `a read error shows a message and no control`() {
+        val store = FakeGoalStore().also { it.fail() }
+        show(store)
+        rule.onNodeWithText("Your goal could not be read", substring = true).assertExists()
+        rule.onNodeWithContentDescription("More minutes").assertDoesNotExist()
+        day("Saturday").assertDoesNotExist()
     }
 
     @Test

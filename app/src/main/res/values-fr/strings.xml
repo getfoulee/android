@@ -26,6 +26,7 @@
     <string name="goal_minutes_more">Plus de minutes</string>
     <string name="goal_days_title">Jours actifs</string>
     <string name="goal_save_failed">Ton choix n’a pas été enregistré. L’objectif précédent est conservé.</string>
+    <string name="goal_read_failed">Ton objectif n’a pas pu être lu, donc il ne peut pas être modifié pour le moment. Ferme cet écran et rouvre-le.</string>
     <string name="home_loading">Chargement</string>
     <string name="home_change_goal">Changer ton objectif</string>
     <string name="home_today_label">Minutes d’activité aujourd’hui</string>

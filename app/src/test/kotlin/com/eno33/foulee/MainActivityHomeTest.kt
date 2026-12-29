@@ -234,6 +234,27 @@ class MainActivityHomeTest {
     }
 
     @Test
+    fun `an unreadable goal shows the failed state without reading the sessions`() {
+        val source = Source { today(15) }
+        app.sessions = source
+        app.goals.fail()
+        start()
+        rule.onNodeWithText("Try again").assertExists()
+        assertEquals(0, source.calls)
+    }
+
+    @Test
+    fun `retry reads the goal again before the sessions`() {
+        val source = Source { today(15) }
+        app.sessions = source
+        app.goals.fail()
+        start()
+        runBlocking { app.goals.save(Goal(10, Goal.Default.activeDays)) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("15 of 10 minutes today").assertExists()
+    }
+
+    @Test
     fun `a saved goal shows at once without a resume`() {
         app.sessions = Source { today(15) }
         start()
