@@ -116,8 +116,8 @@ class IllustrationBannerTest {
         show(R.drawable.sport_running, fontScale = 1.3f, title = LONG_TITLE)
         val title = titleLayout()
         assertEquals(1, title.lineCount)
-        // The style keeps its size; the shrunk size shows in the line height (41 sp at full size, mdpi).
-        assertTrue(title.getLineBottom(0) - title.getLineTop(0) < LARGE_TITLE_LINE_PX * 1.3f)
+        // Without autoSize the one line overflows the width: the shrink makes it fit.
+        assertTrue(title.multiParagraph.maxIntrinsicWidth <= title.size.width)
     }
 
     @Test
@@ -143,6 +143,5 @@ class IllustrationBannerTest {
 
     private companion object {
         const val LONG_TITLE = "Course à pied en montagne"
-        const val LARGE_TITLE_LINE_PX = 41f
     }
 }
