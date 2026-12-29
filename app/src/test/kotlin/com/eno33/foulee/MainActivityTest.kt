@@ -29,7 +29,7 @@ class MainActivityTest {
 
     @Test
     fun `shows the home screen once access is granted`() {
-        rule.onNodeWithText("Nothing since", substring = true).assertExists()
+        rule.onNodeWithText("Nothing since", substring = true, useUnmergedTree = true).assertExists()
     }
 
     @Test

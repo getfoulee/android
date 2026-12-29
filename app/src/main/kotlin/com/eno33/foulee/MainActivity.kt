@@ -78,6 +78,8 @@ class MainActivity : ComponentActivity() {
                         HomeScreen(
                             result = shown?.result,
                             today = day,
+                            now = ports.clock().instant(),
+                            zone = shown?.day?.zone ?: ports.clock().zone,
                             onRetry = { retries.value++ },
                             onAsk = onAsk,
                             onAskWhole = onAskWhole,
