@@ -17,7 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.eno33.foulee.ui.AccessScreen
-import com.eno33.foulee.ui.FouleeTheme
+import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.GoalActivity
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.usecase.AccessState

@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.eno33.foulee.R
+import com.eno33.foulee.ui.theme.FouleeTheme
 
 /** Privacy rationale that Health Connect opens from its permission screen. */
 class PrivacyActivity : ComponentActivity() {

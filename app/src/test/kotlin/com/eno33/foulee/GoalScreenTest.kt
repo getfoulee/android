@@ -5,7 +5,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -26,7 +25,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.eno33.foulee.domain.Goal
-import com.eno33.foulee.ui.FouleeTheme
+import com.eno33.foulee.ui.theme.FouleeTheme
+import com.eno33.foulee.ui.theme.DarkColors
+import com.eno33.foulee.ui.theme.LightColors
 import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.usecase.GoalRead
@@ -250,6 +251,6 @@ class GoalScreenTest {
             }
         }
         rule.onNodeWithText("20 minutes").assertExists()
-        assertEquals(darkColorScheme().surface, surface)
+        assertEquals(DarkColors.background, surface)
     }
 }

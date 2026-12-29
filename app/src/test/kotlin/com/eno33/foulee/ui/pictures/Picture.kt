@@ -7,7 +7,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import androidx.compose.ui.graphics.asAndroidBitmap
-import com.eno33.foulee.ui.FouleeTheme
+import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.PrivacyActivity
 import java.io.File
 import org.robolectric.RuntimeEnvironment

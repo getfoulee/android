@@ -3,7 +3,7 @@
     <style name="Theme.Foulee" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
-        <!-- Material 3 default dark surface, as FouleeTheme. -->
-        <item name="android:windowBackground">#FF141218</item>
+        <!-- TOKENS dark background, as FouleeTheme. -->
+        <item name="android:windowBackground">#FF17101F</item>
     </style>
 </resources>

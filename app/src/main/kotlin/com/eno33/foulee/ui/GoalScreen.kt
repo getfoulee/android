@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.toggling
@@ -98,7 +99,7 @@ fun GoalScreen(goal: Goal, save: GoalSave?, saving: Boolean, onMinutes: (Int) ->
     val minutesText = pluralStringResource(R.plurals.goal_minutes_value, goal.minutes, goal.minutes)
     Surface(modifier = Modifier.fillMaxSize()) {
         ScreenColumn(R.string.goal_title) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.cardGap)) {
                 val lessLabel = stringResource(R.string.goal_minutes_less)
                 FilledTonalIconButton(
                     onClick = { less?.let(onMinutes) },
