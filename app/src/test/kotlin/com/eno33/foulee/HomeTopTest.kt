@@ -3,6 +3,8 @@ package com.eno33.foulee
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -88,7 +90,7 @@ class HomeTopTest {
     @Test
     fun `the count starts today has no badge and is spoken by the title`() {
         show(ready(5, Streak(0, 0, false), readableFrom = tuesday))
-        rule.onNodeWithContentDescription("Le compte commence aujourd’hui").assertExists()
+        rule.onNode(hasContentDescription("Le compte commence aujourd’hui", substring = true), useUnmergedTree = true).assertExists()
         text("0 j").assertDoesNotExist()
     }
 
@@ -112,5 +114,32 @@ class HomeTopTest {
     fun `english`() {
         show(ready(18, Streak(12, 12, false)))
         listOf("Tuesday, December 29", "Today", "12 days", "12 min to go", "to reach your goal", "18 / 30 min").forEach { text(it).assertExists() }
+    }
+
+    private fun assertHeroSpeaks(spoken: String) =
+        rule.onNode(isHeading() and hasContentDescription(spoken), useUnmergedTree = true).assertExists()
+
+    @Test
+    fun `the hero speaks title and line then the minutes`() {
+        show(ready(18, Streak(12, 12, false)))
+        assertHeroSpeaks("Encore 12 min. pour atteindre ton objectif. 18 sur 30 minutes aujourd’hui")
+    }
+
+    @Test
+    fun `the reached hero speaks title and line`() {
+        show(ready(34, Streak(30, 30, true), readableFrom = tuesday.minusDays(29)))
+        assertHeroSpeaks("Objectif atteint. Bravo, 34 min d’activité. 34 sur 30 minutes aujourd’hui")
+    }
+
+    @Test
+    fun `the rest hero speaks title and line`() {
+        show(ready(0, Streak(3, 3, false)), today = LocalDate.of(2026, 12, 27))
+        assertHeroSpeaks("Jour de repos. Pas de séance prévue aujourd’hui — profite de ta pause. 0 sur 30 minutes aujourd’hui")
+    }
+
+    @Test
+    fun `the heading keeps the title when the badge is hidden`() {
+        show(ready(5, Streak(0, 0, false), readableFrom = tuesday))
+        rule.onNode(isHeading() and hasContentDescription("Aujourd’hui, Le compte commence aujourd’hui"), useUnmergedTree = true).assertExists()
     }
 }
