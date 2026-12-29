@@ -58,18 +58,24 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.dependency.dir", "build/robolectric-sdk")
 }
 
-// Renders the screens to PNG on the JVM (ADR 0010) and copies them to app/pictures/, next to design/screens/.
-val recordPictures = tasks.register<Sync>("recordPictures") {
-    dependsOn("testDebugUnitTest")
-    from(layout.buildDirectory.dir("pictures"))
-    into(layout.projectDirectory.dir("pictures"))
+// Same classes and settings as testDebugUnitTest, filtered to the picture tests; `test` still runs everything.
+val testPictures = tasks.register<Test>("testPictures") {
+    val unitTests = tasks.named<Test>("testDebugUnitTest").get()
+    testClassesDirs = unitTests.testClassesDirs
+    classpath = unitTests.classpath
+    jvmArgs(unitTests.jvmArgs)
+    systemProperties(unitTests.systemProperties)
+    filter.includeTestsMatching("com.eno33.foulee.ui.pictures.*")
+    // The tests write here (relative to the module); a stale PNG of a renamed picture must not survive.
+    outputs.dir(layout.buildDirectory.dir("pictures"))
+    doFirst { delete(layout.buildDirectory.dir("pictures")) }
 }
 
-// Only the picture tests run when the pictures are recorded; `test` still runs everything.
-gradle.taskGraph.whenReady {
-    if (hasTask(recordPictures.get())) {
-        tasks.withType<Test>().configureEach { filter.includeTestsMatching("com.eno33.foulee.ui.pictures.*") }
-    }
+// Renders the screens to PNG on the JVM (ADR 0010) and copies them to app/pictures/, next to design/screens/.
+tasks.register<Copy>("recordPictures") {
+    dependsOn(testPictures)
+    from(layout.buildDirectory.dir("pictures"))
+    into(layout.projectDirectory.dir("pictures"))
 }
 
 dependencies {

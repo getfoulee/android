@@ -24,14 +24,14 @@ val PICTURES_DIR = File("build/pictures")
  */
 fun picture(name: String, heightDp: Int, content: @Composable () -> Unit) {
     PICTURES_DIR.mkdirs()
-    for (mode in listOf("light" to "notnight", "dark" to "night")) {
+    for ((suffix, night) in listOf("light" to "notnight", "dark" to "night")) {
         // The locale must come first in the qualifier string.
-        RuntimeEnvironment.setQualifiers("fr-w${PICTURE_WIDTH_DP}dp-h${heightDp}dp-${mode.second}-mdpi")
+        RuntimeEnvironment.setQualifiers("fr-w${PICTURE_WIDTH_DP}dp-h${heightDp}dp-$night-mdpi")
         runAndroidComposeUiTest<PrivacyActivity> {
             // PrivacyActivity sets its own content; the activity-compose setContent replaces it, as HomeScreenTest does.
-            runOnUiThread { activity?.setContent { FouleeTheme { content() } } }
+            runOnUiThread { requireNotNull(activity).setContent { FouleeTheme { content() } } }
             val bitmap = onRoot().captureToImage().asAndroidBitmap()
-            File(PICTURES_DIR, "$name-${mode.first}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(PICTURES_DIR, "$name-$suffix.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
 }

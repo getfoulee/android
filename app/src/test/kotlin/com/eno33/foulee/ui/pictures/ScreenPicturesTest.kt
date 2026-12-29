@@ -36,6 +36,7 @@ import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -164,19 +165,26 @@ class ScreenPicturesTest {
 
     @Test
     fun writesPngsOfTheAskedSize() {
-        picture("Size", 640) { AccessScreen(AccessState.Missing, {}, {}, {}, true) }
-        for (mode in listOf("light", "dark")) {
-            val file = File(PICTURES_DIR, "Size-$mode.png")
-            assertTrue(file.exists())
-            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.path, options)
-            assertEquals(PICTURE_WIDTH_DP, options.outWidth)
-            assertEquals(640, options.outHeight)
+        val files = listOf("light", "dark").map { File(PICTURES_DIR, "Size-$it.png") }
+        try {
+            picture("Size", 640) { AccessScreen(AccessState.Missing, {}, {}, {}, true) }
+            for (file in files) {
+                assertTrue(file.exists())
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.path, options)
+                assertEquals(PICTURE_WIDTH_DP, options.outWidth)
+                assertEquals(640, options.outHeight)
+            }
+        } finally {
+            files.forEach { it.delete() }
         }
-        File(PICTURES_DIR, "Size-light.png").delete()
-        File(PICTURES_DIR, "Size-dark.png").delete()
     }
 
-    @Test(expected = IllegalStateException::class)
-    fun aThrowingComposableFailsTheTest() = picture("Boom", 100) { error("boom") }
+    @Test
+    fun aThrowingComposableFailsTheTest() {
+        val failure = assertThrows(IllegalStateException::class.java) {
+            picture("Boom", 100) { error("boom") }
+        }
+        assertEquals("boom", failure.message)
+    }
 }
