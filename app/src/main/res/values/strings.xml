@@ -56,6 +56,6 @@
     <string name="home_failed_title">Reading failed</string>
     <string name="home_failed_body">Foulée could not read your exercise sessions. Try again.</string>
     <string name="home_whole_action">Read the full history</string>
-    <string name="home_whole_why_streak">Your streak reaches the 30 days Foulée can read. Allow the full history to see the exact number.</string>
-    <string name="home_whole_why_nothing">Foulée can only read the last 30 days. Allow the full history to look further back.</string>
+    <string name="home_whole_why_streak">Your streak goes back further than Foulée can read. Allow the full history to see the exact number.</string>
+    <string name="home_whole_why_nothing">Foulée cannot read all of your history yet. Allow the full history to look further back.</string>
 </resources>

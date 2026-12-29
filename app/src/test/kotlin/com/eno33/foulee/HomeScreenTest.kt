@@ -237,13 +237,19 @@ class HomeScreenTest {
     @Test
     fun `a streak at least that can ask shows the action with its reason and taps once`() {
         show(ready(Streak(30, 30, true), readableFrom = today.minusDays(29), canAskWhole = true))
-        rule.onNodeWithText("Your streak reaches the 30 days Foulée can read. Allow the full history to see the exact number.").assertExists()
+        rule.onNodeWithText("Your streak goes back further than Foulée can read. Allow the full history to see the exact number.").assertExists()
         rule.onNodeWithText("Read the full history").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(listOf("whole"), calls)
     }
 
     @Test
-    fun `no action when the streak is exact or the phone cannot ask`() {
+    fun `the reason names no fixed number of days when the readable span has grown`() {
+        show(ready(Streak(130, 130, true), readableFrom = today.minusDays(129), canAskWhole = true))
+        rule.onNodeWithText("Your streak goes back further than Foulée can read. Allow the full history to see the exact number.").assertExists()
+    }
+
+    @Test
+    fun `no action when the streak is exact`() {
         show(ready(Streak(4, 9, false), canAskWhole = true))
         rule.onNodeWithText("Read the full history").assertDoesNotExist()
     }
@@ -256,7 +262,8 @@ class HomeScreenTest {
 
     @Test
     fun `nothing recorded that can ask shows the action`() {
-        show(TodayResult.NothingRecorded(goal, today.minusDays(29), canAskWhole = true))
+        show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true))
+        rule.onNodeWithText("Foulée cannot read all of your history yet. Allow the full history to look further back.").assertExists()
         rule.onNodeWithText("Read the full history").assertExists()
     }
 }
