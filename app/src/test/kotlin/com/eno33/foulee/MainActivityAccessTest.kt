@@ -7,8 +7,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.health.connect.client.HealthConnectClient
-import androidx.test.core.app.ApplicationProvider
 import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ApplicationProvider
 import com.eno33.foulee.usecase.AccessState
 import org.junit.Assert.assertEquals
 import org.junit.Rule

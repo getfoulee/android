@@ -1,10 +1,10 @@
 package com.eno33.foulee
 
+import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.HistoryAccess
 import com.eno33.foulee.usecase.HistoryLimit
 import com.eno33.foulee.usecase.SessionRead
 import com.eno33.foulee.usecase.SessionSource
-import com.eno33.foulee.usecase.DayRange
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId

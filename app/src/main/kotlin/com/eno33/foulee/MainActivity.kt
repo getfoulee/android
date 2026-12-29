@@ -24,7 +24,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private val accessCheck: AccessCheck by lazy { (application as FouleeApplication).ports.access }
+    private val accessCheck: AccessCheck get() = (application as FouleeApplication).ports.access
     private var state by mutableStateOf<AccessState?>(null)
     private var canOpenSettings by mutableStateOf(false)
     private val settingsIntent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
@@ -60,5 +60,4 @@ class MainActivity : ComponentActivity() {
         canOpenSettings = settingsIntent.resolveActivity(packageManager) != null
         check = lifecycleScope.launch { state = accessCheck.state() }
     }
-
 }
