@@ -1,0 +1,58 @@
+package com.eno33.foulee.domain
+
+import java.time.Duration
+import java.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class OutingRowsTest {
+    private fun at(hour: Int, minute: Int = 0): Instant = Instant.parse("2026-12-15T00:00:00Z").plusSeconds(hour * 3600L + minute * 60L)
+
+    private fun session(hour: Int, minute: Int, minutes: Long, sport: Sport? = Sport.Walking) =
+        Session(start = at(hour, minute), active = Duration.ofMinutes(minutes), sport = sport)
+
+    private fun bothOrders(vararg sessions: Session, check: (List<Session>) -> Unit) {
+        check(OutingRows.of(sessions.toList()))
+        check(OutingRows.of(sessions.toList().reversed()))
+    }
+
+    @Test
+    fun partialCopyFoldsIntoTheLongWalk() = bothOrders(session(8, 10, 30), session(8, 11, 5, Sport.Running)) {
+        assertEquals(listOf(session(8, 10, 30)), it)
+    }
+
+    @Test
+    fun longestKeepsSportAndUnionGivesTime() =
+        bothOrders(session(8, 0, 45, Sport.Running), session(8, 44, 36, Sport.Walking)) {
+            assertEquals(listOf(session(8, 0, 80, Sport.Running)), it)
+        }
+
+    @Test
+    fun touchingSessionsStayTwoRows() = bothOrders(session(10, 0, 30), session(10, 30, 30)) {
+        assertEquals(listOf(session(10, 30, 30), session(10, 0, 30)), it)
+    }
+
+    @Test
+    fun chainsMerge() = bothOrders(session(8, 0, 30), session(8, 20, 40), session(8, 50, 20)) {
+        assertEquals(listOf(session(8, 0, 70)), it)
+    }
+
+    @Test
+    fun namedSportBeatsNullOnATie() = bothOrders(session(8, 0, 30, null), session(8, 0, 30, Sport.Walking)) {
+        assertEquals(listOf(session(8, 0, 30, Sport.Walking)), it)
+    }
+
+    @Test
+    fun zeroActiveKeepsItsOwnRow() = bothOrders(session(8, 0, 0), session(8, 0, 30)) {
+        assertEquals(listOf(session(8, 0, 30), session(8, 0, 0)), it)
+    }
+
+    @Test
+    fun pausedSessionAloneIsUnchanged() {
+        val paused = Session(start = at(8), active = Duration.ofMinutes(20), end = at(8, 40), sport = Sport.Running)
+        assertEquals(listOf(paused), OutingRows.of(listOf(paused)))
+    }
+
+    @Test
+    fun emptyStaysEmpty() = assertEquals(emptyList<Session>(), OutingRows.of(emptyList()))
+}
