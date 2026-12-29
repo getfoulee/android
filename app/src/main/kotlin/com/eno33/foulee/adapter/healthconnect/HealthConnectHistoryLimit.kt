@@ -32,7 +32,8 @@ internal interface AnchorStore {
 
     fun write(instant: Instant)
 
-    fun clear()
+    /** True when the removal is durable: the process may end right after. */
+    fun clear(): Boolean
 }
 
 internal class HealthConnectHistoryLimit(
@@ -65,8 +66,7 @@ internal class HealthConnectHistoryLimit(
 
     private fun decide(read: GrantRead.Granted): HistoryAccess {
         if (read.permissions.none { it.startsWith(HEALTH_PREFIX) }) {
-            anchors.clear()
-            return HistoryAccess.NotAllowed
+            return if (anchors.clear()) HistoryAccess.NotAllowed else HistoryAccess.Failed
         }
         // Millis, as the store keeps them, so the first and later calls agree.
         val current = now().truncatedTo(ChronoUnit.MILLIS)
@@ -94,7 +94,14 @@ internal class PreferencesAnchorStore(context: Context) : AnchorStore {
 
     override fun write(instant: Instant) = prefs.edit { putLong(KEY, instant.toEpochMilli()) }
 
-    override fun clear() = prefs.edit { remove(KEY) }
+    // commit(), not apply(): a removal still in memory comes back if the process ends first (#116).
+    // Disk write on the caller's thread, only on the rare no-permission path, one small file (ADR 0005).
+    override fun clear(): Boolean {
+        var durable = false
+        // KTX edit() drops the result of commit(), so commit inside the block; its closing apply() has nothing left to write.
+        prefs.edit { remove(KEY); durable = commit() }
+        return durable
+    }
 
     private companion object {
         const val KEY = "anchor_epoch_ms"

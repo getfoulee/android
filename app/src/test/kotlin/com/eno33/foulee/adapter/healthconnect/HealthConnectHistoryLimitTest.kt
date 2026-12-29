@@ -29,6 +29,7 @@ class HealthConnectHistoryLimitTest {
     private class FakeAnchor(var value: Instant?) : AnchorStore {
         var writes = 0
         var clears = 0
+        var clearFails = false
 
         override fun read() = value
 
@@ -37,9 +38,11 @@ class HealthConnectHistoryLimitTest {
             value = instant
         }
 
-        override fun clear() {
+        override fun clear(): Boolean {
             clears++
+            if (clearFails) return false
             value = null
+            return true
         }
     }
 
@@ -143,6 +146,22 @@ class HealthConnectHistoryLimitTest {
         assertEquals(a, PreferencesAnchorStore(context).read())
         PreferencesAnchorStore(context).clear()
         assertNull(PreferencesAnchorStore(context).read())
+    }
+
+    @Test
+    fun `removal that cannot be written gives failed`() {
+        val anchor = FakeAnchor(n).also { it.clearFails = true }
+        assertEquals(HistoryAccess.Failed, access(granted(), anchor))
+    }
+
+    @Test
+    fun `clear is on disk when it returns`() {
+        val context = RuntimeEnvironment.getApplication()
+        val file = java.io.File(context.applicationInfo.dataDir, "shared_prefs/history_anchor.xml")
+        val store = PreferencesAnchorStore(context)
+        store.write(Instant.ofEpochMilli(1_766_916_000_123))
+        assertEquals(true, store.clear())
+        assertEquals(false, file.exists() && file.readText().contains("anchor_epoch_ms"))
     }
 
     @Test
