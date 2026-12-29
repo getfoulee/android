@@ -249,9 +249,15 @@ class MainActivityHomeTest {
         app.sessions = source
         app.goals.fail()
         start()
-        runBlocking { app.goals.save(Goal(10, Goal.Default.activeDays)) }
+        // The goal flow ended after Failed: only the retry can read it again.
+        val readsBefore = app.goals.reads
+        app.goals.recover()
+        assertEquals(0, source.calls)
+        rule.onNodeWithText("Try again").performClick()
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("15 of 10 minutes today").assertExists()
+        assertTrue(app.goals.reads > readsBefore)
+        assertEquals(1, source.calls)
+        rule.onNodeWithContentDescription("15 of 20 minutes today").assertExists()
     }
 
     @Test

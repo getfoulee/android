@@ -193,7 +193,7 @@ class GoalScreenTest {
     }
 
     @Test
-    fun `a saved goal is shown even when the store flow has ended after a read error`() {
+    fun `a goal is shown even when the store flow has ended after one value`() {
         show(object : GoalStore {
             override val goal: Flow<GoalRead> = flowOf(GoalRead.Read(Goal.Default))
 

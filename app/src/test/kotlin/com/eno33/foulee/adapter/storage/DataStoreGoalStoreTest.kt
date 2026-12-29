@@ -119,11 +119,7 @@ class DataStoreGoalStoreTest {
 
     @Test
     fun `a failing read emits Failed and completes`() = runBlocking {
-        val failing = object : DataStore<Preferences> {
-            override val data = flow<Preferences> { throw IOException("read") }
-            override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences =
-                emptyPreferences()
-        }
+        val failing = readThrowing(IOException("read"))
         assertEquals(listOf(GoalRead.Failed), DataStoreGoalStore(failing).goal.toList())
     }
 
