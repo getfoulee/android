@@ -16,6 +16,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -45,6 +46,11 @@ class MainActivityHomeTest {
         SessionRead.Read(listOf(Session(Instant.parse("2026-12-28T08:00:00Z"), Duration.ofMinutes(minutes))))
 
     private lateinit var scenario: ActivityScenario<MainActivity>
+
+    @After
+    fun closeScenario() {
+        if (this::scenario.isInitialized) scenario.close()
+    }
 
     // Launched after the fakes are set, so the first refresh sees them.
     private fun start() {
@@ -76,8 +82,7 @@ class MainActivityHomeTest {
 
     @Test
     fun `shows the new minutes after coming back`() {
-        val source = Source { today(25) }
-        app.sessions = source
+        app.sessions = Source { today(25) }
         start()
         rule.onNodeWithContentDescription("25 of 20 minutes today").assertExists()
         app.sessions = Source { today(40) }
@@ -101,13 +106,50 @@ class MainActivityHomeTest {
     }
 
     @Test
-    fun `not allowed runs the access check again and shows the access request`() {
+    fun `not allowed runs the access check again and shows its answer`() {
         app.sessions = Source {
-            app.access.next = AccessState.Missing
+            app.access.next = AccessState.Unavailable
             SessionRead.NotAllowed
         }
         start()
+        // HomeScreen alone would show "Allow access" for NotAllowed: only the re-check gives Unavailable.
+        rule.onNodeWithText("missing or needs an update", substring = true).assertExists()
+    }
+
+    @Test
+    fun `a result from before a lost grant is not shown under the new grant`() {
+        var n = 0
+        val never = CompletableDeferred<SessionRead>()
+        app.sessions = Source {
+            if (n++ == 0) {
+                app.access.next = AccessState.Missing
+                SessionRead.NotAllowed
+            } else {
+                never.await()
+            }
+        }
+        start()
         rule.onNodeWithText("Allow access").assertExists()
+        app.access.next = AccessState.Granted
+        comeBack()
+        rule.onNodeWithContentDescription("Loading").assertExists()
+        rule.onNodeWithText("Allow access").assertDoesNotExist()
+    }
+
+    @Test
+    fun `minutes from before a revoked grant are not shown while the new read is pending`() {
+        var n = 0
+        val never = CompletableDeferred<SessionRead>()
+        app.sessions = Source { if (n++ == 0) today(25) else never.await() }
+        start()
+        rule.onNodeWithContentDescription("25 of 20 minutes today").assertExists()
+        app.access.next = AccessState.Missing
+        comeBack()
+        rule.onNodeWithText("Allow access").assertExists()
+        app.access.next = AccessState.Granted
+        comeBack()
+        rule.onNodeWithContentDescription("Loading").assertExists()
+        rule.onNodeWithContentDescription("25 of 20 minutes today").assertDoesNotExist()
     }
 
     @Test
