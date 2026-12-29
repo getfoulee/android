@@ -16,6 +16,7 @@ private val fixedClock: Clock = Clock.fixed(Instant.parse("2026-12-28T10:00:00Z"
 class TestApplication : FouleeApplication() {
     val access = FakeAccess()
     val goals = FakeGoalStore()
+    var clock: Clock = fixedClock
     var sessions: SessionSource = object : SessionSource {
         override suspend fun sessions(days: DayRange, zone: ZoneId) = SessionRead.Read(emptyList())
     }
@@ -30,7 +31,7 @@ class TestApplication : FouleeApplication() {
                 override suspend fun sessions(days: DayRange, zone: ZoneId) = this@TestApplication.sessions.sessions(days, zone)
             },
             goals = goals,
-            clock = { fixedClock },
+            clock = { this@TestApplication.clock },
         )
     }
 }
