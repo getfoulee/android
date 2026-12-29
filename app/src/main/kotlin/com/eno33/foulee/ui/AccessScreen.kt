@@ -36,7 +36,7 @@ fun AccessScreen(
     Surface(modifier = Modifier.fillMaxSize()) {
         when (state) {
             null, AccessState.Granted ->
-                // Placeholder: the today screen replaces it in a later story.
+                // Not reached from MainActivity: it shows the home screen on Granted.
                 Box(modifier = Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
                 }

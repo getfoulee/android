@@ -16,22 +16,29 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.FouleeTheme
-import com.eno33.foulee.usecase.AccessCheck
+import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.usecase.AccessState
+import com.eno33.foulee.usecase.TodayAndStreak
+import com.eno33.foulee.usecase.TodayResult
+import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private val accessCheck: AccessCheck get() = (application as FouleeApplication).ports.access
+    private val ports: Ports get() = (application as FouleeApplication).ports
     private var state by mutableStateOf<AccessState?>(null)
+    private var home by mutableStateOf<Home?>(null)
     private var canOpenSettings by mutableStateOf(false)
     private val settingsIntent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Today's minutes and the streak are health data: keep them out of the recent-apps thumbnail.
+        setRecentsScreenshotEnabled(false)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) { refresh() }
         }
@@ -41,23 +48,49 @@ class MainActivity : ComponentActivity() {
                 PermissionController.createRequestPermissionResultContract(),
             ) {}
             FouleeTheme {
-                AccessScreen(
-                    state = state,
-                    onAsk = { request.launch(setOf(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) },
-                    onOpenSettings = { startActivity(settingsIntent) },
-                    onRetry = ::refresh,
-                    canOpenSettings = canOpenSettings,
-                )
+                val onAsk = { request.launch(setOf(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) }
+                val onOpenSettings = { startActivity(settingsIntent) }
+                when (val access = state) {
+                    null, AccessState.Granted -> {
+                        val shown = home
+                        // The date is not read while loading.
+                        val day = shown?.day ?: LocalDate.now(ports.clock())
+                        HomeScreen(shown?.result, day, ::refresh, onAsk, onOpenSettings, canOpenSettings)
+                    }
+                    AccessState.Missing, AccessState.Unavailable, AccessState.Failed ->
+                        AccessScreen(access, onAsk, onOpenSettings, ::refresh, canOpenSettings)
+                }
             }
         }
     }
 
-    // Only the latest check may write the state.
+    // Only the latest refresh may write the state.
     private var check: Job? = null
 
     private fun refresh() {
         check?.cancel()
         canOpenSettings = settingsIntent.resolveActivity(packageManager) != null
-        check = lifecycleScope.launch { state = accessCheck.state() }
+        check = lifecycleScope.launch {
+            val access = ports.access.state()
+            state = access
+            if (access != AccessState.Granted) {
+                // A result from an earlier grant must not show under a new one.
+                home = null
+                return@launch
+            }
+            // Read once per refresh: the zone must follow the phone.
+            val clock = ports.clock()
+            val date = LocalDate.now(clock)
+            val result = TodayAndStreak(ports.sessions, ports.history).of(Goal.Default, date, clock.zone)
+            home = Home(result, date)
+            // The permission may have been removed meanwhile: let the access screen take over.
+            if (result == TodayResult.NotAllowed || result == TodayResult.Unavailable) {
+                val again = ports.access.state()
+                state = again
+                if (again != AccessState.Granted) home = null
+            }
+        }
     }
+
+    private class Home(val result: TodayResult, val day: LocalDate)
 }

@@ -12,9 +12,12 @@ import java.time.ZoneOffset
 
 private val fixedClock: Clock = Clock.fixed(Instant.parse("2026-12-28T10:00:00Z"), ZoneOffset.UTC)
 
-/** Fakes for every port. Tests reach the access fake through [access]. */
+/** Fakes for every port. Tests reach them through the vars, which are read on every call. */
 class TestApplication : FouleeApplication() {
     val access = FakeAccess()
+    var sessions: SessionSource = object : SessionSource {
+        override suspend fun sessions(days: DayRange, zone: ZoneId) = SessionRead.Read(emptyList())
+    }
 
     override val ports: Ports by lazy {
         Ports(
@@ -23,7 +26,7 @@ class TestApplication : FouleeApplication() {
                 override suspend fun access() = HistoryAccess.Whole
             },
             sessions = object : SessionSource {
-                override suspend fun sessions(days: DayRange, zone: ZoneId) = SessionRead.Read(emptyList())
+                override suspend fun sessions(days: DayRange, zone: ZoneId) = this@TestApplication.sessions.sessions(days, zone)
             },
             goals = FakeGoalStore(),
             clock = { fixedClock },
