@@ -1,6 +1,7 @@
 package com.eno33.foulee
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -66,7 +67,8 @@ class HomeScreenTest {
         }
     }
 
-    private fun said(sentence: String) = rule.onNodeWithContentDescription(sentence)
+    // Substring: the hero and the heading speak the sentence inside a longer description.
+    private fun said(sentence: String) = rule.onNode(hasContentDescription(sentence, substring = true))
 
     private fun ready(streak: Streak, readableFrom: LocalDate? = null, minutes: Int = 12, canAskWhole: Boolean = false) =
         TodayResult.Ready(minutes, goal, streak, readableFrom, canAskWhole, week = week, lastOuting = null)

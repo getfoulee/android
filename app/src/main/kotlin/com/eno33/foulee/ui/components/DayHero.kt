@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.ui.theme.DarkColors
@@ -59,7 +60,10 @@ fun DayHero(
             .fillMaxWidth()
             .clip(FouleeTheme.shapes.hero)
             .background(colors.heroCard)
-            .clearAndSetSemantics { this.contentDescription = contentDescription },
+            .clearAndSetSemantics {
+                heading()
+                this.contentDescription = contentDescription
+            },
     ) {
         Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp)) {
             Text(title, style = FouleeTheme.type.display, color = HERO_INK)

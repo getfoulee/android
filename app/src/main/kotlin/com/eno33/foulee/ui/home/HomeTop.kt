@@ -1,6 +1,7 @@
 package com.eno33.foulee.ui.home
 
-import android.text.format.DateFormat
+import android.icu.text.DateFormat
+import android.icu.util.TimeZone
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,12 +29,13 @@ import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.StreakBadge
 import com.eno33.foulee.ui.theme.FouleeTheme
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import java.time.ZoneOffset
+import java.util.Date
 import java.util.Locale
 
 /**
  * Header, title row with the streak badge, and day hero of the home.
- * A null [streak] (nothing recorded) shows no badge. [spokenStreak] is what TalkBack says for the streak.
+ * A null [streak] shows no badge. A null [spokenStreak] (nothing recorded) says nothing about the streak.
  */
 @Composable
 internal fun HomeTop(
@@ -41,12 +43,13 @@ internal fun HomeTop(
     goal: Goal,
     streak: Streak?,
     spokenToday: String,
-    spokenStreak: String,
+    spokenStreak: String?,
     today: LocalDate,
     onOpenGoal: () -> Unit,
 ) {
     val colors = FouleeTheme.colors
-    val badgeShown = streak != null && streak.current > 0
+    val badge = streak?.takeIf { it.current > 0 }
+    val title = stringResource(R.string.home_title)
     Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.sectionGap)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -61,21 +64,21 @@ internal fun HomeTop(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.home_title),
+                    title,
                     style = FouleeTheme.type.largeTitle,
                     color = colors.ink,
                     modifier = Modifier.weight(1f).semantics {
                         heading()
-                        // The badge carries the sentence when shown; otherwise the title does, so the record is still spoken.
-                        if (!badgeShown && spokenStreak.isNotEmpty()) contentDescription = spokenStreak
+                        // The badge carries the sentence when shown; otherwise it follows the title, which stays heard first.
+                        if (badge == null && spokenStreak != null) contentDescription = "$title, $spokenStreak"
                     },
                 )
-                if (streak != null && badgeShown) {
-                    val atLeast = streak.isAtLeast
+                if (badge != null && spokenStreak != null) {
+                    val atLeast = badge.isAtLeast
                     StreakBadge(
                         pluralStringResource(
                             if (atLeast) R.plurals.home_badge_days_at_least else R.plurals.home_badge_days,
-                            streak.current, streak.current,
+                            badge.current, badge.current,
                         ),
                         spokenStreak,
                     )
@@ -107,15 +110,19 @@ private fun Hero(minutes: Int, goal: Goal, today: LocalDate, spokenToday: String
     }
     val track = HeroTrack(
         stringResource(R.string.home_track_minutes, minutes, goal.minutes),
-        if (reached) 1f else minutes.toFloat() / goal.minutes,
+        minutes.toFloat() / goal.minutes,
         FouleeTheme.colors.heroMinutes,
     )
-    DayHero(title, line, listOf(track), spokenToday)
+    DayHero(title, line, listOf(track), "$title. ${line.trimEnd('.')}. $spokenToday")
 }
 
 /** "Mardi 29 décembre": the locale's weekday and day, no year, first letter capitalised. */
+// android.icu takes the skeleton itself, so no pattern letter goes through java.time.
 @Composable
 private fun dateText(day: LocalDate): String {
     val locale: Locale = LocalConfiguration.current.locales[0]
-    return remember(locale, day) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale).format(day).replaceFirstChar { it.titlecase(locale) } }
+    return remember(locale, day) {
+        val format = DateFormat.getInstanceForSkeleton("EEEEdMMMM", locale).apply { timeZone = TimeZone.GMT_ZONE }
+        format.format(Date.from(day.atStartOfDay(ZoneOffset.UTC).toInstant())).replaceFirstChar { it.titlecase(locale) }
+    }
 }

@@ -80,7 +80,7 @@ fun HomeScreen(
         }
         is TodayResult.NothingRecorded -> Page {
             val spokenToday = stringResource(R.string.home_spoken_today, 0, minutes(result.goal))
-            HomeTop(0, result.goal, null, spokenToday, "", today, onOpenGoal)
+            HomeTop(0, result.goal, null, spokenToday, null, today, onOpenGoal)
             val since = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                 .withLocale(LocalConfiguration.current.locales[0])
                 .format(result.since)
