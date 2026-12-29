@@ -10,7 +10,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-val fixedClock: Clock = Clock.fixed(Instant.parse("2026-12-28T10:00:00Z"), ZoneOffset.UTC)
+private val fixedClock: Clock = Clock.fixed(Instant.parse("2026-12-28T10:00:00Z"), ZoneOffset.UTC)
 
 /** Fakes for every port. Tests reach the access fake through [access]. */
 class TestApplication : FouleeApplication() {

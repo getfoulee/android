@@ -46,11 +46,14 @@ class DataStoreGoalStore(private val store: DataStore<Preferences>) : GoalStore 
     }
 }
 
+/** A corrupt goal file reads as empty, so the next save works. */
+internal val goalCorruptionHandler = ReplaceFileCorruptionHandler<Preferences> { emptyPreferences() }
+
 /**
  * The goal DataStore. The delegate keeps one instance per process, so a second one on the same file
- * (which throws) cannot be built. A corrupt file reads as empty, so the next save works.
+ * (which throws) cannot be built.
  */
 val Context.goalDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "goal",
-    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+    corruptionHandler = goalCorruptionHandler,
 )

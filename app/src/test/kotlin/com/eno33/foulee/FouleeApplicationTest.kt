@@ -1,7 +1,7 @@
 package com.eno33.foulee
 
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.test.core.app.ApplicationProvider
+import com.eno33.foulee.adapter.storage.DataStoreGoalStore
 import com.eno33.foulee.adapter.storage.goalDataStore
 import com.eno33.foulee.domain.Goal
 import java.time.DayOfWeek
@@ -34,14 +34,8 @@ class FouleeApplicationTest {
     @Test
     fun `ports goals saves into the goal DataStore of the process`() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<FouleeApplication>()
-        try {
-            app.ports.goals.save(Goal(45, setOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY)))
-            val stored = app.goalDataStore.data.first()
-            assertEquals(45, stored[intPreferencesKey("minutes")])
-            assertEquals(0b1000001, stored[intPreferencesKey("days")])
-        } finally {
-            // The DataStore lives as long as the process: leave it as other tests expect it.
-            app.ports.goals.save(Goal.Default)
-        }
+        val goal = Goal(45, setOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY))
+        app.ports.goals.save(goal)
+        assertEquals(goal, DataStoreGoalStore(app.goalDataStore).goal.first())
     }
 }
