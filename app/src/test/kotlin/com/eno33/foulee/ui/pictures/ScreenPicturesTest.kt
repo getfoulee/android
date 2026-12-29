@@ -21,6 +21,8 @@ import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.ui.components.CardSection
 import com.eno33.foulee.ui.components.DayChip
 import com.eno33.foulee.ui.components.DayChipStyle
+import com.eno33.foulee.ui.components.DayHero
+import com.eno33.foulee.ui.components.HeroTrack
 import com.eno33.foulee.ui.components.PrimaryPill
 import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.SecondaryPill
@@ -119,6 +121,18 @@ class ScreenPicturesTest {
         Column(Modifier.fillMaxSize().background(FouleeTheme.colors.background).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             StreakBadge("12 j", "12 jours")
             StreakBadge("30+ j", "Au moins 30 jours")
+        }
+    }
+
+    @Test
+    fun componentsHero() = picture("Components-hero", 900) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            for ((progress, label) in listOf(0f to "0 / 30 min", 0.6f to "18 / 30 min", 1.3f to "39 / 30 min")) {
+                DayHero(
+                    "Encore 12 min", "pour atteindre ton objectif",
+                    listOf(HeroTrack(label, progress, FouleeTheme.colors.heroMinutes)), label,
+                )
+            }
         }
     }
 
