@@ -46,7 +46,7 @@ class TodayAndStreak(private val sessions: SessionSource, private val history: H
                 val first = maxOf(window.first, readableFrom ?: window.first)
                 val days = ActiveMinutes.daily(read.sessions, first, today, zone)
                 if (days.values.all { it == 0 }) {
-                    TodayResult.NothingRecorded(goal, since = first, canAskWhole = canAskWhole)
+                    TodayResult.NothingRecorded(goal, since = first, canAskWhole = canAskWhole && first > window.first)
                 } else {
                     TodayResult.Ready(
                         minutes = days[today] ?: 0,

@@ -1,5 +1,6 @@
 package com.eno33.foulee.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,7 +88,7 @@ fun HomeScreen(
                     )
                 }
             }
-            if (result.canAskWhole && atLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole)
+            if (result.canAskWhole && atLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole, onOpenSettings, canOpenSettings)
         }
         is TodayResult.NothingRecorded -> Page(onOpenGoal) {
             val since = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
@@ -94,7 +96,7 @@ fun HomeScreen(
                 .format(result.since)
             Text(stringResource(R.string.home_nothing_since, since), style = MaterialTheme.typography.headlineMedium)
             Text(stringResource(R.string.home_goal, minutes(result.goal)), style = MaterialTheme.typography.bodyLarge)
-            if (result.canAskWhole) AskWhole(R.string.home_whole_why_nothing, onAskWhole)
+            if (result.canAskWhole) AskWhole(R.string.home_whole_why_nothing, onAskWhole, onOpenSettings, canOpenSettings)
         }
         TodayResult.NotAllowed -> AccessScreen(AccessState.Missing, onAsk, onOpenSettings, onRetry, canOpenSettings)
         TodayResult.Unavailable -> AccessScreen(AccessState.Unavailable, onAsk, onOpenSettings, onRetry, canOpenSettings)
@@ -123,7 +125,9 @@ private fun Page(onOpenGoal: () -> Unit, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun AskWhole(why: Int, onClick: () -> Unit) {
+private fun AskWhole(@StringRes why: Int, onClick: () -> Unit, onOpenSettings: () -> Unit, canOpenSettings: Boolean) {
     Text(stringResource(why), style = MaterialTheme.typography.bodyLarge)
     Button(onClick = onClick) { Text(stringResource(R.string.home_whole_action)) }
+    // Health Connect may stop showing its dialog after a refusal, and the app cannot tell.
+    if (canOpenSettings) OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.access_open_settings)) }
 }

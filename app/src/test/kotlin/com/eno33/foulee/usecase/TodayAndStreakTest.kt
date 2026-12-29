@@ -296,4 +296,18 @@ class TodayAndStreakTest {
         val result = nothing(limited(midnight(readableFrom), canAskWhole = true))
         assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = true), result)
     }
+
+    @Test
+    fun `nothing recorded cannot ask when the readable day is the window start or older`() {
+        val onStart = nothing(limited(midnight(windowStart), canAskWhole = true))
+        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart, canAskWhole = false), onStart)
+        val older = nothing(limited(midnight(windowStart.minusDays(20)), canAskWhole = true))
+        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart, canAskWhole = false), older)
+    }
+
+    @Test
+    fun `nothing recorded can still ask when the readable day is the day after the window start`() {
+        val result = nothing(limited(midnight(windowStart.plusDays(1)), canAskWhole = true))
+        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart.plusDays(1), canAskWhole = true), result)
+    }
 }
