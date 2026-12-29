@@ -315,4 +315,22 @@ class HomeScreenTest {
         rule.onNodeWithText("Foulée cannot read all of your history yet. Allow the full history to look further back.").assertExists()
         rule.onNodeWithText("Read the full history").assertExists()
     }
+
+    @Test
+    fun `the goal action shows for ready and nothing recorded and calls back once per tap`() {
+        listOf(ready(Streak(1, 1, false)), TodayResult.NothingRecorded(goal, today, canAskWhole = false)).forEach {
+            calls.clear()
+            show(it)
+            rule.onNodeWithText("Change your goal").performScrollTo().performClick()
+            assertEquals(listOf("goal"), calls)
+        }
+    }
+
+    @Test
+    fun `the goal action is absent while loading and after a failure`() {
+        listOf(null, TodayResult.Failed).forEach {
+            show(it)
+            rule.onNodeWithText("Change your goal").assertDoesNotExist()
+        }
+    }
 }

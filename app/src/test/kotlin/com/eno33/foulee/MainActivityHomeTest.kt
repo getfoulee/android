@@ -17,6 +17,7 @@ import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.SessionRead
 import com.eno33.foulee.usecase.SessionSource
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.ZoneOffset
 import java.time.Instant
@@ -26,6 +27,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -250,6 +252,58 @@ class MainActivityHomeTest {
         scenario.onActivity {
             val started = shadowOf(it).nextStartedActivity
             assertEquals(ComponentName(it, GoalActivity::class.java), started.component)
+        }
+    }
+
+    @Test
+    fun `a save that only unticks Monday recomputes the streak at once`() {
+        // Thursday, Friday and Monday (today) met: 3 days, until Monday becomes a rest day.
+        app.sessions = Source {
+            SessionRead.Read(
+                listOf("2026-12-24", "2026-12-25", "2026-12-28").map {
+                    Session(Instant.parse("${it}T08:00:00Z"), Duration.ofMinutes(25))
+                },
+            )
+        }
+        start()
+        rule.onNodeWithContentDescription("3 days in a row, record 3 days").assertExists()
+        runBlocking { app.goals.save(Goal(20, Goal.Default.activeDays - DayOfWeek.MONDAY)) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("2 days in a row, record 2 days").assertExists()
+        rule.onNodeWithContentDescription("25 of 20 minutes today").assertExists()
+    }
+
+    @Test
+    fun `a goal saved before launch shows without any save`() {
+        runBlocking { app.goals.save(Goal(10, Goal.Default.activeDays)) }
+        app.sessions = Source { today(15) }
+        start()
+        rule.onNodeWithContentDescription("15 of 10 minutes today").assertExists()
+    }
+
+    @Test
+    fun `two quick taps on the goal action start one goal screen`() {
+        app.sessions = Source { today(15) }
+        start()
+        rule.onNodeWithText("Change your goal").performClick()
+        rule.onNodeWithText("Change your goal").performClick()
+        scenario.onActivity {
+            val shadow = shadowOf(it)
+            assertEquals(ComponentName(it, GoalActivity::class.java), shadow.nextStartedActivity.component)
+            assertNull(shadow.nextStartedActivity)
+        }
+    }
+
+    @Test
+    fun `the goal action works again after coming back`() {
+        app.sessions = Source { today(15) }
+        start()
+        rule.onNodeWithText("Change your goal").performClick()
+        scenario.onActivity { shadowOf(it).nextStartedActivity }
+        comeBack()
+        rule.onNodeWithText("Change your goal").performClick()
+        scenario.onActivity {
+            assertEquals(ComponentName(it, GoalActivity::class.java), shadowOf(it).nextStartedActivity.component)
         }
     }
 }
