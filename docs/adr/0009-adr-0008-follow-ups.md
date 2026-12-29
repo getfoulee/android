@@ -1,0 +1,141 @@
+# ADR 0009: test isolation, goal screen lifetime, goal read errors and the history permission
+
+- Status: accepted (2026-12)
+- Amends ADR 0006 (asked permissions, privacy wording), ADR 0007 (`GoalStore` port) and ADR 0008
+  ("Where the app is joined").
+
+## Context
+
+Issue #84 gathers the questions left open by the reviews of PR #77, #75 (via #76) and #93. Points 2
+and 3 of #84 are already done (triage comment of 2026-12-29). The ones still open:
+
+1. ADR 0008 says tests never read the real `FouleeApplication.ports`, because the process-wide
+   `preferencesDataStore` delegate may keep one test's context. `FouleeApplicationTest.kt:28-40`
+   reads it and writes a goal through it. The ADR and the code disagree.
+2. ADR 0008: "No `ViewModel` for now: the activity already refreshes on every resume, so state lost
+   on rotation is read again at once." True for the read-only home screen, not for an edit in
+   progress.
+3. `GoalRoute` saves in `rememberCoroutineScope` (`GoalScreen.kt:51-62`). Rotating or closing the
+   goal screen cancels the save.
+4. `GoalStore.goal` emits `Goal.Default` on a read error (`DataStoreGoalStore.kt:22-24`). The goal
+   screen then edits the default, and a save overwrites the stored goal with a goal built on it: the
+   streak changes without the user knowing. The home screen computes the streak against the default
+   in the same case.
+5. #83 made the app ask for `READ_HEALTH_DATA_HISTORY` (`AndroidManifest.xml:5`,
+   `MainActivity.kt:61`). ADR 0006 still says it is "not asked here", and `privacy_read` /
+   `privacy_why` (`values/strings.xml:5-6`) do not mention it.
+
+Facts checked on 2026-12-29, on `main` at 12dccd2:
+
+- `datastore-preferences-android` 1.3.0 sources, `PreferenceDataStoreDelegate.kt`:
+  `PreferenceDataStoreSingletonDelegate` keeps one `@Volatile INSTANCE`, built on the first
+  `getValue` from `thisRef.applicationContext`, with
+  `produceFile = { applicationContext.preferencesDataStoreFile(name) }`. Later calls return that
+  instance whatever the context.
+- The leak is real under Robolectric 4.18.1. A throwaway test class (three tests, `@Config(sdk =
+  [34])`, real `FouleeApplication`, not committed) printed, per test: a new `Application` identity,
+  a new `filesDir` (`/tmp/robolectric-LeakProbeTest_<test>.../files`), and the **same** DataStore
+  identity. The second and third tests read `Goal(45, [MONDAY])`, the goal the first test saved, and
+  their own `filesDir/datastore` was empty: the file lives in the first test's directory. So a test
+  that writes through `goalDataStore` changes what later tests of the same sandbox read, in an order
+  JUnit does not fix.
+- `withContext(NonCancellable) { ... }` inside a coroutine that is cancelled while the block runs
+  (throwaway JUnit test on the app test classpath, not committed): the block ran to the end
+  (`saved=true`), and the code after the block in the same coroutine also ran (`after=true`). So the
+  write completes, and the state assignments that follow still run, on a composition that may be
+  gone. Assigning a `mutableStateOf` that nothing reads any more has no effect.
+- `TodayResult.Failed` exists and the home screen already draws it with a retry button
+  (`TodayAndStreak.kt:28`, `HomeScreen.kt`).
+
+## Decision
+
+### 1. Tests and the process DataStore (amends ADR 0008)
+
+The ADR 0008 sentence stays, and it now names its reason as a checked fact: **no test reads the real
+`FouleeApplication.ports`, and no test reads or writes goal data through `Context.goalDataStore`.**
+A test that needs a real DataStore builds its own with `PreferenceDataStoreFactory.create` on a file
+of its own, as `GoalDataStoreTest` already does. Identity checks on the delegate
+(`assertSame(context.goalDataStore, ...)`) stay allowed: they do no I/O.
+
+`FouleeApplicationTest` changes accordingly:
+
+- "the manifest names `FouleeApplication`" checks the application Robolectric built from the merged
+  manifest (`ApplicationProvider.getApplicationContext<Context>() is FouleeApplication`), without
+  building `MainActivity`.
+- "`ports` is built once" and "`ports.goals` saves into the goal DataStore of the process" are
+  removed. Their wiring (`by lazy`, `DataStoreGoalStore(goalDataStore)`) is two lines of
+  `FouleeApplication.kt` that a test could only check by reading the real `ports`. What still checks
+  it: review, and the emulator check of the goal screen (a saved goal survives a restart).
+
+### 2. "No ViewModel", scoped (amends ADR 0008)
+
+The sentence becomes: "No dependency injection library and no `ViewModel` for now. The home screen
+holds read-only state that the activity reads again on every resume, so a rotation loses nothing.
+The goal screen holds an edit, handled by point 3."
+
+### 3. The goal save outlives the screen
+
+No `ViewModel`. `GoalRoute` runs `store.save(next)` inside `withContext(NonCancellable)`, still
+launched from `rememberCoroutineScope`. Rotating or closing the screen no longer cancels the write.
+The recreated screen reads the stored goal from `store.goal`, so it shows what was saved.
+
+Accepted loss: if the write fails while the screen is being recreated, the failure message is not
+shown on the new screen. The new screen shows the stored goal, which is the previous one, so what
+the user sees is true. A process kill during the write is not covered.
+
+Rejected: a `ViewModel` (survives rotation but `viewModelScope` is cancelled when the screen
+closes, so it does not cover "save then back"); an application-wide scope in `Ports` (a new seam
+for one call, and the result still has no screen to go to).
+
+### 4. A goal read error is reported (amends ADR 0007)
+
+The port reports what it could read:
+
+```kotlin
+interface GoalStore {
+    /** The saved goal, then every later change. A read error emits [GoalRead.Failed], then the flow ends. */
+    val goal: Flow<GoalRead>
+
+    suspend fun save(goal: Goal): GoalSave
+}
+
+sealed interface GoalRead {
+    /** [goal] is [Goal.Default] when nothing valid is stored: no save yet, keys missing, values out of range, or a corrupt file. */
+    data class Read(val goal: Goal) : GoalRead
+
+    /** An `IOException` other than corruption: the stored goal is unknown. */
+    data object Failed : GoalRead
+}
+```
+
+- Missing, invalid and corrupt data still read as `Read(Goal.Default)` (ADR 0007): there is no
+  stored goal to protect, and the next save repairs the file.
+- Goal screen, on `Failed`: shows a message and no minute or day control, so nothing can be saved
+  on top of an unknown goal. Leaving and opening the screen again reads again.
+- Home screen, on `Failed`: shows `TodayResult.Failed` (the existing failure state and retry). The
+  retry reads the goal again before reading the sessions. The use case is not called with a goal
+  the app does not know.
+- `GoalSave` does not change.
+
+### 5. The history permission (amends ADR 0006)
+
+ADR 0006 "Asked permission" now reads: `READ_EXERCISE` is asked from the access screen.
+`READ_HEALTH_DATA_HISTORY` is asked only from the home screen, only when the user taps "Read the
+full history" (#83, ADR 0008), on its own. `READ_HEALTH_DATA_IN_BACKGROUND` is still not asked.
+
+The privacy screen says it. `privacy_read` and `privacy_why` (English and French) gain the history
+permission: what it reads (exercise sessions older than the last 30 days before access was given,
+the same fields) and why (so the streak and the record can go back further). The `privacy_*`
+strings stay true when the permission is not granted.
+
+## Consequences
+
+- Four stories, linked to #84: the test isolation fix, the save that outlives the screen, the
+  `GoalRead` port change, the privacy wording.
+- The ADR 0007 consequence "after a transient read error the flow completes, so the home screen
+  stops following saves until it collects again" still holds, but the home screen now shows the
+  failure instead of a streak computed against the default.
+- A test reading `goalDataStore` for data can still be written by mistake. No rule in
+  `factory/check-rules.sh` catches it. Review does.
+- Nothing here was seen on an emulator or a phone. The leak and the `NonCancellable` behaviour were
+  seen in Robolectric and JVM unit tests only.
