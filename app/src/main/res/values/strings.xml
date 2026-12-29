@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name" translatable="false">Foulée</string>
     <string name="privacy_title">Your data stays on your phone</string>
-    <string name="privacy_read">What Foulée reads: your exercise sessions from Health Connect, with their start, end and pauses.</string>
-    <string name="privacy_why">Why: to show the minutes you moved today and your streak of days.</string>
+    <string name="privacy_read">What Foulée reads: your exercise sessions from Health Connect, with their start, end and pauses. If you allow the full history, it may also read sessions older than the last 30 days before you gave access.</string>
+    <string name="privacy_why">Why: to show the minutes you moved today and your streak of days. The full history lets your streak and your record go back further.</string>
     <string name="privacy_local">Nothing leaves your phone. The app has no internet access.</string>
     <string name="privacy_write">Foulée never writes anything to Health Connect.</string>
     <string name="privacy_remove">To remove access, open Health Connect settings, choose Foulée and turn off its permissions.</string>
