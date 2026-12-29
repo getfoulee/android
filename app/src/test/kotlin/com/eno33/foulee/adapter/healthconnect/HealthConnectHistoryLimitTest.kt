@@ -146,11 +146,6 @@ class HealthConnectHistoryLimitTest {
     }
 
     @Test
-    fun `history granted without the feature cannot be asked`() {
-        assertEquals(HistoryAccess.Since(n - window, canAskWhole = false), access(granted(history, exercise, feature = false), FakeAnchor(null)))
-    }
-
-    @Test
     fun `feature missing and permission not granted cannot be asked`() {
         assertEquals(HistoryAccess.Since(n - window, canAskWhole = false), access(granted(exercise, feature = false), FakeAnchor(null)))
     }

@@ -37,7 +37,7 @@ class HomeScreenTest {
     private val goal = Goal(20, emptySet())
     private val calls = mutableListOf<String>()
 
-    private fun show(result: TodayResult?, fontScale: Float? = null) = rule.runOnUiThread {
+    private fun show(result: TodayResult?, fontScale: Float? = null, canOpenSettings: Boolean = true) = rule.runOnUiThread {
         rule.activity.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale ?: density.fontScale)) {
@@ -49,7 +49,7 @@ class HomeScreenTest {
                         onAskWhole = { calls += "whole" },
                         onOpenSettings = { calls += "settings" },
                         onOpenGoal = { calls += "goal" },
-                        canOpenSettings = true,
+                        canOpenSettings = canOpenSettings,
                     )
                 }
             }
@@ -238,15 +238,63 @@ class HomeScreenTest {
     @Test
     fun `a streak at least that can ask shows the action with its reason and taps once`() {
         show(ready(Streak(30, 30, true), readableFrom = today.minusDays(29), canAskWhole = true))
-        rule.onNodeWithText("Your streak goes back further than Foulée can read. Allow the full history to see the exact number.").assertExists()
+        rule.onNodeWithText(streakReasonEn).assertExists()
         rule.onNodeWithText("Read the full history").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(listOf("whole"), calls)
     }
 
+    private val streakReasonEn = "Your streak may go back further than Foulée can read. Allow the full history to let Foulée see more of it."
+    private val streakReasonFr = "Ta série peut remonter plus loin que ce que Foulée peut lire. Autorise tout l’historique pour que Foulée en voie plus."
+    private val nothingReasonFr = "Foulée ne peut pas encore lire tout ton historique. Autorise tout l’historique pour regarder plus loin."
+    private val settingsEn = "Open Health Connect settings"
+    private val askingStreak = ready(Streak(30, 30, true), readableFrom = today.minusDays(29), canAskWhole = true)
+
     @Test
-    fun `the reason names no fixed number of days when the readable span has grown`() {
-        show(ready(Streak(130, 130, true), readableFrom = today.minusDays(129), canAskWhole = true))
-        rule.onNodeWithText("Your streak goes back further than Foulée can read. Allow the full history to see the exact number.").assertExists()
+    @Config(qualifiers = "fr")
+    fun `the streak reason in French claims no further reach and no exact number`() {
+        show(askingStreak)
+        rule.onNodeWithText(streakReasonFr).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `the nothing recorded reason in French`() {
+        show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true))
+        rule.onNodeWithText(nothingReasonFr).assertExists()
+    }
+
+    @Test
+    fun `the prompt offers the Health Connect settings and a tap calls once`() {
+        show(askingStreak)
+        rule.onNodeWithText(settingsEn).performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(listOf("settings"), calls)
+    }
+
+    @Test
+    fun `the nothing recorded prompt offers the Health Connect settings`() {
+        show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true))
+        rule.onNodeWithText(settingsEn).assertExists()
+    }
+
+    @Test
+    fun `the prompt hides the Health Connect settings when nothing handles them`() {
+        show(askingStreak, canOpenSettings = false)
+        rule.onNodeWithText(settingsEn).assertDoesNotExist()
+    }
+
+    @Test
+    fun `no settings button without the prompt`() {
+        show(ready(Streak(4, 9, false), canAskWhole = true))
+        rule.onNodeWithText(settingsEn).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    fun `the prompt buttons are reachable at the largest font size`() {
+        show(askingStreak, fontScale = 2f)
+        listOf("Read the full history", settingsEn, "Change your goal").forEach {
+            rule.onNodeWithText(it).performScrollTo().assertIsDisplayed()
+        }
     }
 
     @Test
