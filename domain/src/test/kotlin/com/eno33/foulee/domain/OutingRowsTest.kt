@@ -44,7 +44,33 @@ class OutingRowsTest {
 
     @Test
     fun zeroActiveKeepsItsOwnRow() = bothOrders(session(8, 0, 0), session(8, 0, 30)) {
-        assertEquals(listOf(session(8, 0, 30), session(8, 0, 0)), it)
+        assertEquals(listOf(session(8, 0, 0), session(8, 0, 30)), it)
+    }
+
+    @Test
+    fun zeroActiveTiesOrderBySportWhateverTheInputOrder() =
+        bothOrders(session(8, 0, 0, Sport.Running), session(8, 0, 0, Sport.Walking)) {
+            assertEquals(listOf(session(8, 0, 0, Sport.Walking), session(8, 0, 0, Sport.Running)), it)
+        }
+
+    @Test
+    fun equalActiveTheEarliestStartGivesTheSport() =
+        bothOrders(session(8, 0, 30, Sport.Running), session(8, 5, 30, Sport.Walking)) {
+            assertEquals(listOf(session(8, 0, 35, Sport.Running)), it)
+        }
+
+    @Test
+    fun equalStartAndActiveTheLowerOrdinalGivesTheSport() =
+        bothOrders(session(8, 0, 30, Sport.Running), session(8, 0, 30, Sport.Walking)) {
+            assertEquals(listOf(session(8, 0, 30, Sport.Walking)), it)
+        }
+
+    @Test
+    fun mergedRowSpansTheActiveClockNotTheEndOfAPausedSession() {
+        val paused = Session(start = at(8), active = Duration.ofMinutes(20), end = at(8, 40), sport = Sport.Running)
+        bothOrders(paused, session(8, 10, 30, Sport.Walking)) {
+            assertEquals(listOf(session(8, 0, 40, Sport.Walking)), it)
+        }
     }
 
     @Test
