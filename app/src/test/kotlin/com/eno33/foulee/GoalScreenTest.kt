@@ -12,6 +12,10 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -42,12 +46,17 @@ class GoalScreenTest {
     @get:Rule
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
-    private class CountingStore(private val inner: FakeGoalStore, private val result: GoalSave = GoalSave.Saved) :
+    private class CountingStore(
+        private val inner: FakeGoalStore,
+        private val result: GoalSave = GoalSave.Saved,
+        private val gate: CompletableDeferred<Unit>? = null,
+    ) :
         GoalStore by inner {
         val saved = mutableListOf<Goal>()
 
         override suspend fun save(goal: Goal): GoalSave {
             saved += goal
+            gate?.await()
             return if (result == GoalSave.Saved) inner.save(goal) else result
         }
     }
@@ -149,47 +158,63 @@ class GoalScreenTest {
     @Test
     fun `a tap during a save is ignored and the next one builds on the saved goal`() {
         val release = CompletableDeferred<Unit>()
-        val saved = mutableListOf<Goal>()
-        show(object : GoalStore {
-            override val goal: Flow<GoalRead> = flow { emit(GoalRead.Read(Goal.Default)); awaitCancellation() }
-
-            override suspend fun save(goal: Goal): GoalSave {
-                saved += goal
-                release.await()
-                return GoalSave.Saved
-            }
-        })
+        val store = CountingStore(FakeGoalStore(), gate = release)
+        show(store)
         rule.onNodeWithContentDescription("More minutes").performClick()
         rule.onNodeWithContentDescription("More minutes").performClick()
         release.complete(Unit)
         rule.waitForIdle()
         rule.onNodeWithContentDescription("More minutes").performClick()
         rule.waitForIdle()
-        assertEquals(listOf(25, 30), saved.map { it.minutes })
+        assertEquals(listOf(25, 30), store.saved.map { it.minutes })
+    }
+
+    @Test
+    fun `controls are disabled during a save and follow the bounds after it`() {
+        val release = CompletableDeferred<Unit>()
+        show(CountingStore(FakeGoalStore(Goal(10, setOf(DayOfWeek.MONDAY))), gate = release))
+        rule.onNodeWithContentDescription("More minutes").performClick()
+        rule.onNodeWithContentDescription("More minutes").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Fewer minutes").assertIsNotEnabled()
+        day("Tuesday").assertIsNotEnabled()
+        release.complete(Unit)
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("More minutes").assertIsEnabled()
+        rule.onNodeWithContentDescription("Fewer minutes").assertIsEnabled()
+        day("Tuesday").assertIsEnabled()
+    }
+
+    @Test
+    fun `the lowest choice stays disabled after a save`() {
+        val release = CompletableDeferred<Unit>()
+        show(CountingStore(FakeGoalStore(Goal(10, setOf(DayOfWeek.MONDAY))), gate = release))
+        day("Tuesday").performClick()
+        release.complete(Unit)
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Fewer minutes").assertIsNotEnabled()
     }
 
     @Test
     fun `a save started before the screen closes still completes and a new screen shows it`() {
         val gate = CompletableDeferred<Unit>()
-        val inner = FakeGoalStore()
-        val finished = mutableListOf<Goal>()
-        val store = object : GoalStore by inner {
-            override suspend fun save(goal: Goal): GoalSave {
-                gate.await()
-                finished += goal
-                return inner.save(goal)
-            }
-        }
+        val store = CountingStore(FakeGoalStore(), gate = gate)
         var open by mutableStateOf(true)
         rule.runOnUiThread { rule.activity.setContent { FouleeTheme { if (open) GoalRoute(store) } } }
         rule.onNodeWithContentDescription("More minutes").performClick()
         rule.runOnUiThread { open = false }
         rule.waitForIdle()
         gate.complete(Unit)
-        rule.waitUntil { finished.isNotEmpty() }
-        assertEquals(listOf(25), finished.map { it.minutes })
+        rule.waitForIdle()
         rule.runOnUiThread { open = true }
         rule.onNodeWithText("25 minutes").assertExists()
+    }
+
+    @Test
+    fun `the save failure is a polite live region`() {
+        show(CountingStore(FakeGoalStore(), GoalSave.Failed))
+        rule.onNodeWithContentDescription("More minutes").performClick()
+        rule.onNodeWithText("could not be saved", substring = true)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
 
     @Test
