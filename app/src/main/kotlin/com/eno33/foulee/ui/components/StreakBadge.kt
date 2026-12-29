@@ -28,7 +28,7 @@ fun StreakBadge(text: String, contentDescription: String, modifier: Modifier = M
         modifier = modifier
             .defaultMinSize(minHeight = 44.dp)
             .clip(FouleeTheme.shapes.full)
-            .background(colors.minutes.copy(alpha = BADGE_FILL_ALPHA))
+            .background(colors.heroMinutes.copy(alpha = BADGE_FILL_ALPHA))
             .clearAndSetSemantics { this.contentDescription = contentDescription }
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),

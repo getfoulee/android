@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.ui.PrivacyActivity
@@ -98,21 +99,25 @@ class DayChipTest {
     }
 
     @Test
-    fun `seven chips at font scale 2 keep every label whole`() {
-        show(fontScale = 2f) {
-            Row { for (day in 23..29) DayChip("$day", DayChipStyle.Upcoming, "jour $day", onClick = null) }
+    fun `toggle chip without onClick has no action but still announces its state`() {
+        show { DayChip("L", DayChipStyle.Selected, "Lundi", onClick = null) }
+        rule.onNodeWithContentDescription("Lundi")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
+    }
+
+    @Test
+    fun `chip stays 44 dp and the label stays on one line when the label is far too wide`() {
+        // Robolectric text is 1 px wide per character and ignores the font scale: a 60 character label stands for a huge one.
+        show {
+            Row { for (day in 23..29) DayChip("W".repeat(60), DayChipStyle.Upcoming, "jour $day", onClick = null) }
         }
         for (day in 23..29) {
-            val results = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
-            val node = rule.onNodeWithContentDescription("jour $day").fetchSemanticsNode()
-            val text = node.children.firstOrNull() ?: node
-            // The text is merged under the chip: read its layout through the unmerged tree.
-            val unmerged = rule.onNodeWithContentDescription("jour $day", useUnmergedTree = true).fetchSemanticsNode()
-            val label = unmerged.children.first()
+            rule.onNodeWithContentDescription("jour $day").assertWidthIsEqualTo(44.dp).assertHeightIsEqualTo(44.dp)
+            val results = mutableListOf<TextLayoutResult>()
+            val label = rule.onNodeWithContentDescription("jour $day", useUnmergedTree = true).fetchSemanticsNode().children.first()
             assertTrue(label.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
-            assertFalse(results.single().didOverflowHeight)
             assertEquals(1, results.single().lineCount)
-            assertTrue(text.size.width >= 44)
         }
     }
 

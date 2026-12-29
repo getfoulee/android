@@ -27,6 +27,8 @@ data class FouleeColors(
     val track: Color,
     /** Outline of the upcoming, rest and unselected day chips, read from the drawings: TOKENS has no role for it. */
     val outline: Color,
+    /** Unselected goal chip outline: light from `Objectif.html`; dark is iOS `FouleeColor.hairline` (gray at 25 %), no drawing. */
+    val goalOutline: Color,
     val heroCard: Color,
     val heroTrack: Color,
     val highlight: Color,
@@ -56,6 +58,7 @@ val LightColors = FouleeColors(
     water = Color(0xFF30B0C7),
     track = Color(0xFFE9E1DC),
     outline = Color(0xFFB5ADB4),
+    goalOutline = Color(0xFFC9C1C6),
     heroCard = Color(0xFF241731),
     heroTrack = Color(0xFF48374E),
     highlight = Color(0xFFFFE67B),
@@ -83,4 +86,5 @@ val DarkColors = LightColors.copy(
     water = Color(0xFF40C8E0),
     track = Color(0xFF40354A),
     outline = Color(0xFF6B5F76),
+    goalOutline = Color(0x408E8E93),
 )
