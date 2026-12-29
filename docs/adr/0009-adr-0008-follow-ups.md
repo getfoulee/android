@@ -44,6 +44,19 @@ Facts checked on 2026-12-29, on `main` at 12dccd2:
   (`saved=true`), and the code after the block in the same coroutine also ran (`after=true`). So the
   write completes, and the state assignments that follow still run, on a composition that may be
   gone. Assigning a `mutableStateOf` that nothing reads any more has no effect.
+- Added 2026-12-29 (issue #109), `datastore-core-android` 1.3.0 sources, `DataStoreImpl.kt`: a new
+  collector of `data` emits the state it reads first (`readState(requireLock = false)`), then the
+  cache states of a higher version. `transformAndWrite` holds the write lock during the edit, bumps
+  the version, writes a scratch file, moves it over the old one (`FileStorage.writeScope`,
+  `atomicMoveTo`), and only then puts the new value in the cache. A collector that starts during an
+  edit therefore emits the old value first (from the cache, or from the file still in place), then
+  the new one when the edit ends. Edits are serialized by `coordinator.lock`.
+- Added 2026-12-29 (issue #109), `kotlinx-coroutines-core-jvm` 1.9.0 (the version the app resolves)
+  sources, `Builders.common.kt`: `withContext` keeps the caller's dispatcher on its two fast paths
+  (`ScopeCoroutine`, `UndispatchedCoroutine`). Only the slow path (`DispatchedCoroutine`, a new
+  dispatcher) returns its result "in a cancellable way with a prompt cancellation guarantee": a
+  caller cancelled by then gets `CancellationException` instead of the result. The KDoc says it
+  directly: `withContext(NonCancellable)` is cancelled neither on entry nor on exit.
 - `TodayResult.Failed` exists and the home screen already draws it with a retry button
   (`TodayAndStreak.kt:28`, `HomeScreen.kt`).
 
@@ -82,6 +95,31 @@ The recreated screen reads the stored goal from `store.goal`, so it shows what w
 Accepted loss: if the write fails while the screen is being recreated, the failure message is not
 shown on the new screen. The new screen shows the stored goal, which is the previous one, so what
 the user sees is true. A process kill during the write is not covered.
+
+Accepted loss (added 2026-12-29, issue #109): the "one save at a time" guard (`saving`) is
+`remember` state, so a recreated screen starts with `saving = false` while the first save may still
+run. During that write the new screen shows the old goal (see the DataStore fact above). A change
+tapped in that window builds on the old goal, and its save, queued after the first one, overwrites
+the first change without a message. When it ends the screen shows the stored goal, so what the user
+sees is still true; only the change made just before the rotation is lost. The window is one
+DataStore write, milliseconds, and needs a tap right after a rotation. The `GoalRoute` KDoc says
+"every change builds on the goal shown", not "the last saved goal", and names this gap.
+
+Rejected for that window: a `Mutex` in `DataStoreGoalStore.save` (DataStore already serializes
+edits; the second goal is built from a stale read before `save` is called, so a lock in `save`
+changes nothing); a `NonCancellable` in `save` (the write already outlives the screen); a
+read-modify-write port (`save(change: (Goal) -> Goal)` applied inside `edit`): it would apply a day
+toggle to a goal the user does not see, which can untick a day the user meant to tick, and it
+changes the port for a millisecond window.
+
+Same-dispatcher assumption: the lines after `withContext(NonCancellable) { store.save(next) }`
+(`shown`, `save`, `saving`) run after a cancellation only because the block keeps the caller's
+dispatcher, so `withContext` takes its undispatched path and returns normally. If the save ever
+moves to another dispatcher (for example `withContext(NonCancellable + Dispatchers.IO)`), the
+return goes through a dispatch, `withContext` throws `CancellationException` when the caller is
+cancelled, and those lines are skipped. Harmless today: they only touch the state of a screen that
+is gone. A change of dispatcher there must keep the write complete and must not rely on those lines
+for anything but that screen.
 
 Rejected: a `ViewModel` (survives rotation but `viewModelScope` is cancelled when the screen
 closes, so it does not cover "save then back"); an application-wide scope in `Ports` (a new seam
