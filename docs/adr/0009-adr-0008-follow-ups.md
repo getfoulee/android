@@ -25,7 +25,8 @@ and 3 of #84 are already done (triage comment of 2026-12-29). The ones still ope
    `MainActivity.kt:61`). ADR 0006 still says it is "not asked here", and `privacy_read` /
    `privacy_why` (`values/strings.xml:5-6`) do not mention it.
 
-Facts checked on 2026-12-29, on `main` at 12dccd2:
+Facts checked on 2026-12-29, on `main` at 12dccd2, except the bullets marked "Added", which give
+their own issue and source:
 
 - `datastore-preferences-android` 1.3.0 sources, `PreferenceDataStoreDelegate.kt`:
   `PreferenceDataStoreSingletonDelegate` keeps one `@Volatile INSTANCE`, built on the first
@@ -46,17 +47,35 @@ Facts checked on 2026-12-29, on `main` at 12dccd2:
   gone. Assigning a `mutableStateOf` that nothing reads any more has no effect.
 - Added 2026-12-29 (issue #109), `datastore-core-android` 1.3.0 sources, `DataStoreImpl.kt`: a new
   collector of `data` emits the state it reads first (`readState(requireLock = false)`), then the
-  cache states of a higher version. `transformAndWrite` holds the write lock during the edit, bumps
-  the version, writes a scratch file, moves it over the old one (`FileStorage.writeScope`,
-  `atomicMoveTo`), and only then puts the new value in the cache. A collector that starts during an
-  edit therefore emits the old value first (from the cache, or from the file still in place), then
-  the new one when the edit ends. Edits are serialized by `coordinator.lock`.
+  cache states of a higher version. `transformAndWrite` holds the write lock during the edit. Inside
+  `FileStorage.writeScope`, `writeData` bumps the version, writes the scratch file `.tmp` (with
+  `fd.sync()`), puts the new value in the cache, and only after that block returns does
+  `writeScope` move `.tmp` over the old file (`atomicMoveTo`). Until the cache is updated, a
+  collector that starts during an edit emits the old value (from the cache, or from the file still
+  in place), then the new one. Edits are serialized by `coordinator.lock`.
+- Added 2026-12-29 (issue #122), same sources, plus `DataStoreInMemoryCache.kt` and
+  `datastore-preferences-core-android` 1.3.0 `PreferenceDataStoreFactory.jvmAndAndroid.kt` (the
+  goal DataStore uses `FileStorage`): if `atomicMoveTo` throws, `writeScope` deletes `.tmp` and
+  rethrows an `IOException`. Nothing rolls the cache back: `handleUpdate` only completes the edit's
+  ack with the failure, and `tryUpdate` never accepts a lower version. The cache then holds the
+  unsaved value at the latest version, so `readDataAndUpdateCache` returns it without reading the
+  file, and every collector of `data` sees a value that is not on disk. It lasts until the next
+  successful write or a process restart. The next edit is not affected: `transformAndWrite` reads
+  the file under the lock, not the cache. A write that fails earlier (writing or syncing `.tmp`)
+  throws before the cache update and leaves the cache true. A restoring edit cannot repair the
+  cache: the file already holds the old value, so `transformAndWrite` sees no change and skips the
+  write.
 - Added 2026-12-29 (issue #109), `kotlinx-coroutines-core-jvm` 1.9.0 (the version the app resolves)
   sources, `Builders.common.kt`: `withContext` keeps the caller's dispatcher on its two fast paths
   (`ScopeCoroutine`, `UndispatchedCoroutine`). Only the slow path (`DispatchedCoroutine`, a new
   dispatcher) returns its result "in a cancellable way with a prompt cancellation guarantee": a
   caller cancelled by then gets `CancellationException` instead of the result. The KDoc says it
   directly: `withContext(NonCancellable)` is cancelled neither on entry nor on exit.
+- Added 2026-12-29 (issue #122), same sources, `internal/Scopes.kt:21-23` and
+  `CoroutineContext.kt` (JVM): `UndispatchedCoroutine` overrides `afterResume` only. When a child
+  started inside the block outlives the block body, the scope completes through
+  `ScopeCoroutine.afterCompletion`, which resumes the caller with `resumeCancellableWith`: a
+  cancelled caller then gets `CancellationException`, even on the same dispatcher.
 - `TodayResult.Failed` exists and the home screen already draws it with a retry button
   (`TodayAndStreak.kt:28`, `HomeScreen.kt`).
 
@@ -94,7 +113,16 @@ The recreated screen reads the stored goal from `store.goal`, so it shows what w
 
 Accepted loss: if the write fails while the screen is being recreated, the failure message is not
 shown on the new screen. The new screen shows the stored goal, which is the previous one, so what
-the user sees is true. A process kill during the write is not covered.
+the user sees is true, except after a failed rename (next paragraph). A process kill during the
+write is not covered.
+
+Accepted gap (added 2026-12-29, issue #122): when the final rename of the DataStore file fails (see
+the DataStore fact above), the goal screen and the home screen show the unsaved goal until the next
+successful save or a process restart. The screen that started the save still shows the failure
+message. No story: a rename inside the app's own directory, after the scratch file was written and
+synced, fails only on a broken file system, and no fix inside the adapter is small. A restoring
+edit is skipped by DataStore, and checking the file against the cache means reading DataStore's
+file outside DataStore. To revisit if a phone ever reports a save failure.
 
 Accepted loss (added 2026-12-29, issue #109): the "one save at a time" guard (`saving`) is
 `remember` state, so a recreated screen starts with `saving = false` while the first save may still
@@ -102,8 +130,9 @@ run. During that write the new screen shows the old goal (see the DataStore fact
 tapped in that window builds on the old goal, and its save, queued after the first one, overwrites
 the first change without a message. When it ends the screen shows the stored goal, so what the user
 sees is still true; only the change made just before the rotation is lost. The window is one
-DataStore write, milliseconds, and needs a tap right after a rotation. The `GoalRoute` KDoc says
-"every change builds on the goal shown", not "the last saved goal", and names this gap.
+DataStore write, which includes an `fd.sync()` and can last longer than a few milliseconds on slow
+flash. A rotation opens it, and so does "save, back, reopen the goal screen". The `GoalRoute` KDoc
+points to this paragraph.
 
 Rejected for that window: a `Mutex` in `DataStoreGoalStore.save` (DataStore already serializes
 edits; the second goal is built from a stale read before `save` is called, so a lock in `save`
@@ -113,13 +142,12 @@ toggle to a goal the user does not see, which can untick a day the user meant to
 changes the port for a millisecond window.
 
 Same-dispatcher assumption: the lines after `withContext(NonCancellable) { store.save(next) }`
-(`shown`, `save`, `saving`) run after a cancellation only because the block keeps the caller's
-dispatcher, so `withContext` takes its undispatched path and returns normally. If the save ever
-moves to another dispatcher (for example `withContext(NonCancellable + Dispatchers.IO)`), the
-return goes through a dispatch, `withContext` throws `CancellationException` when the caller is
-cancelled, and those lines are skipped. Harmless today: they only touch the state of a screen that
-is gone. A change of dispatcher there must keep the write complete and must not rely on those lines
-for anything but that screen.
+(`shown`, `save`, `saving`) run after a cancellation only under two conditions (see the coroutines
+facts above): the block keeps the caller's dispatcher (no `+ Dispatchers.IO`, for example), and the
+block starts no child that outlives its body. `save` meets both today. If either breaks, a cancelled
+caller gets `CancellationException` and those lines are skipped. Harmless: they only touch the
+state of a screen that is gone. A change there must keep the write complete and must not rely on
+those lines for anything but that screen.
 
 Rejected: a `ViewModel` (survives rotation but `viewModelScope` is cancelled when the screen
 closes, so it does not cover "save then back"); an application-wide scope in `Ports` (a new seam
@@ -176,4 +204,8 @@ strings stay true when the permission is not granted.
 - A test reading `goalDataStore` for data can still be written by mistake. No rule in
   `factory/check-rules.sh` catches it. Review does.
 - Nothing here was seen on an emulator or a phone. The leak and the `NonCancellable` behaviour were
-  seen in Robolectric and JVM unit tests only.
+  seen in Robolectric and JVM unit tests only. The DataStore write order, the cache left ahead of the
+  disk after a failed rename, and the `withContext` resume paths come from reading sources only, with
+  no test.
+- Accepted gaps of point 3: a failure message lost on recreation, a change lost when tapped during
+  a write still running for a recreated screen, and the unsaved goal shown after a failed rename.
