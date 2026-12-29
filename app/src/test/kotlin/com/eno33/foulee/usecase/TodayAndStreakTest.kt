@@ -373,6 +373,13 @@ class TodayAndStreakTest {
     }
 
     @Test
+    fun `a session that starts before the first readable day and runs into it is not the last outing`() {
+        val crossing = outing(Sport.Running, readableFrom.minusDays(1), 23, 50, 40 * 60)
+        val result = ready(listOf(crossing))
+        assertEquals(null, result.lastOuting)
+    }
+
+    @Test
     fun `a session without sport can be the last outing`() {
         val other = outing(null, today, 9, 0, 30 * 60)
         assertEquals(LastOuting(null, other.start, 30), ready(listOf(other, outing(Sport.Running, today, 7, 0, 30 * 60))).lastOuting)
