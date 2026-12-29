@@ -1,0 +1,82 @@
+package com.eno33.foulee.ui.theme
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+
+/** One field per role of `design/TOKENS.md`, "Colours". The `hero*` roles and the pill are the same in both themes. */
+@Immutable
+data class FouleeColors(
+    val background: Color,
+    val ink: Color,
+    val secondaryText: Color,
+    val card: Color,
+    val quietControl: Color,
+    val pillStart: Color,
+    val pillEnd: Color,
+    val pillText: Color,
+    val accent: Color,
+    val accentEnd: Color,
+    val accentText: Color,
+    val minutes: Color,
+    val minutesText: Color,
+    val steps: Color,
+    val success: Color,
+    val successText: Color,
+    val danger: Color,
+    val water: Color,
+    val track: Color,
+    val heroCard: Color,
+    val heroTrack: Color,
+    val highlight: Color,
+    val heroMinutes: Color,
+    val heroSteps: Color,
+    val panoramaShade: Color,
+)
+
+val LightColors = FouleeColors(
+    background = Color(0xFFFBF7F0),
+    ink = Color(0xFF241731),
+    secondaryText = Color(0xFF5F566B),
+    card = Color(0xFFFFFFFF),
+    quietControl = Color(0xFFEFE9E2),
+    pillStart = Color(0xFFFF6036),
+    pillEnd = Color(0xFFF2502A),
+    pillText = Color(0xFF241731),
+    accent = Color(0xFF7254D6),
+    accentEnd = Color(0xFF6A4BD0),
+    accentText = Color(0xFF6A4BD0),
+    minutes = Color(0xFFE8521F),
+    minutesText = Color(0xFFB83A14),
+    steps = Color(0xFF7254D6),
+    success = Color(0xFF239F42),
+    successText = Color(0xFF15632A),
+    danger = Color(0xFFC01E43),
+    water = Color(0xFF30B0C7),
+    track = Color(0xFFE9E1DC),
+    heroCard = Color(0xFF241731),
+    heroTrack = Color(0xFF48374E),
+    highlight = Color(0xFFFFE67B),
+    heroMinutes = Color(0xFFFF6036),
+    heroSteps = Color(0xFFC5AFFF),
+    panoramaShade = Color(0xFF1A0E2E),
+)
+
+// TOKENS gives one dark value for the accent gradient and the success text: both repeat it.
+val DarkColors = LightColors.copy(
+    background = Color(0xFF17101F),
+    ink = Color(0xFFFBF7F0),
+    secondaryText = Color(0xFFB8AEC4),
+    card = Color(0xFF241731),
+    quietControl = Color(0xFF33273F),
+    accent = Color(0xFFC5AFFF),
+    accentEnd = Color(0xFFC5AFFF),
+    accentText = Color(0xFFC5AFFF),
+    minutes = Color(0xFFFF6036),
+    minutesText = Color(0xFFFF7A55),
+    steps = Color(0xFFC5AFFF),
+    success = Color(0xFF30D158),
+    successText = Color(0xFF30D158),
+    danger = Color(0xFFFF5C7A),
+    water = Color(0xFF40C8E0),
+    track = Color(0xFF40354A),
+)

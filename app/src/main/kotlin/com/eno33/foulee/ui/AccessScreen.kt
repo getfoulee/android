@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.eno33.foulee.R
+import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
 
 /** Stateless. A null [state] means the first check has not answered yet. [canOpenSettings] hides the settings button when nothing handles it. */
@@ -57,7 +58,7 @@ fun AccessScreen(
 
 @Composable
 internal fun Message(@StringRes title: Int, body: List<Int>, actions: @Composable () -> Unit) {
-    ScreenColumn(title) {
+    ScreenColumn(title, gutter = FouleeTheme.space.onboardingGutter) {
         body.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
         actions()
     }

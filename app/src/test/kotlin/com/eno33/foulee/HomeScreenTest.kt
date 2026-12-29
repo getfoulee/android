@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Streak
-import com.eno33.foulee.ui.FouleeTheme
+import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.usecase.TodayResult

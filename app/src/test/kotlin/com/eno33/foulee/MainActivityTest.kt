@@ -3,14 +3,14 @@ package com.eno33.foulee
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.core.view.WindowCompat
-import com.eno33.foulee.ui.FouleeTheme
+import com.eno33.foulee.ui.theme.FouleeTheme
+import com.eno33.foulee.ui.theme.DarkColors
+import com.eno33.foulee.ui.theme.LightColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -44,8 +44,8 @@ class MainActivityTest {
 
     @Test
     fun `uses the light scheme and a matching window background in light mode`() {
-        assertEquals(lightColorScheme().surface, themeSurface())
-        assertEquals(lightColorScheme().surface.toArgb(), windowBackground(rule.activity))
+        assertEquals(LightColors.background, themeSurface())
+        assertEquals(LightColors.background.toArgb(), windowBackground(rule.activity))
     }
 
     @Test
@@ -57,8 +57,8 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "night")
     fun `uses the dark scheme and a matching window background in night mode`() {
-        assertEquals(darkColorScheme().surface, themeSurface())
-        assertEquals(darkColorScheme().surface.toArgb(), windowBackground(rule.activity))
+        assertEquals(DarkColors.background, themeSurface())
+        assertEquals(DarkColors.background.toArgb(), windowBackground(rule.activity))
     }
 
     private fun themeSurface(): Color {

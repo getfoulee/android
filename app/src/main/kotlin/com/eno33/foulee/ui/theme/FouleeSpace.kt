@@ -1,0 +1,18 @@
+package com.eno33.foulee.ui.theme
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** Gutters, gaps and sizes of `design/TOKENS.md`, "Shape and space". */
+@Immutable
+data class FouleeSpace(
+    val gutter: Dp = 20.dp,
+    val onboardingGutter: Dp = 24.dp,
+    val sectionGap: Dp = 20.dp,
+    val cardGap: Dp = 16.dp,
+    val pillHeight: Dp = 56.dp,
+    val roundButton: Dp = 48.dp,
+    val roundButtonBesidePill: Dp = 58.dp,
+    val touchTarget: Dp = 48.dp,
+)
