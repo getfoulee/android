@@ -109,13 +109,15 @@ class MainActivity : ComponentActivity() {
                 return@launch
             }
             val result = TodayAndStreak(ports.sessions, ports.history).of(goal, date, clock.zone)
-            home = Home(result, date)
-            // The permission may have been removed meanwhile: let the access screen take over.
-            if (result == TodayResult.NotAllowed || result == TodayResult.Unavailable) {
+            // Write once, after the re-check: a refused read must not show "Allow access" meanwhile.
+            home = if (result == TodayResult.NotAllowed || result == TodayResult.Unavailable) {
+                // The permission may have been removed meanwhile: let the access screen take over.
                 val again = ports.access.state()
                 state = again
                 // Granted yet refused: the cause is unknown, so offer a retry rather than a permission already given.
-                if (again == AccessState.Granted) home = Home(TodayResult.Failed, date) else home = null
+                if (again == AccessState.Granted) Home(TodayResult.Failed, date) else null
+            } else {
+                Home(result, date)
             }
         }
     }

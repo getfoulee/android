@@ -194,6 +194,16 @@ class MainActivityHomeTest {
     }
 
     @Test
+    fun `not allowed does not show allow access while the re-check is pending`() {
+        app.sessions = Source {
+            app.access.hold = CompletableDeferred()
+            SessionRead.NotAllowed
+        }
+        start()
+        rule.onNodeWithText("Allow access").assertDoesNotExist()
+    }
+
+    @Test
     fun `leaving the resumed state cancels the read`() {
         var cancelled = false
         app.sessions = Source {
