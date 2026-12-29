@@ -64,7 +64,7 @@ fun AccessScreen(
 }
 
 @Composable
-private fun Message(@StringRes title: Int, body: List<Int>, actions: @Composable () -> Unit) {
+internal fun Message(@StringRes title: Int, body: List<Int>, actions: @Composable () -> Unit) {
     Column(
         modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),

@@ -26,4 +26,15 @@
     <string name="goal_minutes_more">Plus de minutes</string>
     <string name="goal_days_title">Jours actifs</string>
     <string name="goal_save_failed">Ton choix n’a pas été enregistré. L’objectif précédent est conservé.</string>
+    <string name="home_loading">Chargement</string>
+    <string name="home_today_label">Minutes d’activité aujourd’hui</string>
+    <string name="home_goal_of">sur %1$s</string>
+    <string name="home_streak_label">Jours d’affilée</string>
+    <string name="home_streak_starts_today">Le compte commence aujourd’hui</string>
+    <string name="home_record">Record&#160;: %1$d</string>
+    <string name="home_record_at_least">Record&#160;: au moins %1$d</string>
+    <string name="home_nothing_since">Rien depuis le %1$s</string>
+    <string name="home_goal">Objectif&#160;: %1$s</string>
+    <string name="home_failed_title">Lecture impossible</string>
+    <string name="home_failed_body">Foulée n’a pas pu lire tes séances d’exercice. Réessaie.</string>
 </resources>

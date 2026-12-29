@@ -26,4 +26,15 @@
     <string name="goal_minutes_more">More minutes</string>
     <string name="goal_days_title">Active days</string>
     <string name="goal_save_failed">Your choice could not be saved. The previous goal is kept.</string>
+    <string name="home_loading">Loading</string>
+    <string name="home_today_label">Minutes today</string>
+    <string name="home_goal_of">of %1$s</string>
+    <string name="home_streak_label">Days in a row</string>
+    <string name="home_streak_starts_today">The count starts today</string>
+    <string name="home_record">Record: %1$d</string>
+    <string name="home_record_at_least">Record: at least %1$d</string>
+    <string name="home_nothing_since">Nothing since %1$s</string>
+    <string name="home_goal">Goal: %1$s</string>
+    <string name="home_failed_title">Reading failed</string>
+    <string name="home_failed_body">Foulée could not read your exercise sessions. Try again.</string>
 </resources>
