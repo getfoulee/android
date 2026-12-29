@@ -35,6 +35,8 @@ data class FouleeColors(
     val heroMinutes: Color,
     val heroSteps: Color,
     val panoramaShade: Color,
+    /** Text over a picture (the illustration banner): white in both themes, like the HTML drawings. */
+    val onIllustration: Color,
 )
 
 val LightColors = FouleeColors(
@@ -65,6 +67,7 @@ val LightColors = FouleeColors(
     heroMinutes = Color(0xFFFF6036),
     heroSteps = Color(0xFFC5AFFF),
     panoramaShade = Color(0xFF1A0E2E),
+    onIllustration = Color(0xFFFFFFFF),
 )
 
 // TOKENS gives one dark value for the accent gradient and the success text: both repeat it.

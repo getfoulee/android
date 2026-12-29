@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -35,8 +37,6 @@ private const val RATIO_HEIGHT = 176f
 // Above this font scale the texts wrap at full size and the card grows (iOS #1420); below, they shrink to fit.
 private const val WRAP_FROM_FONT_SCALE = 1.3f
 private const val MIN_TEXT_SCALE = 0.6f
-
-private val TEXT_SHADE = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 2f), 4f)
 
 /**
  * The sport picture of `design/screens/Main.png` ("Dernière sortie"): [picture] cropped to a 432 x 176 card,
@@ -55,6 +55,13 @@ fun IllustrationBanner(
 ) {
     val shade = FouleeTheme.colors.panoramaShade
     val wrap = LocalDensity.current.fontScale > WRAP_FROM_FONT_SCALE
+    val clear = shade.copy(alpha = 0f)
+    // The shade sits behind the leading edge, so it mirrors in RTL (iOS `.leading`).
+    val stops = if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
+        arrayOf(0.2f to clear, 0.6f to shade.copy(alpha = 0.75f), 1f to shade.copy(alpha = 0.85f))
+    } else {
+        arrayOf(0f to shade.copy(alpha = 0.85f), 0.4f to shade.copy(alpha = 0.75f), 0.8f to clear)
+    }
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -68,12 +75,7 @@ fun IllustrationBanner(
             }
             Box(
                 Modifier.matchParentSize().background(
-                    Brush.horizontalGradient(
-                        0f to shade.copy(alpha = 0.85f),
-                        0.4f to shade.copy(alpha = 0.75f),
-                        0.8f to shade.copy(alpha = 0f),
-                        1f to shade.copy(alpha = 0f),
-                    ),
+                    Brush.horizontalGradient(*stops),
                 ),
             )
             Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -87,14 +89,18 @@ fun IllustrationBanner(
 
 @Composable
 private fun BannerText(text: String, style: TextStyle, wrap: Boolean) {
-    val styled = style.copy(shadow = TEXT_SHADE)
+    // Shadow offset and blur are pixels: convert the iOS points (y 1, radius 4) with the density.
+    val scale = LocalDensity.current.density
+    val shadow = Shadow(FouleeTheme.colors.panoramaShade.copy(alpha = 0.8f), Offset(0f, scale), 4f * scale)
+    val color = FouleeTheme.colors.onIllustration
+    val styled = style.copy(shadow = shadow)
     if (wrap) {
-        Text(text, style = styled, color = Color.White)
+        Text(text, style = styled, color = color)
     } else {
         Text(
             text,
             style = styled,
-            color = Color.White,
+            color = color,
             maxLines = 1,
             softWrap = false,
             autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * MIN_TEXT_SCALE, maxFontSize = style.fontSize),

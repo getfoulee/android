@@ -6,6 +6,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -19,6 +23,7 @@ import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -34,11 +39,19 @@ class IllustrationBannerTest {
     @get:Rule
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
-    private fun show(picture: Int?, fontScale: Float = 1f, title: String = "Course") {
+    private fun show(
+        picture: Int?,
+        fontScale: Float = 1f,
+        title: String = "Course",
+        direction: LayoutDirection = LayoutDirection.Ltr,
+    ) {
         rule.runOnUiThread {
             rule.activity.setContent {
                 val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, fontScale),
+                    LocalLayoutDirection provides direction,
+                ) {
                     FouleeTheme {
                         IllustrationBanner(
                             picture, Color.Magenta, "Dernière sortie", title, "Ce matin · 2,9 km · 18 min",
@@ -78,10 +91,9 @@ class IllustrationBannerTest {
         assertEquals(listOf("Course, ce matin"), roots.map { it.config[SemanticsProperties.ContentDescription].single() })
     }
 
-    @Test
-    fun `a long title wraps whole at font scale 2 and the card grows`() {
-        show(R.drawable.sport_running, fontScale = 2f, title = "Course à pied en montagne")
-        val title = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+
+    private fun titleLayout(): TextLayoutResult =
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
             .fetchSemanticsNodes()
             .map { node ->
                 val results = mutableListOf<TextLayoutResult>()
@@ -89,8 +101,48 @@ class IllustrationBannerTest {
                 results.single()
             }
             .first { it.layoutInput.text.text.startsWith("Course à") }
+
+    @Test
+    fun `a long title wraps whole at font scale 2 and the card grows`() {
+        show(R.drawable.sport_running, fontScale = 2f, title = LONG_TITLE)
+        val title = titleLayout()
         assertTrue(title.lineCount > 1)
         assertFalse(title.didOverflowHeight)
         assertTrue(bannerHeightDp() > 152f)
+    }
+
+    @Test
+    fun `at font scale 1,3 a long title shrinks to one line`() {
+        show(R.drawable.sport_running, fontScale = 1.3f, title = LONG_TITLE)
+        val title = titleLayout()
+        assertEquals(1, title.lineCount)
+        // The style keeps its size; the shrunk size shows in the line height (41 sp at full size, mdpi).
+        assertTrue(title.getLineBottom(0) - title.getLineTop(0) < LARGE_TITLE_LINE_PX * 1.3f)
+    }
+
+    @Test
+    fun `just above font scale 1,3 the same title wraps at full size`() {
+        show(R.drawable.sport_running, fontScale = 1.31f, title = LONG_TITLE)
+        assertTrue(titleLayout().lineCount > 1)
+    }
+
+    @Test
+    fun `without a picture the tint shows where the shade ends`() {
+        show(null)
+        val pixels = rule.onNodeWithContentDescription("Course, ce matin").captureToImage().toPixelMap()
+        assertEquals(Color.Magenta, pixels[pixels.width * 9 / 10, pixels.height / 2])
+    }
+
+    @Test
+    fun `in a right to left layout the shade moves to the right`() {
+        show(null, direction = LayoutDirection.Rtl)
+        val pixels = rule.onNodeWithContentDescription("Course, ce matin").captureToImage().toPixelMap()
+        assertEquals(Color.Magenta, pixels[pixels.width / 10, pixels.height / 2])
+        assertNotEquals(Color.Magenta, pixels[pixels.width * 9 / 10, pixels.height / 2])
+    }
+
+    private companion object {
+        const val LONG_TITLE = "Course à pied en montagne"
+        const val LARGE_TITLE_LINE_PX = 41f
     }
 }
