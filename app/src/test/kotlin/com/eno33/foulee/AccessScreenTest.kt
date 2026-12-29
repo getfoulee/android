@@ -9,7 +9,9 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import com.eno33.foulee.ui.PrivacyActivity
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.eno33.foulee.ui.AccessScreen
@@ -43,6 +45,14 @@ class AccessScreenTest {
                     canOpenSettings = canOpenSettings,
                 )
             }
+        }
+    }
+
+    @Test
+    fun `every access state sits on the onboarding gutter`() {
+        listOf(AccessState.Missing to "Allow access", AccessState.Unavailable to "Open Health Connect settings", AccessState.Failed to "Try again").forEach { (state, button) ->
+            show(state)
+            assertEquals(24.dp, rule.onNodeWithText(button).getBoundsInRoot().left)
         }
     }
 

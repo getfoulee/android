@@ -3,6 +3,7 @@ package com.eno33.foulee.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -36,7 +37,7 @@ internal fun FouleeColors.toMaterial(dark: Boolean): ColorScheme {
         secondaryContainer = quietControl,
         onSecondaryContainer = ink,
         tertiary = minutes,
-        onTertiary = onAccent,
+        onTertiary = if (dark) onAccent else ink,
         background = background,
         onBackground = ink,
         surface = background,
@@ -76,16 +77,36 @@ internal fun FouleeType.toMaterial() = Typography(
     labelSmall = caption,
 )
 
+internal fun FouleeShapes.toMaterial() = Shapes(
+    small = chip,
+    medium = inner,
+    large = card,
+    extraLarge = hero,
+)
+
+private val Type = FouleeType()
+private val Radii = FouleeShapes()
+private val Space = FouleeSpace()
+private val MaterialType = Type.toMaterial()
+private val MaterialShapes = Radii.toMaterial()
+private val LightScheme = LightColors.toMaterial(dark = false)
+private val DarkScheme = DarkColors.toMaterial(dark = true)
+
 /** Light or dark from the system. No dynamic colour: the palette is ours (`design/TOKENS.md`). */
 @Composable
 fun FouleeTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val colors = if (dark) DarkColors else LightColors
-    val type = FouleeType()
     CompositionLocalProvider(
-        LocalColors provides colors,
-        LocalType provides type,
+        LocalColors provides if (dark) DarkColors else LightColors,
+        LocalType provides Type,
+        LocalShapes provides Radii,
+        LocalSpace provides Space,
     ) {
-        MaterialTheme(colorScheme = colors.toMaterial(dark), typography = type.toMaterial(), content = content)
+        MaterialTheme(
+            colorScheme = if (dark) DarkScheme else LightScheme,
+            typography = MaterialType,
+            shapes = MaterialShapes,
+            content = content,
+        )
     }
 }
