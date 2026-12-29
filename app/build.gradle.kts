@@ -65,6 +65,9 @@ val testPictures = tasks.register<Test>("testPictures") {
     classpath = unitTests.classpath
     jvmArgs(unitTests.jvmArgs)
     systemProperties(unitTests.systemProperties)
+    // Merged resources, unit-test APK and manifest: a resource change alone must rerun the pictures.
+    inputs.files(unitTests.inputs.files).withPropertyName("unitTestInputs")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     filter.includeTestsMatching("com.eno33.foulee.ui.pictures.*")
     // The tests write here (relative to the module); a stale PNG of a renamed picture must not survive.
     outputs.dir(layout.buildDirectory.dir("pictures"))
