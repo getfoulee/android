@@ -3,6 +3,7 @@ package com.eno33.foulee.usecase
 import com.eno33.foulee.domain.ActiveMinutes
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Streak
+import com.eno33.foulee.domain.WeekStrip
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -15,10 +16,11 @@ sealed interface TodayResult {
         val streak: Streak,
         val readableFrom: LocalDate?,
         val canAskWhole: Boolean,
+        val week: WeekStrip,
     ) : TodayResult
 
     /** No minutes on any day actually read; [since] = maxOf(window.first, readableFrom). Older days may hold sessions the app cannot see. */
-    data class NothingRecorded(val goal: Goal, val since: LocalDate, val canAskWhole: Boolean) : TodayResult
+    data class NothingRecorded(val goal: Goal, val since: LocalDate, val canAskWhole: Boolean, val week: WeekStrip) : TodayResult
 
     data object Unavailable : TodayResult
 
@@ -27,7 +29,14 @@ sealed interface TodayResult {
     data object Failed : TodayResult
 }
 
-/** Today's active minutes and the streak, from the sessions the phone lets the app read. */
+/**
+ * Today's active minutes, the streak and the week strip, from the sessions the phone lets the app read.
+ *
+ * The strip is built from the same daily minutes as the streak. A day of the week before `readableFrom` has
+ * no entry there, so it is drawn as no minutes (`Missed` or `Rest`), as the streak counts it. In practice this
+ * never happens inside the current week: `HealthConnectHistoryLimit.WINDOW` is 30 days (`30 * 24` hours), so
+ * `readableFrom` is about 29 days back, and a week starts at most 6 days back.
+ */
 class TodayAndStreak(private val sessions: SessionSource, private val history: HistoryLimit) {
     suspend fun of(goal: Goal, today: LocalDate, zone: ZoneId): TodayResult =
         when (val access = history.access()) {
@@ -45,8 +54,9 @@ class TodayAndStreak(private val sessions: SessionSource, private val history: H
             is SessionRead.Read -> {
                 val first = maxOf(window.first, readableFrom ?: window.first)
                 val days = ActiveMinutes.daily(read.sessions, first, today, zone)
+                val week = WeekStrip.of(days, goal, today)
                 if (days.values.all { it == 0 }) {
-                    TodayResult.NothingRecorded(goal, since = first, canAskWhole = canAskWhole && first > window.first)
+                    TodayResult.NothingRecorded(goal, since = first, canAskWhole = canAskWhole && first > window.first, week = week)
                 } else {
                     TodayResult.Ready(
                         minutes = days[today] ?: 0,
@@ -54,6 +64,7 @@ class TodayAndStreak(private val sessions: SessionSource, private val history: H
                         streak = Streak.of(days, goal, today, readableFrom),
                         readableFrom = readableFrom,
                         canAskWhole = canAskWhole && first > window.first,
+                        week = week,
                     )
                 }
             }

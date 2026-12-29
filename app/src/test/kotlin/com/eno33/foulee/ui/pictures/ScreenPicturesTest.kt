@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Streak
+import com.eno33.foulee.domain.WeekStrip
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.GoalScreen
 import com.eno33.foulee.ui.HomeScreen
@@ -29,6 +30,7 @@ class ScreenPicturesTest {
         DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
     )
     private val goal30 = Goal(30, weekdays)
+    private val week = WeekStrip.of(emptyMap(), goal30, today)
 
     @Composable
     private fun Home(result: TodayResult) = HomeScreen(
@@ -39,17 +41,17 @@ class ScreenPicturesTest {
 
     @Test
     fun main() = picture("Main", 1130) {
-        Home(TodayResult.Ready(18, goal30, Streak(current = 12, best = 12, isAtLeast = false), readableFrom = null, canAskWhole = false))
+        Home(TodayResult.Ready(18, goal30, Streak(current = 12, best = 12, isAtLeast = false), readableFrom = null, canAskWhole = false, week = week))
     }
 
     @Test
     fun accueilSombre() = picture("AccueilSombre", 1263) {
-        Home(TodayResult.Ready(34, goal30, Streak(current = 30, best = 30, isAtLeast = true), readableFrom = today.minusDays(30), canAskWhole = true))
+        Home(TodayResult.Ready(34, goal30, Streak(current = 30, best = 30, isAtLeast = true), readableFrom = today.minusDays(30), canAskWhole = true, week = week))
     }
 
     @Test
     fun accueilPremierJour() = picture("AccueilPremierJour", 1104) {
-        Home(TodayResult.NothingRecorded(goal30, since = today, canAskWhole = false))
+        Home(TodayResult.NothingRecorded(goal30, since = today, canAskWhole = false, week = week))
     }
 
     @Test

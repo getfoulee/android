@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Streak
+import com.eno33.foulee.domain.WeekStrip
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.ui.PrivacyActivity
@@ -35,6 +36,7 @@ class HomeScreenTest {
 
     private val today = LocalDate.of(2026, 12, 29)
     private val goal = Goal(20, emptySet())
+    private val week = WeekStrip.of(emptyMap(), goal, today)
     private val calls = mutableListOf<String>()
 
     private fun show(result: TodayResult?, fontScale: Float? = null, canOpenSettings: Boolean = true) = rule.runOnUiThread {
@@ -59,7 +61,7 @@ class HomeScreenTest {
     private fun said(sentence: String) = rule.onNodeWithContentDescription(sentence)
 
     private fun ready(streak: Streak, readableFrom: LocalDate? = null, minutes: Int = 12, canAskWhole: Boolean = false) =
-        TodayResult.Ready(minutes, goal, streak, readableFrom, canAskWhole)
+        TodayResult.Ready(minutes, goal, streak, readableFrom, canAskWhole, week = week)
 
     private fun date(d: LocalDate, locale: Locale = Locale.ENGLISH) =
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(d)
@@ -113,7 +115,7 @@ class HomeScreenTest {
     @Test
     fun `nothing recorded over the whole history says since the first day`() {
         val since = today.minusDays(378)
-        show(TodayResult.NothingRecorded(goal, since, canAskWhole = false))
+        show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
         rule.onNodeWithText("Nothing since ${date(since)}").assertExists()
         rule.onNodeWithText("Goal: 20 minutes").assertExists()
         rule.onNodeWithText("nothing recorded yet", substring = true, ignoreCase = true).assertDoesNotExist()
@@ -122,7 +124,7 @@ class HomeScreenTest {
     @Test
     fun `nothing recorded with a limited history says since the first readable day`() {
         val since = today.minusDays(29)
-        show(TodayResult.NothingRecorded(goal, since, canAskWhole = false))
+        show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
         rule.onNodeWithText("Nothing since ${date(since)}").assertExists()
         rule.onNodeWithText("Goal: 20 minutes").assertExists()
     }
@@ -160,7 +162,7 @@ class HomeScreenTest {
     @Config(qualifiers = "fr")
     fun `nothing recorded is in French`() {
         val since = today.minusDays(29)
-        show(TodayResult.NothingRecorded(goal, since, canAskWhole = false))
+        show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
         rule.onNodeWithText("Rien depuis le ${date(since, Locale.FRENCH)}").assertExists()
         rule.onNodeWithText("Objectif : 20 minutes").assertExists()
     }
@@ -173,7 +175,7 @@ class HomeScreenTest {
 
     @Test
     fun `today uses the singular for one minute`() {
-        show(TodayResult.Ready(1, Goal(1, emptySet()), Streak(4, 9, false), null, false))
+        show(TodayResult.Ready(1, Goal(1, emptySet()), Streak(4, 9, false), null, false, week))
         said("1 of 1 minute today").assertExists()
     }
 
@@ -265,7 +267,7 @@ class HomeScreenTest {
 
     @Test
     fun `the nothing recorded prompt asks for the whole history, not the settings`() {
-        show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true))
+        show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true, week = week))
         rule.onNodeWithText("Read the full history").performScrollTo().performClick()
         assertEquals(listOf("whole"), calls)
     }
@@ -273,7 +275,7 @@ class HomeScreenTest {
     @Test
     @Config(qualifiers = "fr")
     fun `the nothing recorded reason in French`() {
-        show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true))
+        show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true, week = week))
         rule.onNodeWithText(nothingReasonFr).assertExists()
     }
 
@@ -286,7 +288,7 @@ class HomeScreenTest {
 
     @Test
     fun `the nothing recorded prompt offers the Health Connect settings`() {
-        show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true))
+        show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true, week = week))
         rule.onNodeWithText(settingsEn).assertExists()
     }
 
@@ -325,14 +327,14 @@ class HomeScreenTest {
 
     @Test
     fun `nothing recorded that can ask shows the action`() {
-        show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true))
+        show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true, week = week))
         rule.onNodeWithText("Foulée cannot read all of your history yet. Allow the full history to look further back.").assertExists()
         rule.onNodeWithText("Read the full history").assertExists()
     }
 
     @Test
     fun `the goal action shows for ready and nothing recorded and calls back once per tap`() {
-        listOf(ready(Streak(1, 1, false)), TodayResult.NothingRecorded(goal, today, canAskWhole = false)).forEach {
+        listOf(ready(Streak(1, 1, false)), TodayResult.NothingRecorded(goal, today, canAskWhole = false, week = week)).forEach {
             calls.clear()
             show(it)
             rule.onNodeWithText("Change your goal").performScrollTo().performClick()
