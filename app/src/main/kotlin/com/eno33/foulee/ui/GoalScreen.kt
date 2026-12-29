@@ -1,14 +1,9 @@
 package com.eno33.foulee.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +22,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
@@ -74,6 +71,7 @@ fun GoalRoute(store: GoalStore) {
             GoalScreen(
                 goal,
                 save,
+                saving,
                 onMinutes = { change(Goal(it, goal.activeDays)) },
                 onToggle = { change(Goal(goal.minutes, goal.activeDays.toggling(it, keepingOne = true))) },
             )
@@ -85,15 +83,7 @@ fun GoalRoute(store: GoalStore) {
 @Composable
 private fun GoalReadFailed() {
     Surface(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                stringResource(R.string.goal_title),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics { heading() },
-            )
+        ScreenColumn(R.string.goal_title) {
             Text(stringResource(R.string.goal_read_failed), color = MaterialTheme.colorScheme.error)
         }
     }
@@ -101,26 +91,18 @@ private fun GoalReadFailed() {
 
 /** Stateless. The days are ticked from [Goal.activeDays]. */
 @Composable
-fun GoalScreen(goal: Goal, save: GoalSave?, onMinutes: (Int) -> Unit, onToggle: (DayOfWeek) -> Unit) {
+fun GoalScreen(goal: Goal, save: GoalSave?, saving: Boolean, onMinutes: (Int) -> Unit, onToggle: (DayOfWeek) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val less = Goal.MinuteChoices.lastOrNull { it < goal.minutes }
     val more = Goal.MinuteChoices.firstOrNull { it > goal.minutes }
     val minutesText = pluralStringResource(R.plurals.goal_minutes_value, goal.minutes, goal.minutes)
     Surface(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                stringResource(R.string.goal_title),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics { heading() },
-            )
+        ScreenColumn(R.string.goal_title) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 val lessLabel = stringResource(R.string.goal_minutes_less)
                 FilledTonalIconButton(
                     onClick = { less?.let(onMinutes) },
-                    enabled = less != null,
+                    enabled = !saving && less != null,
                     modifier = Modifier.semantics { contentDescription = lessLabel },
                 ) { Text("−", style = MaterialTheme.typography.titleLarge) }
                 Text(
@@ -130,7 +112,7 @@ fun GoalScreen(goal: Goal, save: GoalSave?, onMinutes: (Int) -> Unit, onToggle: 
                 val moreLabel = stringResource(R.string.goal_minutes_more)
                 FilledTonalIconButton(
                     onClick = { more?.let(onMinutes) },
-                    enabled = more != null,
+                    enabled = !saving && more != null,
                     modifier = Modifier.semantics { contentDescription = moreLabel },
                 ) { Text("+", style = MaterialTheme.typography.titleLarge) }
             }
@@ -144,6 +126,7 @@ fun GoalScreen(goal: Goal, save: GoalSave?, onMinutes: (Int) -> Unit, onToggle: 
                     val full = day.getDisplayName(TextStyle.FULL, locale)
                     FilterChip(
                         selected = day in goal.activeDays,
+                        enabled = !saving,
                         onClick = { onToggle(day) },
                         label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
                         modifier = Modifier.semantics { contentDescription = full },
@@ -151,7 +134,11 @@ fun GoalScreen(goal: Goal, save: GoalSave?, onMinutes: (Int) -> Unit, onToggle: 
                 }
             }
             if (save == GoalSave.Failed) {
-                Text(stringResource(R.string.goal_save_failed), color = MaterialTheme.colorScheme.error)
+                Text(
+                    stringResource(R.string.goal_save_failed),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
             }
         }
     }

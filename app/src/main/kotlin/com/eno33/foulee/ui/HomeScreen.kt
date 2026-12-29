@@ -5,10 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -114,10 +110,7 @@ private fun minutes(goal: Goal): String = pluralStringResource(R.plurals.goal_mi
 @Composable
 private fun Page(onOpenGoal: () -> Unit, content: @Composable () -> Unit) {
     Surface(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        ScreenColumn(title = null, spacing = 8.dp) {
             content()
             Button(onClick = onOpenGoal) { Text(stringResource(R.string.home_change_goal)) }
         }
