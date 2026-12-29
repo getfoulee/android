@@ -100,10 +100,12 @@ below were checked on 2026-12-28.
 
 ## Consequences
 
-- Known gap: if the user removes every Foulée permission and grants it again while the app is not
-  running, the app never sees the gap and keeps the old anchor. Its cutoff is then up to the gap
-  earlier than the real one, and a streak can look broken on days the platform hides. No public
-  signal tells the app. To revisit if Health Connect publishes the grant time.
+- Known gap, narrowed by #120: when the app opens or resumes with `READ_EXERCISE` missing, it calls
+  `HistoryLimit.access()`, which removes the anchor if no health permission is left. The gap left is
+  a revoke-all followed by a grant before the app is opened again (for example from the Health
+  Connect settings): the app never sees the gap and keeps the old anchor. Its cutoff is then up to
+  the gap earlier than the real one, and a streak can look broken on days the platform hides. No
+  public signal tells the app. To revisit if Health Connect publishes the grant time.
 - A streak of 379 days or more, with `Whole` or with `Since` and an anchor older than the window,
   shows a number capped by the window, as on iOS.
 - On the first readable day, a session that starts before the cutoff is dropped whole (ADR 0004),

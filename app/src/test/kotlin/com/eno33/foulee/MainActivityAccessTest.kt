@@ -10,6 +10,9 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import com.eno33.foulee.usecase.AccessState
+import com.eno33.foulee.usecase.HistoryAccess
+import com.eno33.foulee.usecase.HistoryLimit
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -21,7 +24,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en", application = TestApplication::class)
 class MainActivityAccessTest {
-    private val fake get() = ApplicationProvider.getApplicationContext<TestApplication>().access
+    private val app get() = ApplicationProvider.getApplicationContext<TestApplication>()
+    private val fake get() = app.access
 
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
@@ -44,6 +48,29 @@ class MainActivityAccessTest {
         rule.onNodeWithText("Nothing since", substring = true).assertExists()
         resumeWith(AccessState.Missing)
         rule.onNodeWithText("Allow access").assertExists()
+    }
+
+    @Test
+    fun `missing gives the history a chance to clear the anchor`() {
+        var calls = 0
+        app.history = object : HistoryLimit {
+            override suspend fun access(): HistoryAccess {
+                calls++
+                return HistoryAccess.NotAllowed
+            }
+        }
+        resumeWith(AccessState.Missing)
+        assertTrue(calls > 0)
+    }
+
+    @Test
+    fun `missing with a failed history offers a retry, not allow access`() {
+        app.history = object : HistoryLimit {
+            override suspend fun access() = HistoryAccess.Failed
+        }
+        resumeWith(AccessState.Missing)
+        rule.onNodeWithText("Allow access").assertDoesNotExist()
+        rule.onNodeWithText("Try again").assertExists()
     }
 
     @Test

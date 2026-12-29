@@ -21,6 +21,7 @@ import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.GoalActivity
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.usecase.AccessState
+import com.eno33.foulee.usecase.CurrentAccess
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.LocalDay
 import com.eno33.foulee.usecase.localDays
@@ -108,7 +109,8 @@ class MainActivity : ComponentActivity() {
         if (shown == null || shown.day != day || shown.result == TodayResult.Failed || shown.goal != emitted) {
             home = null
         }
-        val access = ports.access.state()
+        val currentAccess = CurrentAccess(ports.access, ports.history)
+        val access = currentAccess.state()
         state = access
         if (access != AccessState.Granted) {
             // A result from an earlier grant must not show under a new one.
@@ -124,7 +126,7 @@ class MainActivity : ComponentActivity() {
         // Write once, after the re-check: a refused read must not show "Allow access" meanwhile.
         home = if (result == TodayResult.NotAllowed || result == TodayResult.Unavailable) {
             // The permission may have been removed meanwhile: let the access screen take over.
-            val again = ports.access.state()
+            val again = currentAccess.state()
             state = again
             // Granted yet refused: the cause is unknown, so offer a retry rather than a permission already given.
             if (again == AccessState.Granted) Home(TodayResult.Failed, day, goal) else null
