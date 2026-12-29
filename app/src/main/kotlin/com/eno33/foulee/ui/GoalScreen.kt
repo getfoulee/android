@@ -9,14 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -41,28 +39,41 @@ import java.time.DayOfWeek
 import java.time.format.TextStyle
 import kotlinx.coroutines.launch
 
-/** Holds the save outcome and applies the events to [store]. A change that leaves the goal as it is saves nothing. */
+/**
+ * Owns the goal shown and applies the events to [store]. Nothing is shown until the store has answered, and
+ * an event during a save is ignored, so every change builds on the last saved goal.
+ */
 @Composable
 fun GoalRoute(store: GoalStore) {
-    val goal by store.goal.collectAsState(initial = Goal.Default)
+    var shown by remember { mutableStateOf<Goal?>(null) }
     var save by remember { mutableStateOf<GoalSave?>(null) }
+    var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(store) { store.goal.collect { shown = it } }
 
     fun change(next: Goal) {
-        if (next.minutes == goal.minutes && next.activeDays == goal.activeDays) return
-        scope.launch { save = store.save(next) }
+        val current = shown ?: return
+        if (saving || (next.minutes == current.minutes && next.activeDays == current.activeDays)) return
+        saving = true
+        scope.launch {
+            val result = store.save(next)
+            if (result == GoalSave.Saved) shown = next
+            save = result
+            saving = false
+        }
     }
 
-    GoalScreen(
-        goal,
-        save,
-        onMinutes = { change(Goal(it, goal.activeDays)) },
-        onToggle = { change(Goal(goal.minutes, goal.activeDays.toggling(it, keepingOne = true))) },
-    )
+    shown?.let { goal ->
+        GoalScreen(
+            goal,
+            save,
+            onMinutes = { change(Goal(it, goal.activeDays)) },
+            onToggle = { change(Goal(goal.minutes, goal.activeDays.toggling(it, keepingOne = true))) },
+        )
+    }
 }
 
 /** Stateless. The days are ticked from [Goal.activeDays]. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GoalScreen(goal: Goal, save: GoalSave?, onMinutes: (Int) -> Unit, onToggle: (DayOfWeek) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
@@ -89,7 +100,6 @@ fun GoalScreen(goal: Goal, save: GoalSave?, onMinutes: (Int) -> Unit, onToggle: 
                 Text(
                     minutesText,
                     style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.clearAndSetSemantics { contentDescription = minutesText },
                 )
                 val moreLabel = stringResource(R.string.goal_minutes_more)
                 FilledTonalIconButton(
