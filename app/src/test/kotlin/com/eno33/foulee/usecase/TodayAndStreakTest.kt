@@ -3,6 +3,8 @@ package com.eno33.foulee.usecase
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Session
 import com.eno33.foulee.domain.Streak
+import com.eno33.foulee.domain.WeekDayState
+import com.eno33.foulee.domain.WeekStrip
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
@@ -23,6 +25,7 @@ class TodayAndStreakTest {
     private val everyDay = Goal(minutes = 20, chosenDays = emptySet())
     private val window = DayRange(today.minusDays(378), today)
     private val windowStart = window.first
+    private val noWeek = WeekStrip.of(emptyMap(), everyDay, today)
     private val newYork = ZoneId.of("America/New_York")
 
     private class FakeSource(var read: SessionRead) : SessionSource {
@@ -117,7 +120,7 @@ class TodayAndStreakTest {
     fun `a cutoff in the future reads the window and gives an empty streak`() {
         val cutoff = midnight(today.plusDays(5))
         val source = FakeSource(SessionRead.Read(daysUpTo(today, 3).filter { it.start >= cutoff }))
-        assertEquals(TodayResult.NothingRecorded(everyDay, today, canAskWhole = false), run(source, limited(cutoff)))
+        assertEquals(TodayResult.NothingRecorded(everyDay, today, canAskWhole = false, week = noWeek), run(source, limited(cutoff)))
         assertEquals(listOf(window to paris), source.asked)
     }
 
@@ -241,7 +244,7 @@ class TodayAndStreakTest {
     fun `a future cutoff gives today and nothing recorded without session`() {
         val access = limited(midnight(today.plusDays(5)))
         assertEquals(today, ready(daysUpTo(today, 1), access = access).readableFrom)
-        assertEquals(TodayResult.NothingRecorded(everyDay, today, canAskWhole = false), nothing(access))
+        assertEquals(TodayResult.NothingRecorded(everyDay, today, canAskWhole = false, week = noWeek), nothing(access))
     }
 
     @Test
@@ -252,29 +255,29 @@ class TodayAndStreakTest {
 
     @Test
     fun `nothing recorded starts at the window with whole history`() {
-        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart, canAskWhole = false), nothing(HistoryAccess.Whole))
+        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart, canAskWhole = false, week = noWeek), nothing(HistoryAccess.Whole))
     }
 
     @Test
     fun `nothing recorded starts at the first readable day with a recent cutoff`() {
-        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = false), nothing())
+        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = false, week = noWeek), nothing())
     }
 
     @Test
     fun `nothing recorded never starts before the window with an old cutoff`() {
         val access = limited(midnight(today.minusDays(400)))
-        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart, canAskWhole = false), nothing(access))
+        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart, canAskWhole = false, week = noWeek), nothing(access))
     }
 
     @Test
     fun `sessions only on hidden days give nothing recorded`() {
         val hidden = listOf(session(readableFrom.minusDays(1), 7, 30))
-        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = false), nothing(sessions = hidden))
+        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = false, week = noWeek), nothing(sessions = hidden))
     }
 
     @Test
     fun `a session of zero minutes gives nothing recorded`() {
-        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = false), nothing(sessions = listOf(session(today, 7, 0))))
+        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = false, week = noWeek), nothing(sessions = listOf(session(today, 7, 0))))
     }
 
     @Test
@@ -301,20 +304,39 @@ class TodayAndStreakTest {
     @Test
     fun `nothing recorded can ask the whole history when the access says so`() {
         val result = nothing(limited(midnight(readableFrom), canAskWhole = true))
-        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = true), result)
+        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = true, week = noWeek), result)
     }
 
     @Test
     fun `nothing recorded cannot ask when the readable day is the window start or older`() {
         val onStart = nothing(limited(midnight(windowStart), canAskWhole = true))
-        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart, canAskWhole = false), onStart)
+        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart, canAskWhole = false, week = noWeek), onStart)
         val older = nothing(limited(midnight(windowStart.minusDays(20)), canAskWhole = true))
-        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart, canAskWhole = false), older)
+        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart, canAskWhole = false, week = noWeek), older)
     }
 
     @Test
     fun `nothing recorded can still ask when the readable day is the day after the window start`() {
         val result = nothing(limited(midnight(windowStart.plusDays(1)), canAskWhole = true))
-        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart.plusDays(1), canAskWhole = true), result)
+        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart.plusDays(1), canAskWhole = true, week = noWeek), result)
+    }
+
+    @Test
+    fun `ready carries the week with kept day, today and counts`() {
+        val tuesday = today.plusDays(1)
+        val weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
+        val source = FakeSource(SessionRead.Read(listOf(session(today, 7, 34), session(tuesday, 7, 18))))
+        val result = run(source, HistoryAccess.Whole, Goal(30, weekdays), tuesday) as TodayResult.Ready
+        assertEquals(WeekDayState.Kept, result.week.days[0].state)
+        assertEquals(WeekDayState.Today, result.week.days[1].state)
+        assertEquals(1, result.week.keptDays)
+        assertEquals(5, result.week.plannedDays)
+    }
+
+    @Test
+    fun `nothing recorded has a week without kept day and today is today`() {
+        val result = run(FakeSource(SessionRead.Read(emptyList())), HistoryAccess.Whole) as TodayResult.NothingRecorded
+        assertEquals(0, result.week.keptDays)
+        assertEquals(WeekDayState.Today, result.week.days.single { it.isToday }.state)
     }
 }
