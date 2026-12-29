@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.health.connect.client.HealthConnectClient
+import androidx.test.core.app.ApplicationProvider
 import androidx.lifecycle.Lifecycle
 import com.eno33.foulee.usecase.AccessState
 import org.junit.Assert.assertEquals
@@ -18,14 +19,11 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "en")
+@Config(sdk = [34], qualifiers = "en", application = TestApplication::class)
 class MainActivityAccessTest {
-    private val fake = FakeAccess(AccessState.Granted)
+    private val fake get() = ApplicationProvider.getApplicationContext<TestApplication>().access
 
-    @get:Rule(order = 0)
-    val install = FakeAccessRule(fake)
-
-    @get:Rule(order = 1)
+    @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
     private fun resumeWith(state: AccessState) {

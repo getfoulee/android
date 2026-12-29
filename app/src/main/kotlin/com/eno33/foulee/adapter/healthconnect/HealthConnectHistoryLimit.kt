@@ -114,7 +114,7 @@ internal class ClientGrants(private val context: Context) : Grants {
     }
 }
 
-fun healthConnectHistoryLimit(context: Context): HistoryLimit {
+fun healthConnectHistoryLimit(context: Context, now: () -> Instant = Instant::now): HistoryLimit {
     val app = context.applicationContext
-    return HealthConnectHistoryLimit(ClientGrants(app), PreferencesAnchorStore(app), Instant::now)
+    return HealthConnectHistoryLimit(ClientGrants(app), PreferencesAnchorStore(app), now)
 }
