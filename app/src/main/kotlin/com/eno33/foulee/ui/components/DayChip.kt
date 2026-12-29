@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -59,8 +60,8 @@ private class ChipLook(
     val outline: Color?,
     val size: Dp,
     val textStyle: TextStyle,
-    val toggle: Boolean = false,
-    val check: Boolean = false,
+    val toggle: Boolean,
+    val check: Boolean,
     val dashed: Boolean = false,
     val outlineWidth: Dp = OUTLINE_WIDTH,
 )
@@ -70,19 +71,19 @@ private fun FouleeColors.look(style: DayChipStyle, space: FouleeSpace, type: Fou
     val weekText = type.headline
     val goalText = type.callout.copy(fontWeight = FontWeight.Bold)
     return when (style) {
-        DayChipStyle.Kept -> ChipLook(SolidColor(ink), background, null, week, weekText, check = true)
-        DayChipStyle.Today -> ChipLook(SolidColor(pillStart), pillText, null, week, weekText)
-        DayChipStyle.Missed -> ChipLook(SolidColor(quietControl), secondaryText, null, week, weekText)
-        DayChipStyle.Rest -> ChipLook(null, secondaryText, outline, week, weekText, dashed = true)
-        DayChipStyle.Upcoming -> ChipLook(null, ink, outline, week, weekText)
-        DayChipStyle.Selected -> ChipLook(pillGradient, pillText, null, GOAL_SIZE, goalText, toggle = true)
+        DayChipStyle.Kept -> ChipLook(SolidColor(ink), background, null, week, weekText, toggle = false, check = true)
+        DayChipStyle.Today -> ChipLook(SolidColor(pillStart), pillText, null, week, weekText, toggle = false, check = false)
+        DayChipStyle.Missed -> ChipLook(SolidColor(quietControl), secondaryText, null, week, weekText, toggle = false, check = false)
+        DayChipStyle.Rest -> ChipLook(null, secondaryText, outline, week, weekText, toggle = false, check = false, dashed = true)
+        DayChipStyle.Upcoming -> ChipLook(null, ink, outline, week, weekText, toggle = false, check = false)
+        DayChipStyle.Selected -> ChipLook(pillGradient, pillText, null, GOAL_SIZE, goalText, toggle = true, check = false)
         DayChipStyle.Unselected ->
-            ChipLook(null, ink, goalOutline, GOAL_SIZE, goalText, toggle = true, outlineWidth = GOAL_OUTLINE_WIDTH)
+            ChipLook(null, ink, goalOutline, GOAL_SIZE, goalText, toggle = true, check = false, outlineWidth = GOAL_OUTLINE_WIDTH)
     }
 }
 
 /**
- * Round day marker, 44 dp (48 dp on the goal screen). Like on iOS the circle stays fixed and the label
+ * Round day marker, 44 dp (48 dp on the goal screen). The circle shrinks below that when the row is short, and the label
  * shrinks down to 60 %, so that seven chips fit one row at large font scales. [DayChipStyle.Kept] draws a
  * check and ignores [label]. [contentDescription] is what TalkBack reads instead of [label]. Without
  * [onClick] it has no action; otherwise the touch target is 48 dp at least.
@@ -105,7 +106,8 @@ fun DayChip(
     }
     Box(
         modifier = modifier
-            // Shrinks below the nominal size when the row is short. Compose widens the hit area to 48 dp anyway.
+            // Ignores the min of a weighted slot so the size stays capped; shrinks when the row is short. Compose widens the hit area to 48 dp anyway.
+            .wrapContentSize()
             .sizeIn(maxWidth = look.size, maxHeight = look.size)
             .aspectRatio(1f)
             .clip(shape)

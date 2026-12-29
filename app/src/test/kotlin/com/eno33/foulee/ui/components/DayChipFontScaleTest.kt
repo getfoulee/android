@@ -86,7 +86,10 @@ class DayChipFontScaleTest {
         val node = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
             .fetchSemanticsNode()
         assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
-        assertEquals(1, results.single().lineCount)
+        val layout = results.single()
+        assertEquals(1, layout.lineCount)
+        assertFalse("badge text cut in width", layout.didOverflowWidth)
+        assertFalse("badge text cut in height", layout.didOverflowHeight)
     }
 
     private companion object {

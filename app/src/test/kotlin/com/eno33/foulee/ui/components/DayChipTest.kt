@@ -128,9 +128,24 @@ class DayChipTest {
         val first = rule.onNodeWithContentDescription("d1").fetchSemanticsNode().boundsInRoot
         val last = rule.onNodeWithContentDescription("d7").fetchSemanticsNode().boundsInRoot
         assertEquals(first.width, first.height, 0.01f)
-        assertTrue("chip must be narrower than 44 dp", first.width < 44f)
-        assertTrue("last chip overflows 320 dp", last.right <= 320.01f)
+        val density = rule.activity.resources.displayMetrics.density
+        assertTrue("chip must be narrower than 44 dp", first.width / density < 44f)
+        assertTrue("last chip overflows 320 dp", last.right / density <= 320.01f)
         rule.onNodeWithContentDescription("d4").assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
+    }
+
+    @Test
+    fun `weighted chips in a wide row stay at 44 dp`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                FouleeTheme {
+                    Row(Modifier.width(372.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (day in 1..7) DayChip("$day", DayChipStyle.Upcoming, "d$day", onClick = {}, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        rule.onNodeWithContentDescription("d1").assertWidthIsEqualTo(44.dp).assertHeightIsEqualTo(44.dp)
     }
 
     @Test

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import com.eno33.foulee.R
 import com.eno33.foulee.ui.theme.FouleeTheme
 
 private const val BADGE_FILL_ALPHA = 0.16f
+private const val MIN_TEXT_SCALE = 0.4f
 
 /** Streak pill: flame and [text] (`12 j`, `30+ j`) in the minutes colour. The wording is the screen's job. */
 @Composable
@@ -35,6 +37,14 @@ fun StreakBadge(text: String, contentDescription: String, modifier: Modifier = M
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(painterResource(R.drawable.ic_flame), contentDescription = null, tint = colors.minutesText)
-        Text(text, style = FouleeTheme.type.title3, color = colors.minutesText, maxLines = 1)
+        val style = FouleeTheme.type.title3
+        Text(
+            text,
+            style = style,
+            color = colors.minutesText,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * MIN_TEXT_SCALE, maxFontSize = style.fontSize),
+        )
     }
 }
