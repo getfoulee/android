@@ -2,6 +2,21 @@ package com.eno33.foulee.ui.pictures
 
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.eno33.foulee.R
+import com.eno33.foulee.ui.components.CardSection
+import com.eno33.foulee.ui.components.PrimaryPill
+import com.eno33.foulee.ui.components.RoundButton
+import com.eno33.foulee.ui.components.SecondaryPill
+import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.WeekStrip
@@ -62,6 +77,20 @@ class ScreenPicturesTest {
     @Test
     fun acces() = picture("Acces", 915) {
         AccessScreen(AccessState.Missing, onAsk = {}, onOpenSettings = {}, onRetry = {}, canOpenSettings = true)
+    }
+
+    @Test
+    fun componentsPills() = picture("Components-pills", 470) {
+        Column(Modifier.fillMaxSize().background(FouleeTheme.colors.background).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                RoundButton(R.drawable.ic_back, "Retour", onClick = {})
+                RoundButton(R.drawable.ic_settings, "Réglages", onClick = {}, size = 58.dp)
+            }
+            PrimaryPill("Autoriser l’accès", onClick = {})
+            SecondaryPill("Ouvrir Santé Connect", onClick = {})
+            PrimaryPill("Désactivé", onClick = {}, enabled = false)
+            CardSection("Objectif d’activité", "Au moins un jour.") { Text("30 minutes", color = FouleeTheme.colors.ink) }
+        }
     }
 
     @Test
