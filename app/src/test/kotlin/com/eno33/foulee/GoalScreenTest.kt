@@ -1,0 +1,193 @@
+package com.eno33.foulee
+
+import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.ui.FouleeTheme
+import com.eno33.foulee.ui.GoalRoute
+import com.eno33.foulee.ui.PrivacyActivity
+import com.eno33.foulee.usecase.GoalSave
+import com.eno33.foulee.usecase.GoalStore
+import java.time.DayOfWeek
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "en-notnight")
+class GoalScreenTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<PrivacyActivity>()
+
+    private class CountingStore(private val inner: FakeGoalStore, private val result: GoalSave = GoalSave.Saved) :
+        GoalStore by inner {
+        val saved = mutableListOf<Goal>()
+
+        override suspend fun save(goal: Goal): GoalSave {
+            saved += goal
+            return if (result == GoalSave.Saved) inner.save(goal) else result
+        }
+    }
+
+    private fun show(store: GoalStore) = rule.runOnUiThread {
+        rule.activity.setContent { FouleeTheme { GoalRoute(store) } }
+    }
+
+    private fun day(name: String) = rule.onNodeWithContentDescription(name)
+
+    @Test
+    fun `fresh install shows 20 minutes and Monday to Friday`() {
+        show(FakeGoalStore())
+        rule.onNodeWithText("20 minutes").assertExists()
+        listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday").forEach { day(it).assertIsSelected() }
+        listOf("Saturday", "Sunday").forEach { day(it).assertIsNotSelected() }
+    }
+
+    @Test
+    fun `days are announced with their full name`() {
+        show(FakeGoalStore())
+        DayOfWeek.entries.forEach {
+            rule.onNodeWithContentDescription(it.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)).assertExists()
+        }
+    }
+
+    @Test
+    fun `decrease is disabled at 10`() {
+        show(FakeGoalStore(Goal(10, setOf(DayOfWeek.MONDAY))))
+        rule.onNodeWithContentDescription("Fewer minutes").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("More minutes").assertIsEnabled()
+    }
+
+    @Test
+    fun `increase is disabled at 60`() {
+        show(FakeGoalStore(Goal(60, setOf(DayOfWeek.MONDAY))))
+        rule.onNodeWithContentDescription("More minutes").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Fewer minutes").assertIsEnabled()
+    }
+
+    @Test
+    fun `increase steps by 5 and saves`() {
+        val store = CountingStore(FakeGoalStore())
+        show(store)
+        rule.onNodeWithContentDescription("More minutes").performClick()
+        assertEquals(listOf(25), store.saved.map { it.minutes })
+        rule.onNodeWithText("25 minutes").assertExists()
+    }
+
+    @Test
+    fun `tapping the only ticked day changes nothing and saves nothing`() {
+        val store = CountingStore(FakeGoalStore(Goal(20, setOf(DayOfWeek.WEDNESDAY))))
+        show(store)
+        day("Wednesday").performClick()
+        day("Wednesday").assertIsSelected()
+        assertEquals(emptyList<Goal>(), store.saved)
+    }
+
+    @Test
+    fun `ticking Saturday saves it`() {
+        val store = CountingStore(FakeGoalStore())
+        show(store)
+        day("Saturday").performClick()
+        assertEquals(setOf(DayOfWeek.SATURDAY), store.saved.single().activeDays - Goal.Default.activeDays)
+        day("Saturday").assertIsSelected()
+    }
+
+    @Test
+    fun `a failed save says so and keeps the previous goal`() {
+        val store = CountingStore(FakeGoalStore(), GoalSave.Failed)
+        show(store)
+        rule.onNodeWithText("could not be saved", substring = true).assertDoesNotExist()
+        rule.onNodeWithContentDescription("More minutes").performClick()
+        rule.onNodeWithText("could not be saved", substring = true).assertExists()
+        rule.onNodeWithText("20 minutes").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `failure and days are in French`() {
+        val store = CountingStore(FakeGoalStore(), GoalSave.Failed)
+        show(store)
+        day("lundi").assertIsSelected()
+        rule.onNodeWithContentDescription("Plus de minutes").performClick()
+        rule.onNodeWithText("n’a pas été enregistré", substring = true).assertExists()
+    }
+
+    @Test
+    fun `nothing can be tapped before the store has answered`() {
+        val store = CountingStore(FakeGoalStore())
+        show(object : GoalStore by store {
+            override val goal: Flow<Goal> = flow { awaitCancellation() }
+        })
+        rule.onNodeWithContentDescription("More minutes").assertDoesNotExist()
+        day("Saturday").assertDoesNotExist()
+        assertEquals(emptyList<Goal>(), store.saved)
+    }
+
+    @Test
+    fun `a tap during a save is ignored and the next one builds on the saved goal`() {
+        val release = CompletableDeferred<Unit>()
+        val saved = mutableListOf<Goal>()
+        show(object : GoalStore {
+            override val goal: Flow<Goal> = flow { emit(Goal.Default); awaitCancellation() }
+
+            override suspend fun save(goal: Goal): GoalSave {
+                saved += goal
+                release.await()
+                return GoalSave.Saved
+            }
+        })
+        rule.onNodeWithContentDescription("More minutes").performClick()
+        rule.onNodeWithContentDescription("More minutes").performClick()
+        release.complete(Unit)
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("More minutes").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(25, 30), saved.map { it.minutes })
+    }
+
+    @Test
+    fun `a saved goal is shown even when the store flow has ended after a read error`() {
+        show(object : GoalStore {
+            override val goal: Flow<Goal> = flowOf(Goal.Default)
+
+            override suspend fun save(goal: Goal) = GoalSave.Saved
+        })
+        rule.onNodeWithContentDescription("More minutes").performClick()
+        rule.onNodeWithText("25 minutes").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en-night")
+    fun `uses the dark scheme in night mode`() {
+        var surface = Color.Unspecified
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                FouleeTheme {
+                    surface = MaterialTheme.colorScheme.surface
+                    GoalRoute(FakeGoalStore())
+                }
+            }
+        }
+        rule.onNodeWithText("20 minutes").assertExists()
+        assertEquals(darkColorScheme().surface, surface)
+    }
+}

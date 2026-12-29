@@ -11,9 +11,15 @@ import org.w3c.dom.Element
 class FrenchStringsTest {
     private val strings: Map<String, String> =
         DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/values-fr/strings.xml"))
-            .getElementsByTagName("string")
-            .let { nodes -> (0 until nodes.length).map { nodes.item(it) as Element } }
-            .associate { it.getAttribute("name") to it.textContent }
+            .let { doc ->
+                listOf("string", "item").flatMap { tag ->
+                    doc.getElementsByTagName(tag).let { nodes -> (0 until nodes.length).map { nodes.item(it) as Element } }
+                }
+            }
+            .associate { key(it) to it.textContent }
+
+    private fun key(e: Element) =
+        if (e.tagName == "item") "${(e.parentNode as Element).getAttribute("name")}/${e.getAttribute("quantity")}" else e.getAttribute("name")
 
     private fun offenders(pattern: Regex): List<String> =
         strings.filterValues { pattern.containsMatchIn(it) }.keys.toList()
