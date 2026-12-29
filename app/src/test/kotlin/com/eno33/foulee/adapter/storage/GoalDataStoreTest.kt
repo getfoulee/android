@@ -1,10 +1,11 @@
 package com.eno33.foulee.adapter.storage
 
 import android.app.Application
-import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.usecase.GoalSave
+import java.io.File
 import java.time.DayOfWeek
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -22,10 +23,12 @@ class GoalDataStoreTest {
 
     @Test
     fun `the production DataStore reads a corrupt file as the default and saves next`() = runBlocking {
-        val file = context.preferencesDataStoreFile("goal")
-        file.parentFile?.mkdirs()
+        // A fresh DataStore: the process one may already be cached by another test of the run.
+        val file = File(context.cacheDir, "corrupt-goal.preferences_pb")
         file.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9))
-        val store = DataStoreGoalStore(context.goalDataStore)
+        val store = DataStoreGoalStore(
+            PreferenceDataStoreFactory.create(corruptionHandler = goalCorruptionHandler) { file },
+        )
         assertEquals(Goal.Default, store.goal.first())
         val goal = Goal(30, setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
         assertEquals(GoalSave.Saved, store.save(goal))
