@@ -14,7 +14,7 @@ import org.junit.Test
 
 /**
  * Regrant check of ADR 0005 (issue #51), two steps run by hand, see docs/knowledge/EMULATOR_CHECKS.md.
- * Not covered: permissions removed and granted again while the app is not running (known gap of ADR 0005).
+ * Not covered: permissions removed and granted again before the app is opened again (known gap of ADR 0005, narrowed by #120).
  */
 class RegrantChecks {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext

@@ -49,7 +49,7 @@ adb shell am instrument -w -e class $RG#step2AnchorIsNew -e since $SINCE $R
 ```
 
 Step 2 writes the anchor in the same call it checks, so it is weak alone. The path "permissions removed and
-granted again while the app is not running" (known gap of ADR 0005) is not covered.
+granted again while the app is not running" (known gap of ADR 0005) is not covered. The app clears the anchor when it opens with every permission removed (#120): see the check below.
 
 Other checks to do in the same emulator session (from the triage of #51):
 
@@ -62,3 +62,16 @@ Other checks to do in the same emulator session (from the triage of #51):
 - Grant, refuse, then remove access in the Health Connect settings while the app runs: same Missing state, no crash.
 
 Not checked by these tests: a real phone, `READ_HEALTH_DATA_HISTORY` granted, other time zones.
+
+## Anchor cleared when the app opens with every permission removed (#120)
+
+Debug build installed, an anchor stored (grant `READ_EXERCISE`, open the app once). Then:
+
+```sh
+P=com.eno33.foulee
+adb shell pm revoke $P android.permission.health.READ_EXERCISE   # and every other Foulee health permission
+adb shell am start -n $P/.MainActivity
+adb shell run-as $P cat shared_prefs/history_anchor.xml          # must not contain anchor_epoch_ms
+```
+
+Not verified on an emulator or a phone.

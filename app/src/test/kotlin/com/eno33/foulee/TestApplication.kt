@@ -17,6 +17,9 @@ class TestApplication : FouleeApplication() {
     val access = FakeAccess()
     val goals = FakeGoalStore()
     var clock: Clock = fixedClock
+    var history: HistoryLimit = object : HistoryLimit {
+        override suspend fun access() = HistoryAccess.Whole
+    }
     var sessions: SessionSource = object : SessionSource {
         override suspend fun sessions(days: DayRange, zone: ZoneId) = SessionRead.Read(emptyList())
     }
@@ -25,7 +28,7 @@ class TestApplication : FouleeApplication() {
         Ports(
             access = access,
             history = object : HistoryLimit {
-                override suspend fun access() = HistoryAccess.Whole
+                override suspend fun access() = this@TestApplication.history.access()
             },
             sessions = object : SessionSource {
                 override suspend fun sessions(days: DayRange, zone: ZoneId) = this@TestApplication.sessions.sessions(days, zone)
