@@ -26,8 +26,7 @@ class ContractTest {
         val history = case.dayValues("history")
         val goal = Goal(
             minutes = case.getValue("goalMinutes").jsonPrimitive.int,
-            chosenDays = case.getValue("activeDays").jsonArray
-                .map { DayOfWeek.valueOf(it.jsonPrimitive.content.uppercase()) }.toSet(),
+            chosenDays = case.weekdays("activeDays"),
         )
         val expected = case.getValue("expected").jsonObject
         assertEquals(
@@ -59,6 +58,38 @@ class ContractTest {
     }
 
     @Test
+    fun weekStrip() = eachCase("week-strip.json") { case ->
+        val today = LocalDate.parse(case.text("today"))
+        val expected = case.getValue("expected").jsonObject
+        assertEquals(
+            WeekStrip(
+                days = expected.getValue("days").jsonArray.map { it.jsonObject }.map { day ->
+                    val date = LocalDate.parse(day.text("date"))
+                    WeekDay(date, WeekDayState.entries.first { it.name.lowercase() == day.text("state") }, date == today)
+                },
+                keptDays = expected.getValue("keptDays").jsonPrimitive.int,
+                plannedDays = expected.getValue("plannedDays").jsonPrimitive.int,
+            ),
+            WeekStrip.of(
+                minutes = case.dayValues("minutes"),
+                goal = Goal(case.getValue("goalMinutes").jsonPrimitive.int, case.weekdays("activeDays")),
+                today = today,
+            ),
+        )
+    }
+
+    @Test
+    fun dayToggle() = eachCase("day-toggle.json") { case ->
+        assertEquals(
+            case.weekdays("expected"),
+            case.weekdays("activeDays").toggling(
+                day = DayOfWeek.valueOf(case.text("toggle").uppercase()),
+                keepingOne = case.getValue("keepingOne").jsonPrimitive.boolean,
+            ),
+        )
+    }
+
+    @Test
     fun `the daily series fills the days without a session`() {
         val monday = LocalDate.parse("2026-12-28")
         assertEquals(
@@ -78,6 +109,9 @@ class ContractTest {
     }
 
     private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
+
+    private fun JsonObject.weekdays(key: String): Set<DayOfWeek> =
+        getValue(key).jsonArray.map { DayOfWeek.valueOf(it.jsonPrimitive.content.uppercase()) }.toSet()
 
     private fun JsonObject.dayValues(key: String): Map<LocalDate, Int> =
         getValue(key).jsonObject.entries.associate { (day, minutes) -> LocalDate.parse(day) to minutes.jsonPrimitive.int }
