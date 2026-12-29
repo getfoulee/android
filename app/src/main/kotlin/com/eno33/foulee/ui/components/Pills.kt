@@ -19,7 +19,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.eno33.foulee.ui.theme.FouleeColors
 import com.eno33.foulee.ui.theme.FouleeTheme
+
+/** The gradient of the primary pill, shared with the selected day chip. */
+internal val FouleeColors.pillGradient: Brush get() = Brush.linearGradient(listOf(pillStart, pillEnd))
 
 private const val DISABLED_ALPHA = 0.4f
 
@@ -27,7 +31,7 @@ private const val DISABLED_ALPHA = 0.4f
 @Composable
 fun PrimaryPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val colors = FouleeTheme.colors
-    Pill(text, colors.pillText, Brush.linearGradient(listOf(colors.pillStart, colors.pillEnd)), onClick, modifier, enabled)
+    Pill(text, colors.pillText, colors.pillGradient, onClick, modifier, enabled)
 }
 
 /** Quiet pill, same sizes as [PrimaryPill]. */

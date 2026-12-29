@@ -2,6 +2,7 @@ package com.eno33.foulee.ui.components
 
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -69,6 +70,26 @@ class DayChipFontScaleTest {
     fun `goal letters are not cut at font scale 2`() {
         show { for (letter in "LMMJVSD") DayChip("$letter", DayChipStyle.Selected, "jour $letter", onClick = {}) }
         assertNoLabelIsCut(7)
+    }
+
+    @Test
+    fun `streak badge stays on one line at font scale 2 in a narrow box`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, FONT_SCALE)) {
+                    FouleeTheme { Box(Modifier.width(100.dp)) { StreakBadge("30+ j", "30 jours") } }
+                }
+            }
+        }
+        val results = mutableListOf<TextLayoutResult>()
+        val node = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+            .fetchSemanticsNode()
+        assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
+        val layout = results.single()
+        assertEquals(1, layout.lineCount)
+        assertFalse("badge text cut in width", layout.didOverflowWidth)
+        assertFalse("badge text cut in height", layout.didOverflowHeight)
     }
 
     private companion object {

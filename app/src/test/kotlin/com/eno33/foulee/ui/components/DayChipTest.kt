@@ -1,13 +1,13 @@
 package com.eno33.foulee.ui.components
 
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
@@ -15,18 +15,16 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,13 +38,10 @@ class DayChipTest {
     @get:Rule
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
-    private fun show(fontScale: Float = 1f, content: @Composable () -> Unit) {
+    private fun show(content: @Composable () -> Unit) {
         rule.runOnUiThread {
             rule.activity.setContent {
-                val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                    FouleeTheme { Box(Modifier.width(412.dp)) { content() } }
-                }
+                FouleeTheme { Box(Modifier.width(412.dp)) { content() } }
             }
         }
     }
@@ -104,21 +99,53 @@ class DayChipTest {
         rule.onNodeWithContentDescription("Lundi")
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
     }
 
     @Test
-    fun `chip stays 44 dp and the label stays on one line when the label is far too wide`() {
-        // Robolectric text is 1 px wide per character and ignores the font scale: a 60 character label stands for a huge one.
+    fun `clickable chip takes 44 dp of layout like a plain one`() {
         show {
-            Row { for (day in 23..29) DayChip("W".repeat(60), DayChipStyle.Upcoming, "jour $day", onClick = null) }
+            Row {
+                DayChip("29", DayChipStyle.Today, "a", onClick = {})
+                DayChip("30", DayChipStyle.Upcoming, "b", onClick = null)
+            }
         }
-        for (day in 23..29) {
-            rule.onNodeWithContentDescription("jour $day").assertWidthIsEqualTo(44.dp).assertHeightIsEqualTo(44.dp)
-            val results = mutableListOf<TextLayoutResult>()
-            val label = rule.onNodeWithContentDescription("jour $day", useUnmergedTree = true).fetchSemanticsNode().children.first()
-            assertTrue(label.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
-            assertEquals(1, results.single().lineCount)
+        rule.onNodeWithContentDescription("a").assertWidthIsEqualTo(44.dp)
+        rule.onNodeWithContentDescription("b").assertLeftPositionInRootIsEqualTo(44.dp)
+    }
+
+    @Test
+    fun `seven clickable chips with 6 dp gaps fit 320 dp and keep a 48 dp touch target`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                FouleeTheme {
+                    Row(Modifier.width(320.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (day in 1..7) DayChip("$day", DayChipStyle.Upcoming, "d$day", onClick = {}, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
         }
+        val first = rule.onNodeWithContentDescription("d1").fetchSemanticsNode().boundsInRoot
+        val last = rule.onNodeWithContentDescription("d7").fetchSemanticsNode().boundsInRoot
+        assertEquals(first.width, first.height, 0.01f)
+        val density = rule.activity.resources.displayMetrics.density
+        assertTrue("chip must be narrower than 44 dp", first.width / density < 44f)
+        assertTrue("last chip overflows 320 dp", last.right / density <= 320.01f)
+        rule.onNodeWithContentDescription("d4").assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
+    }
+
+    @Test
+    fun `weighted chips in a wide row stay at 44 dp`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                FouleeTheme {
+                    Row(Modifier.width(372.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (day in 1..7) DayChip("$day", DayChipStyle.Upcoming, "d$day", onClick = {}, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        rule.onNodeWithContentDescription("d1").assertWidthIsEqualTo(44.dp).assertHeightIsEqualTo(44.dp)
     }
 
     @Test
