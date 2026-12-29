@@ -66,6 +66,7 @@ class FouleeThemeTest {
         val t = FouleeType()
         val expected = listOf(
             Triple(t.largeTitle, 34 to 41, FontWeight.Bold),
+            Triple(t.title1, 28 to 34, FontWeight.Bold),
             Triple(t.title2, 22 to 28, FontWeight.Bold),
             Triple(t.title3, 20 to 25, FontWeight.Bold),
             Triple(t.headline, 17 to 22, FontWeight.Bold),
