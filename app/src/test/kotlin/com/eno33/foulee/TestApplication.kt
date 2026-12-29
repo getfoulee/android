@@ -15,6 +15,7 @@ private val fixedClock: Clock = Clock.fixed(Instant.parse("2026-12-28T10:00:00Z"
 /** Fakes for every port. Tests reach them through the vars, which are read on every call. */
 class TestApplication : FouleeApplication() {
     val access = FakeAccess()
+    val goals = FakeGoalStore()
     var sessions: SessionSource = object : SessionSource {
         override suspend fun sessions(days: DayRange, zone: ZoneId) = SessionRead.Read(emptyList())
     }
@@ -28,7 +29,7 @@ class TestApplication : FouleeApplication() {
             sessions = object : SessionSource {
                 override suspend fun sessions(days: DayRange, zone: ZoneId) = this@TestApplication.sessions.sessions(days, zone)
             },
-            goals = FakeGoalStore(),
+            goals = goals,
             clock = { fixedClock },
         )
     }

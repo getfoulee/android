@@ -19,6 +19,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.FouleeTheme
+import com.eno33.foulee.ui.GoalActivity
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.TodayAndStreak
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
     private var state by mutableStateOf<AccessState?>(null)
     private var home by mutableStateOf<Home?>(null)
     private var canOpenSettings by mutableStateOf(false)
+    private var goal = Goal.Default
     private val settingsIntent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,7 +42,13 @@ class MainActivity : ComponentActivity() {
         // Today's minutes and the streak are health data: keep them out of the recent-apps thumbnail.
         setRecentsScreenshotEnabled(false)
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.RESUMED) { refresh() }
+            // Resuming restarts the flow, so it also refreshes the sessions; a save while resumed refreshes at once.
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                ports.goals.goal.collect {
+                    goal = it
+                    refresh()
+                }
+            }
         }
         setContent {
             // The returned set is ignored on purpose: coming back resumes the activity, and that check decides.
@@ -50,12 +58,13 @@ class MainActivity : ComponentActivity() {
             FouleeTheme {
                 val onAsk = { request.launch(setOf(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) }
                 val onOpenSettings = { startActivity(settingsIntent) }
+                val onOpenGoal = { startActivity(Intent(this, GoalActivity::class.java)) }
                 when (val access = state) {
                     null, AccessState.Granted -> {
                         val shown = home
                         // The date is not read while loading.
                         val day = shown?.day ?: LocalDate.now(ports.clock())
-                        HomeScreen(shown?.result, day, ::refresh, onAsk, onOpenSettings, canOpenSettings)
+                        HomeScreen(shown?.result, day, ::refresh, onAsk, onOpenSettings, onOpenGoal, canOpenSettings)
                     }
                     AccessState.Missing, AccessState.Unavailable, AccessState.Failed ->
                         AccessScreen(access, onAsk, onOpenSettings, ::refresh, canOpenSettings)
@@ -81,7 +90,7 @@ class MainActivity : ComponentActivity() {
             // Read once per refresh: the zone must follow the phone.
             val clock = ports.clock()
             val date = LocalDate.now(clock)
-            val result = TodayAndStreak(ports.sessions, ports.history).of(Goal.Default, date, clock.zone)
+            val result = TodayAndStreak(ports.sessions, ports.history).of(goal, date, clock.zone)
             home = Home(result, date)
             // The permission may have been removed meanwhile: let the access screen take over.
             if (result == TodayResult.NotAllowed || result == TodayResult.Unavailable) {
