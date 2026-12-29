@@ -6,6 +6,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import com.eno33.foulee.domain.Session
+import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.SessionRead
 import com.eno33.foulee.usecase.SessionSource
@@ -73,8 +74,36 @@ internal class HealthConnectSessions(
         val paused = segments
             .filter { it.segmentType == ExerciseSegment.EXERCISE_SEGMENT_TYPE_PAUSE }
             .fold(Duration.ZERO) { total, s -> total + Duration.between(s.startTime, s.endTime) }
-        return Session(start = startTime, active = Duration.between(startTime, endTime) - paused, end = endTime)
+        return Session(start = startTime, active = Duration.between(startTime, endTime) - paused, end = endTime, sport = sport())
     }
+}
+
+/**
+ * The sport of a record, from its own `exerciseType` (connect-client 1.1.0).
+ * Segments are not read in this milestone, so a session that changed sport keeps its record type;
+ * iOS takes the longest leg (`panoramaSport`): to do when segments are read.
+ * Skiing is ambiguous (downhill or cross-country), `OTHER_WORKOUT` and unknown types name nothing: null.
+ */
+internal fun ExerciseSessionRecord.sport(): Sport? = when (exerciseType) {
+    ExerciseSessionRecord.EXERCISE_TYPE_RUNNING -> Sport.Running
+    ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL -> Sport.IndoorRunning
+    ExerciseSessionRecord.EXERCISE_TYPE_WALKING -> Sport.Walking
+    ExerciseSessionRecord.EXERCISE_TYPE_HIKING -> Sport.Hiking
+    ExerciseSessionRecord.EXERCISE_TYPE_BIKING -> Sport.Cycling
+    ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY -> Sport.IndoorCycling
+    ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL -> Sport.Elliptical
+    ExerciseSessionRecord.EXERCISE_TYPE_ROWING,
+    ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE,
+    -> Sport.Rowing
+    ExerciseSessionRecord.EXERCISE_TYPE_YOGA -> Sport.Yoga
+    ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
+    ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING,
+    -> Sport.Strength
+    ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING -> Sport.Hiit
+    ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL -> Sport.PoolSwimming
+    ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER -> Sport.OpenWaterSwimming
+    ExerciseSessionRecord.EXERCISE_TYPE_SNOWBOARDING -> Sport.Snowboarding
+    else -> null
 }
 
 /** Forwards to Health Connect and nothing else: to be checked on an emulator (#4, docs/knowledge/EMULATOR_CHECKS.md), not by unit tests. */

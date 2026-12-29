@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sport pictures are read by name by the home banner (next story): keep them out of UnusedResources. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/sport_*" />
