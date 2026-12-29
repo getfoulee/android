@@ -23,6 +23,7 @@ data class FouleeType(
     // TOKENS says "40 to 58" for a hero figure: this is the smallest, a hero asks for a larger size with `copy`.
     val display: TextStyle = style(40.sp, 48.sp, FontWeight.Bold),
     val largeTitle: TextStyle = style(34.sp, 41.sp, FontWeight.Bold),
+    val title1: TextStyle = style(28.sp, 34.sp, FontWeight.Bold),
     val title2: TextStyle = style(22.sp, 28.sp, FontWeight.Bold),
     val title3: TextStyle = style(20.sp, 25.sp, FontWeight.Bold),
     val headline: TextStyle = style(17.sp, 22.sp, FontWeight.Bold),

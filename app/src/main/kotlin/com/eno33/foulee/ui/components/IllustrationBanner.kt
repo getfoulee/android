@@ -28,7 +28,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.width
 import com.eno33.foulee.ui.theme.FouleeTheme
 
 private const val RATIO_WIDTH = 432f
@@ -41,7 +43,7 @@ private const val MIN_TEXT_SCALE = 0.6f
 /**
  * The sport picture of `design/screens/Main.png` ("Dernière sortie"): [picture] cropped to a 432 x 176 card,
  * the panorama shade, then [eyebrow], [title] and [line] at the bottom left. A null [picture] shows [fallbackTint].
- * It reads [contentDescription] only; the picture is decoration.
+ * [titleStyle] and [titleWidth] draw the first-day card (28/34 title wrapping in 220 dp). It reads [contentDescription] only; the picture is decoration.
  */
 @Composable
 fun IllustrationBanner(
@@ -52,6 +54,8 @@ fun IllustrationBanner(
     line: String?,
     contentDescription: String,
     modifier: Modifier = Modifier,
+    titleStyle: TextStyle = FouleeTheme.type.largeTitle,
+    titleWidth: Dp = Dp.Unspecified,
 ) {
     val shade = FouleeTheme.colors.panoramaShade
     val wrap = LocalDensity.current.fontScale > WRAP_FROM_FONT_SCALE
@@ -80,7 +84,7 @@ fun IllustrationBanner(
             )
             Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 BannerText(eyebrow.uppercase(), FouleeTheme.type.eyebrow, wrap)
-                BannerText(title, FouleeTheme.type.largeTitle, wrap)
+                BannerText(title, titleStyle, wrap || titleWidth != Dp.Unspecified, Modifier.width(titleWidth))
                 if (line != null) BannerText(line, FouleeTheme.type.headline, wrap)
             }
         }
@@ -88,14 +92,14 @@ fun IllustrationBanner(
 }
 
 @Composable
-private fun BannerText(text: String, style: TextStyle, wrap: Boolean) {
+private fun BannerText(text: String, style: TextStyle, wrap: Boolean, modifier: Modifier = Modifier) {
     // Shadow offset and blur are pixels: convert the iOS points (y 1, radius 4) with the density.
     val scale = LocalDensity.current.density
     val shadow = Shadow(FouleeTheme.colors.panoramaShade.copy(alpha = 0.8f), Offset(0f, scale), 4f * scale)
     val color = FouleeTheme.colors.onIllustration
     val styled = style.copy(shadow = shadow)
     if (wrap) {
-        Text(text, style = styled, color = color)
+        Text(text, modifier, style = styled, color = color)
     } else {
         Text(
             text,

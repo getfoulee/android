@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.ui.PrivacyActivity
@@ -44,6 +45,7 @@ class IllustrationBannerTest {
         fontScale: Float = 1f,
         title: String = "Course",
         direction: LayoutDirection = LayoutDirection.Ltr,
+        firstDay: Boolean = false,
     ) {
         rule.runOnUiThread {
             rule.activity.setContent {
@@ -56,6 +58,8 @@ class IllustrationBannerTest {
                         IllustrationBanner(
                             picture, Color.Magenta, "Dernière sortie", title, "Ce matin · 2,9 km · 18 min",
                             "Course, ce matin", Modifier.width(372.dp),
+                            titleStyle = if (firstDay) FouleeTheme.type.title1 else FouleeTheme.type.largeTitle,
+                            titleWidth = if (firstDay) 220.dp else Dp.Unspecified,
                         )
                     }
                 }
@@ -92,7 +96,7 @@ class IllustrationBannerTest {
     }
 
 
-    private fun titleLayout(): TextLayoutResult =
+    private fun titleLayout(prefix: String = "Course à"): TextLayoutResult =
         rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
             .fetchSemanticsNodes()
             .map { node ->
@@ -100,7 +104,7 @@ class IllustrationBannerTest {
                 assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
                 results.single()
             }
-            .first { it.layoutInput.text.text.startsWith("Course à") }
+            .first { it.layoutInput.text.text.startsWith(prefix) }
 
     @Test
     fun `a long title wraps whole at font scale 2 and the card grows`() {
@@ -124,6 +128,14 @@ class IllustrationBannerTest {
     fun `just above font scale 1,3 the same title wraps at full size`() {
         show(R.drawable.sport_running, fontScale = 1.31f, title = LONG_TITLE)
         assertTrue(titleLayout().lineCount > 1)
+    }
+
+    @Test
+    fun `the first-day title wraps to two lines of 28 sp in a 220 dp box`() {
+        show(R.drawable.sport_walking, title = "Ta première t’attend", firstDay = true)
+        val title = titleLayout("Ta première")
+        assertEquals(2, title.lineCount)
+        assertEquals(220f, title.size.width.toFloat(), 1f)
     }
 
     @Test
