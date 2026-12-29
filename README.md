@@ -10,31 +10,49 @@ No account, no server, no tracking. The health data stays on the phone.
 
 ## Status
 
-Early development. There is no app to install yet. What exists today:
+In development. There is no app to install yet. The target is the iPhone app, screen by screen
+([`design/`](design/README.md)); the order is in the [roadmap](docs/ROADMAP.md).
 
-| Part | State |
+| Milestone | State |
 |---|---|
-| Streak and active minutes rules, in Kotlin | done, checked against the shared cases |
-| Shared cases with the iOS app (`contract/`) | done on Android, to be wired on iOS |
-| Gradle build, Health Connect, screens, widget | planned, see [docs/ROADMAP.md](docs/ROADMAP.md) |
+| M0: Foundation | done |
+| M1: Truth: sessions, minutes, streak | done |
+| M2: The look | in progress |
+| M3: The day: steps, distance, calories | planned |
+| M4: First launch and settings | planned |
+| M5: Looking back: summary, statistics, detail | planned |
+| M6: At a glance: widgets, reminders | planned |
+| M7: Hydration | planned |
+| M8: Recording a session, GPS and map | planned |
+| M9: Weather | planned |
+| M10: Strength, routines, gyms | planned |
+| M11: Garmin | planned |
+
+## What the app does today
+
+- Asks for access to the exercise sessions of Health Connect, and says why.
+- Shows the active minutes of the day against the goal, the streak and the record.
+- Lets you choose the minutes and the active days. A rest day never breaks the streak.
+- Says "at least" when Health Connect hides older days, and can ask for the full history.
+- Follows midnight and time zone changes while it is open.
+- Works in French and English, in light and dark theme.
 
 ## How it stays in step with iOS
 
 Both apps must give the same streak for the same sessions. The rules are written once as data, in
-[`contract/`](contract/README.md): 30 cases taken from the iOS tests and from Android edge cases.
+[`contract/`](contract/README.md): cases taken from the iOS tests and from Android edge cases.
 A rule changes there first, then in each app.
 
 ## Layout
 
 ```
+app/        Android app: screens (Jetpack Compose), use cases, adapters
+domain/     pure Kotlin: goals, streak, active minutes, week. No Android import.
 contract/   cases shared by the iOS and Android apps
 design/     the target of every screen, taken from the iOS app
-domain/     pure Kotlin: goals, streak, active minutes. No Android import.
 docs/       roadmap, decisions, engineering rules, factory
 factory/    orchestrator and gates
 ```
-
-The `app` module (Jetpack Compose, Health Connect, widget) arrives with the first issue.
 
 ## Documents
 
