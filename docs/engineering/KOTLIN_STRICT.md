@@ -13,6 +13,8 @@
 | `TODO()`, `GlobalScope` | Finish the story, a scope given by the caller | `factory/check-rules.sh` |
 | `android` or `androidx` in `domain` | A port in `app`, implemented by an adapter | `factory/check-rules.sh` |
 | A pre-release version | The latest stable one, at least 7 days old | `factory/check-rules.sh` |
+| The network outside `adapter/weather` and `adapter/map`, or Health Connect inside them | A port, joined in the application class | `factory/check-rules.sh` |
+| A colour, a text size or a radius written in a screen | The theme, from `design/TOKENS.md` | review |
 | A compiler or lint warning | Fix it | The build, see below |
 | `else` on a sealed type or an enum | Every case, so a new one breaks the build | review |
 | A bare `Int` or `String` for a domain idea | A `value class`, when two of them could be mixed up | review |

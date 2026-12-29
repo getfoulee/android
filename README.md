@@ -6,7 +6,7 @@ The Android version of [Foulée](https://github.com/getfoulee/foulee), the app t
 daily activity streak, whatever the sport. It reads your sessions from Health Connect, counts the
 minutes of each day against your goal, and shows how many days in a row you have held.
 
-No account, no server, no tracking. The app does not even ask for network access.
+No account, no server, no tracking. The health data stays on the phone.
 
 ## Status
 
@@ -28,6 +28,7 @@ A rule changes there first, then in each app.
 
 ```
 contract/   cases shared by the iOS and Android apps
+design/     the target of every screen, taken from the iOS app
 domain/     pure Kotlin: goals, streak, active minutes. No Android import.
 docs/       roadmap, decisions, engineering rules, factory
 factory/    orchestrator and gates

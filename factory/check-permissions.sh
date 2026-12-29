@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fails if the release APK asks for INTERNET, or for a permission missing from permissions.allow.
+# Fails if the release APK asks for a permission missing from permissions.allow.
 # Reads the APK, not the manifest of the sources: a library can add a permission on its own.
 #   bash factory/check-permissions.sh [folder of the APK]   (tests: check-permissions.test.sh)
 set -euo pipefail
@@ -19,10 +19,7 @@ for apk in "${apks[@]}"; do
   if ! grep -q '^package: ' <<<"$dump"; then echo "$apk: unreadable aapt2 output"; exit 1; fi
   while read -r permission; do
     [ -n "$permission" ] || continue
-    if [ "$permission" = android.permission.INTERNET ]; then
-      echo "$apk asks for INTERNET: the data stays on the phone (VISION.md, principle 2)"
-      failures=$((failures + 1))
-    elif ! grep -qxF -- "$permission" "$ALLOW"; then
+    if ! grep -qxF -- "$permission" "$ALLOW"; then
       echo "$apk asks for $permission, missing from factory/permissions.allow (board decision)"
       failures=$((failures + 1))
     fi

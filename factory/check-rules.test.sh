@@ -22,6 +22,8 @@ expect() {
 D=domain/src/main/kotlin/A.kt
 U=app/src/main/kotlin/com/eno33/foulee/ui/A.kt
 H=app/src/main/kotlin/com/eno33/foulee/adapter/health/A.kt
+W=app/src/main/kotlin/com/eno33/foulee/adapter/weather/A.kt
+M=app/src/main/kotlin/com/eno33/foulee/adapter/map/A.kt
 
 expect 0 "repository without Kotlin" README.md "x"
 expect 0 "plain domain file" "$D" "import java.time.LocalDate"
@@ -39,6 +41,16 @@ expect 1 "runCatching in the domain" "$D" 'val a = runCatching { b() }'
 expect 0 "catch in an adapter" "$H" 'try { a() } catch (e: SecurityException) { NotAllowed }'
 expect 0 "catch in a test" domain/src/test/kotlin/A.kt 'try { a() } catch (e: Exception) { }'
 expect 0 "forbidden word in a comment" "$D" '// no catch (e: Exception) here, no TODO( either'
+expect 1 "network in a screen" "$U" 'import java.net.URL'
+expect 1 "network in the Health Connect adapter" "$H" 'val c = java.net.HttpURLConnection.setFollowRedirects(false)'
+expect 1 "HTTP library outside the network adapters" "$H" 'import okhttp3.OkHttpClient'
+expect 1 "web view in a screen" "$U" 'import android.webkit.WebView'
+expect 1 "map library in a screen" "$U" 'import org.maplibre.android.maps.MapView'
+expect 0 "java.net.URI is not a connection" "$U" 'import java.net.URI'
+expect 0 "network in the weather adapter" "$W" 'import java.net.URL'
+expect 0 "map library in the map adapter" "$M" 'import org.maplibre.android.maps.MapView'
+expect 1 "Health Connect in the weather adapter" "$W" 'import androidx.health.connect.client.HealthConnectClient'
+expect 1 "Health Connect adapter used by the map adapter" "$M" 'import com.eno33.foulee.adapter.healthconnect.HealthConnectSessions'
 expect 1 "global scope" "$H" 'GlobalScope.launch { }'
 expect 1 "pre-release library" gradle/libs.versions.toml 'health = "1.2.0-alpha06"'
 expect 0 "stable library" gradle/libs.versions.toml 'health = "1.1.0"'

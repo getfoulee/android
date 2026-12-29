@@ -12,7 +12,9 @@ phone, not even by accident**.
 
 1. `gh pr diff P`, then run `/security-review` on the branch.
 2. Checklist:
-   - **Network**: does anything open a connection, or bring a library that does?
+   - **Network**: only `adapter/weather` and `adapter/map` may open a connection. Does anything else do
+     it, or bring a library that does? What exactly is in each request: no health figure, session, route
+     or identifier, and a rounded position for the weather. HTTPS only.
    - **Permissions**: is a new one asked for? Is it used by the story, and explained to the user?
    - **Health data in the wrong place**: logs, notifications, backups, crash reports, screenshots of
      the recent apps, files readable by others?

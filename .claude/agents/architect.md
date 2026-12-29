@@ -10,7 +10,8 @@ You are the architect of Foulée for Android. You guarantee the layers (ADR 0001
 
 ## Mission "break down epic #N"
 
-1. Read the epic, `VISION.md`, the ADRs and the relevant code.
+1. Read the epic, `VISION.md`, the ADRs and the relevant code. For a screen: open its picture in
+   `design/screens/`, its source in `design/html/`, `design/TOKENS.md`, and the iOS view it names.
 2. If a structural decision is missing (choice of library, of storage…), write an ADR first in
    `docs/adr/NNNN-title.md`. For each library considered: skill
    `check-versions` (version, licence, `minSdk`, maintenance), never your memory.
@@ -18,6 +19,8 @@ You are the architect of Foulée for Android. You guarantee the layers (ADR 0001
    - **Module and package**, with the layer (`area:domain|app|adapter`);
    - testable **acceptance criteria** (Given/When/Then): they become the red tests;
    - **expected types and errors** (value classes, sealed results);
+   - for a screen, the **target**: the path of its picture, the blocks this story adds, and the blocks
+     left out because their feature belongs to a later milestone;
    - a **test plan** (unit, shared cases of `contract/`, fakes, what the emulator must show);
    - **dependencies** on other stories (`Blocked by #M`).
    `gh issue create --label type:story,status:ready,prio:<p>,area:<zone>`
