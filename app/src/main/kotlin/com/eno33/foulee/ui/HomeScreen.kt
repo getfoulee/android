@@ -68,12 +68,12 @@ fun HomeScreen(
                 stringResource(R.string.home_spoken_streak_record, streakPart, recordPart)
             }
             val spokenToday = stringResource(R.string.home_spoken_today, result.minutes, minutes(result.goal))
-            HomeTop(result.minutes, result.goal, result.streak, startsToday, spokenToday, spokenStreak, today, onOpenGoal)
+            HomeTop(result.minutes, result.goal, result.streak, spokenToday, spokenStreak, today, onOpenGoal)
             if (result.canAskWhole && atLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
         is TodayResult.NothingRecorded -> Page {
             val spokenToday = stringResource(R.string.home_spoken_today, 0, minutes(result.goal))
-            HomeTop(0, result.goal, null, false, spokenToday, "", today, onOpenGoal)
+            HomeTop(0, result.goal, null, spokenToday, "", today, onOpenGoal)
             val since = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                 .withLocale(LocalConfiguration.current.locales[0])
                 .format(result.since)

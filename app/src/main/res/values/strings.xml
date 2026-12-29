@@ -43,7 +43,7 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <plurals name="home_badge_days_at_least">
-        <item quantity="one">%1$d+ day</item>
+        <item quantity="one">%1$d+ days</item>
         <item quantity="other">%1$d+ days</item>
     </plurals>
     <string name="home_streak_starts_today">The count starts today</string>
