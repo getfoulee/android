@@ -47,6 +47,7 @@ class HomeScreenTest {
                         onRetry = { calls += "retry" },
                         onAsk = { calls += "ask" },
                         onOpenSettings = { calls += "settings" },
+                        onOpenGoal = { calls += "goal" },
                         canOpenSettings = true,
                     )
                 }

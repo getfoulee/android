@@ -27,6 +27,7 @@
     <string name="goal_days_title">Jours actifs</string>
     <string name="goal_save_failed">Ton choix n’a pas été enregistré. L’objectif précédent est conservé.</string>
     <string name="home_loading">Chargement</string>
+    <string name="home_change_goal">Changer ton objectif</string>
     <string name="home_today_label">Minutes d’activité aujourd’hui</string>
     <string name="home_goal_of">sur %1$s</string>
     <string name="home_streak_label">Jours d’affilée</string>
