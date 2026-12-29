@@ -27,7 +27,10 @@ internal fun LastOutingBanner(outing: LastOuting, now: Instant, zone: ZoneId) {
     val sport = outing.sport
     val eyebrow = stringResource(if (sport?.isOuting == true) R.string.home_last_outing_eyebrow_outing else R.string.home_last_outing_eyebrow_session)
     val label = stringResource(sport?.label ?: R.string.sport_unknown)
-    val moment = momentText(OutingMoment.of(outing.start, now, zone), locale)
+    val outingMoment = OutingMoment.of(outing.start, now, zone)
+    val moment = momentText(outingMoment, locale)
+    // Weekday and date names keep their case for TalkBack ("Monday", "December 3").
+    val spokenMoment = if (outingMoment is OutingMoment.Today || outingMoment is OutingMoment.Yesterday) moment.lowercase(locale) else moment
     val minutes = outing.activeMinutes
     IllustrationBanner(
         picture = sport?.picture,
@@ -35,7 +38,7 @@ internal fun LastOutingBanner(outing: LastOuting, now: Instant, zone: ZoneId) {
         eyebrow = eyebrow,
         title = label,
         line = stringResource(R.string.home_last_outing_line, moment, durationText(minutes)),
-        contentDescription = stringResource(R.string.home_last_outing_spoken, eyebrow, label, moment.lowercase(locale), spokenDuration(minutes)),
+        contentDescription = stringResource(R.string.home_last_outing_spoken, eyebrow, label, spokenMoment, spokenDuration(minutes)),
     )
 }
 
@@ -49,6 +52,8 @@ internal fun NothingSinceBanner(title: String) {
         eyebrow = eyebrow,
         title = title,
         line = null,
+        titleStyle = FouleeTheme.type.title1,
+        titleWidth = FouleeTheme.space.firstDayTitleWidth,
         contentDescription = stringResource(R.string.home_last_outing_spoken_nothing, eyebrow, title),
     )
 }

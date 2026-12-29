@@ -311,9 +311,53 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `an outing three days ago names the weekday with a capital`() {
+        show(readyWith(LastOuting(Sport.Running, Instant.parse("2026-12-26T08:00:00Z"), 30)))
+        rule.onNodeWithText("Saturday · 30 min", useUnmergedTree = true).assertExists()
+        said("Last outing, Run, Saturday, 30 minutes").assertExists()
+    }
+
+    @Test
+    fun `an outing ten days ago names the date`() {
+        show(readyWith(LastOuting(Sport.Running, Instant.parse("2026-12-19T08:00:00Z"), 30)))
+        rule.onNodeWithText("December 19 · 30 min", useUnmergedTree = true).assertExists()
+        said("Last outing, Run, December 19, 30 minutes").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `an outing ten days ago names the date in French`() {
+        show(readyWith(LastOuting(Sport.Running, Instant.parse("2026-12-19T08:00:00Z"), 30)))
+        rule.onNodeWithText("19 décembre · 30 min", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a whole hour shows hours only and is spoken as one hour`() {
+        show(readyWith(LastOuting(Sport.Cycling, Instant.parse("2026-12-29T08:00:00Z"), 60)))
+        rule.onNodeWithText("This morning · 1 hr", useUnmergedTree = true).assertExists()
+        said("Last outing, Bike, this morning, 1 hour").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `a whole hour in French`() {
+        show(readyWith(LastOuting(Sport.Walking, Instant.parse("2026-12-29T08:00:00Z"), 60)))
+        rule.onNodeWithText("Ce matin · 1 h", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Marche", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `a walk this morning in French`() {
+        show(readyWith(LastOuting(Sport.Walking, Instant.parse("2026-12-29T08:00:00Z"), 18)))
+        rule.onNodeWithText("Marche", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Ce matin · 18 min", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
     fun `the banner grows at the largest font size and stays whole`() {
         show(readyWith(LastOuting(Sport.Hiking, Instant.parse("2026-12-29T08:00:00Z"), 68)), fontScale = 2f)
-        rule.onNodeWithText("This morning · 1 hr, 8 min", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("This morning · 1 hr, 8 min", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         assertWholeReadyReachable()
     }
 

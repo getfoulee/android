@@ -12,6 +12,8 @@ data class FouleeSpace(
     val sectionGap: Dp = 20.dp,
     val cardGap: Dp = 16.dp,
     val tightGap: Dp = 8.dp,
+    val textToPill: Dp = 14.dp,
+    val firstDayTitleWidth: Dp = 220.dp,
     val pillHeight: Dp = 56.dp,
     val roundButton: Dp = 48.dp,
     val roundButtonBesidePill: Dp = 58.dp,

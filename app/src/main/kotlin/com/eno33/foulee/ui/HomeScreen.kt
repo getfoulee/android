@@ -103,14 +103,16 @@ private fun minutes(goal: Goal): String = pluralStringResource(R.plurals.goal_mi
 @Composable
 private fun Page(content: @Composable () -> Unit) {
     Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
-        ScreenColumn(title = null, spacing = 8.dp) { content() }
+        ScreenColumn(title = null, spacing = FouleeTheme.space.sectionGap) { content() }
     }
 }
 
 @Composable
 private fun AskWhole(@StringRes why: Int, onAskWhole: () -> Unit, onOpenSettings: () -> Unit, canOpenSettings: Boolean) {
-    Text(stringResource(why), style = FouleeTheme.type.callout, color = FouleeTheme.colors.secondaryText)
-    SecondaryPill(stringResource(R.string.home_whole_action), onClick = onAskWhole)
-    // Health Connect may stop showing its dialog after a refusal, and the app cannot tell.
-    if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings)
+    Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.textToPill)) {
+        Text(stringResource(why), style = FouleeTheme.type.callout, color = FouleeTheme.colors.secondaryText)
+        SecondaryPill(stringResource(R.string.home_whole_action), onClick = onAskWhole)
+        // Health Connect may stop showing its dialog after a refusal, and the app cannot tell.
+        if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings)
+    }
 }
