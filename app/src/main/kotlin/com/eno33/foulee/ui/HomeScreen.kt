@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -49,27 +50,39 @@ fun HomeScreen(
         }
         is TodayResult.Ready -> Page {
             val startsToday = result.readableFrom == today && result.streak.current == 0
-            Text(result.minutes.toString(), style = MaterialTheme.typography.displayLarge)
-            Text(stringResource(R.string.home_today_label), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.home_goal_of, minutes(result.goal)), style = MaterialTheme.typography.bodyLarge)
-            if (startsToday) {
-                Text(stringResource(R.string.home_streak_starts_today), style = MaterialTheme.typography.headlineMedium)
+            val spokenToday = stringResource(R.string.home_spoken_today, result.minutes, minutes(result.goal))
+            Column(Modifier.clearAndSetSemantics { contentDescription = spokenToday }, Arrangement.spacedBy(8.dp)) {
+                Text(result.minutes.toString(), style = MaterialTheme.typography.displayLarge)
+                Text(stringResource(R.string.home_today_label), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.home_goal_of, minutes(result.goal)), style = MaterialTheme.typography.bodyLarge)
+            }
+            val atLeast = result.streak.isAtLeast
+            val recordAtLeast = atLeast || result.readableFrom != null
+            val record = result.streak.best
+            val spokenStreak = if (startsToday) {
+                stringResource(R.string.home_streak_starts_today)
             } else {
-                val atLeast = result.streak.isAtLeast
-                Text(
-                    "${result.streak.current}${if (atLeast) "+" else ""}",
-                    style = MaterialTheme.typography.displayMedium,
+                val streakPart = pluralStringResource(
+                    if (atLeast) R.plurals.home_spoken_streak_at_least else R.plurals.home_spoken_streak,
+                    result.streak.current, result.streak.current,
                 )
-                Text(stringResource(R.string.home_streak_label), style = MaterialTheme.typography.titleMedium)
-                val record = result.streak.best
-                Text(
-                    if (atLeast || result.readableFrom != null) {
-                        stringResource(R.string.home_record_at_least, record)
-                    } else {
-                        stringResource(R.string.home_record, record)
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
+                val recordPart = pluralStringResource(
+                    if (recordAtLeast) R.plurals.home_spoken_record_at_least else R.plurals.home_spoken_record,
+                    record, record,
                 )
+                stringResource(R.string.home_spoken_streak_record, streakPart, recordPart)
+            }
+            Column(Modifier.clearAndSetSemantics { contentDescription = spokenStreak }, Arrangement.spacedBy(8.dp)) {
+                if (startsToday) {
+                    Text(stringResource(R.string.home_streak_starts_today), style = MaterialTheme.typography.headlineMedium)
+                } else {
+                    Text("${result.streak.current}${if (atLeast) "+" else ""}", style = MaterialTheme.typography.displayMedium)
+                    Text(stringResource(R.string.home_streak_label), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (recordAtLeast) stringResource(R.string.home_record_at_least, record) else stringResource(R.string.home_record, record),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
             }
         }
         is TodayResult.NothingRecorded -> Page {
