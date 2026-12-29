@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
     private var home by mutableStateOf<Home?>(null)
     private var canOpenSettings by mutableStateOf(false)
     private var goal = Goal.Default
+    private var goalOpening = false
     private val settingsIntent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,7 +60,13 @@ class MainActivity : ComponentActivity() {
                 val onAsk = { request.launch(setOf(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) }
                 val onAskWhole = { request.launch(setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY)) }
                 val onOpenSettings = { startActivity(settingsIntent) }
-                val onOpenGoal = { startActivity(Intent(this, GoalActivity::class.java)) }
+                val onOpenGoal = {
+                    // A second tap before the goal screen covers this one must not start a second copy.
+                    if (!goalOpening) {
+                        goalOpening = true
+                        startActivity(Intent(this, GoalActivity::class.java))
+                    }
+                }
                 when (val access = state) {
                     null, AccessState.Granted -> {
                         val shown = home
@@ -85,6 +92,11 @@ class MainActivity : ComponentActivity() {
 
     // Only the latest refresh may write the state.
     private var check: Job? = null
+
+    override fun onResume() {
+        super.onResume()
+        goalOpening = false
+    }
 
     // A read must not outlive the resumed state: coming back starts a new one.
     override fun onPause() {
