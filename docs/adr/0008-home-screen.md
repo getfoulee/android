@@ -16,7 +16,9 @@ Issue #6 (home screen) was blocked on three questions:
 2. The story is far above the ~300 lines a story may be.
 3. `MainActivity.kt:66` uses a global mutable `accessCheckFactory` as a test seam. The home screen
    adds `HistoryLimit`, `SessionSource` and `GoalStore`, and ADR 0007 requires the goal DataStore to
-   be held once per process, not per activity.
+   be held once per process. The top-level `preferencesDataStore` delegate of `DataStoreGoalStore.kt`
+   already does that (ADR 0007), so the DataStore alone is not the reason for an application class;
+   the four ports and the clock are.
 
 Facts checked on 2026-12-29:
 
@@ -47,8 +49,8 @@ sealed interface TodayResult {
     /** [readableFrom]: first readable day, null with the whole history. */
     data class Ready(val minutes: Int, val goal: Goal, val streak: Streak, val readableFrom: LocalDate?) : TodayResult
 
-    /** No minutes on any readable day of the window. */
-    data class NothingRecorded(val goal: Goal, val readableFrom: LocalDate?) : TodayResult
+    /** No minutes on any day actually read; [since] is the first of them: `maxOf(window.first, readableFrom)`. */
+    data class NothingRecorded(val goal: Goal, val since: LocalDate) : TodayResult
 
     data object Unavailable : TodayResult
     data object NotAllowed : TodayResult
@@ -58,15 +60,15 @@ sealed interface TodayResult {
 
 - `readableFrom` is the same value `TodayAndStreak` already computes and passes to `Streak.of`.
 - With it the screen draws the iOS cases: `null` is `none`; non-null with `streak.isAtLeast` is
-  `streakAndRecord` ("30+"); non-null otherwise is `recordOnly`. The screen gets `today` from the
+  `streakAndRecord` ("N+", N being the run that reaches `readableFrom`, never a fixed 30); non-null otherwise is `recordOnly`. The screen gets `today` from the
   same clock the use case was called with.
-- `NothingRecorded` is decided in the use case from the daily minutes it already builds: every
-  readable day of the window is 0. A session that gives no minute (ADR 0002) counts as nothing.
-  It does not mean "nothing ever recorded": with `readableFrom != null` it means nothing on the
-  readable days, and older days may hold sessions the app cannot see (VISION: when the app cannot
-  know, it says so). The screen words it from `readableFrom`:
-  - `readableFrom == null`: "nothing recorded yet";
-  - `readableFrom != null`: "nothing since <readableFrom>", with the goal.
+- `NothingRecorded` is decided in the use case from the daily minutes it already builds: every day
+  it read is 0. A session that gives no minute (ADR 0002) counts as nothing. The use case reads
+  only a window of 379 days (`WINDOW_DAYS`) and hides days before `readableFrom`, so `since` is the
+  first day actually read, `maxOf(window.first, readableFrom)`, never an earlier date. It never
+  means "nothing ever recorded": even with the whole history, sessions older than the window are not
+  read (VISION: when the app cannot know, it says so). The screen always words it "nothing since
+  <since>", with the goal, and never "nothing recorded yet". What iOS says here: not verified.
 - The later request for the whole history (story of #6) adds `canAskWhole: Boolean` to
   `HistoryAccess.Since`, set from the feature status the adapter already reads. Whether it also
   reaches `NothingRecorded` is decided in #83: that is the case where asking matters most for a
@@ -78,14 +80,21 @@ sealed interface TodayResult {
 the anchor is the first grant time (ADR 0005). So `firstReadableDay` is about `today - 29` on the
 day of the grant, not `today` (`HealthConnectHistoryLimit.kt:78`, `TodayAndStreak.firstReadableDay`).
 
-- On the first day, a user with sessions in the last 29 days gets the real streak (up to 29) as
-  `recordOnly`. With no session in those days: `NothingRecorded(goal, today - 29)`, worded
-  "nothing since <date>".
-- `readableFrom == today` happens only when the cutoff is in the future, that is a wrong clock (the
-  guard in `firstReadableDay`). The rule of #43 ("the count starts today", no "0") stays for that
-  case, because the screen still gets it from the result. It is not the normal first day.
+- On the first day, a user with sessions in the last 29 days gets `Ready` with `readableFrom` about
+  `today - 29` (about 30 readable days, today included): `recordOnly`, or `streakAndRecord`
+  ("N+") when the run reaches `readableFrom` (`Streak.isAtLeast = readableFrom != null &&
+  reachesStart`, `Streak.kt:60`). With no session in those days: `NothingRecorded(goal, today - 29)`,
+  worded "nothing since <date>".
+- `readableFrom == today` is unreachable with this adapter: `anchor = minOf(stored ?: current,
+  current)` and the cutoff is `anchor - 720 h` (`HealthConnectHistoryLimit.kt:74-78`), so it is
+  never after `now - 720 h`, even with a wrong clock. It would need the `today` of the use case and
+  the adapter's `Instant.now` to differ by about 29 days. The guard in `firstReadableDay` stays
+  because `HistoryLimit` is a port, and the "the count starts today" row of #43 stays in the screen
+  for the same reason: a branch no real adapter reaches.
 - The real first-day experience differs from what #43 pictured. Flagged to the product owner on
   #6: keep it as is, or give the first days their own wording. No code depends on the answer.
+- Two time sources today: `today` comes from `ports.clock()`, the cutoff from `Instant::now` inside
+  `healthConnectHistoryLimit`. #79 gives that factory a `now` parameter, fed by `{ clock().instant() }`.
 
 ### Where the app is joined
 
