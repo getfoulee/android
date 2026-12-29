@@ -40,6 +40,7 @@ fun HomeScreen(
     onAsk: () -> Unit,
     onAskWhole: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenGoal: () -> Unit,
     canOpenSettings: Boolean,
 ) {
     when (result) {
@@ -49,7 +50,7 @@ fun HomeScreen(
                 CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = label })
             }
         }
-        is TodayResult.Ready -> Page {
+        is TodayResult.Ready -> Page(onOpenGoal) {
             val startsToday = result.readableFrom == today && result.streak.current == 0
             val spokenToday = stringResource(R.string.home_spoken_today, result.minutes, minutes(result.goal))
             Column(Modifier.clearAndSetSemantics { contentDescription = spokenToday }, Arrangement.spacedBy(8.dp)) {
@@ -87,7 +88,7 @@ fun HomeScreen(
             }
             if (result.canAskWhole && atLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole)
         }
-        is TodayResult.NothingRecorded -> Page {
+        is TodayResult.NothingRecorded -> Page(onOpenGoal) {
             val since = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                 .withLocale(LocalConfiguration.current.locales[0])
                 .format(result.since)
@@ -109,12 +110,15 @@ fun HomeScreen(
 private fun minutes(goal: Goal): String = pluralStringResource(R.plurals.goal_minutes_value, goal.minutes, goal.minutes)
 
 @Composable
-private fun Page(content: @Composable () -> Unit) {
+private fun Page(onOpenGoal: () -> Unit, content: @Composable () -> Unit) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) { content() }
+        ) {
+            content()
+            Button(onClick = onOpenGoal) { Text(stringResource(R.string.home_change_goal)) }
+        }
     }
 }
 

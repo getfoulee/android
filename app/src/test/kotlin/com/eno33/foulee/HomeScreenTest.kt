@@ -48,6 +48,7 @@ class HomeScreenTest {
                         onAsk = { calls += "ask" },
                         onAskWhole = { calls += "whole" },
                         onOpenSettings = { calls += "settings" },
+                        onOpenGoal = { calls += "goal" },
                         canOpenSettings = true,
                     )
                 }

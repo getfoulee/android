@@ -7,7 +7,11 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import android.content.ComponentName
+import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Session
+import com.eno33.foulee.ui.GoalActivity
+import org.robolectric.Shadows.shadowOf
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.SessionRead
@@ -16,6 +20,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -161,5 +166,27 @@ class MainActivityHomeTest {
         rule.onNodeWithText("Try again").performClick()
         rule.waitForIdle()
         assertEquals(before + 1, source.calls)
+    }
+
+    @Test
+    fun `a saved goal shows at once without a resume`() {
+        app.sessions = Source { today(15) }
+        start()
+        rule.onNodeWithContentDescription("15 of 20 minutes today").assertExists()
+        runBlocking { app.goals.save(Goal(10, Goal.Default.activeDays)) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("15 of 10 minutes today").assertExists()
+        rule.onNodeWithContentDescription("15 of 20 minutes today").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the goal action opens the goal screen`() {
+        app.sessions = Source { today(15) }
+        start()
+        rule.onNodeWithText("Change your goal").performClick()
+        scenario.onActivity {
+            val started = shadowOf(it).nextStartedActivity
+            assertEquals(ComponentName(it, GoalActivity::class.java), started.component)
+        }
     }
 }
