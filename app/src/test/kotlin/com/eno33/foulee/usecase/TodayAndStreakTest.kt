@@ -2,6 +2,7 @@ package com.eno33.foulee.usecase
 
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Session
+import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.WeekDayState
 import com.eno33.foulee.domain.WeekStrip
@@ -338,5 +339,56 @@ class TodayAndStreakTest {
         val result = run(FakeSource(SessionRead.Read(emptyList())), HistoryAccess.Whole) as TodayResult.NothingRecorded
         assertEquals(0, result.week.keptDays)
         assertEquals(WeekDayState.Today, result.week.days.single { it.isToday }.state)
+    }
+
+    private fun outing(sport: Sport?, day: LocalDate, hour: Int, minute: Int, seconds: Long) =
+        Session(day.atTime(hour, minute).atZone(paris).toInstant(), Duration.ofSeconds(seconds), sport = sport)
+
+    @Test
+    fun `the last outing is the latest session by start`() {
+        val run = outing(Sport.Running, today.minusDays(1), 7, 0, 25 * 60)
+        val walk = outing(Sport.Walking, today, 8, 10, 18 * 60 + 29)
+        assertEquals(LastOuting(Sport.Walking, walk.start, 18), ready(listOf(walk, run)).lastOuting)
+    }
+
+    @Test
+    fun `the last outing rounds to the nearest minute`() {
+        val walk = outing(Sport.Walking, today, 8, 10, 18 * 60 + 30)
+        assertEquals(19, ready(listOf(walk)).lastOuting?.activeMinutes)
+    }
+
+    @Test
+    fun `on a tie the longer session is the last outing`() {
+        val short = outing(Sport.Running, today, 8, 0, 20 * 60)
+        val long = outing(Sport.Walking, today, 8, 0, 30 * 60)
+        assertEquals(Sport.Walking, ready(listOf(long, short)).lastOuting?.sport)
+        assertEquals(Sport.Walking, ready(listOf(short, long)).lastOuting?.sport)
+    }
+
+    @Test
+    fun `a session before the first readable day is not the last outing`() {
+        val hidden = outing(Sport.Running, readableFrom.minusDays(1), 20, 0, 40 * 60)
+        val visible = outing(Sport.Walking, readableFrom, 7, 0, 30 * 60)
+        assertEquals(Sport.Walking, ready(listOf(visible, hidden)).lastOuting?.sport)
+    }
+
+    @Test
+    fun `a session that starts before the first readable day and runs into it is not the last outing`() {
+        val crossing = outing(Sport.Running, readableFrom.minusDays(1), 23, 50, 40 * 60)
+        val result = ready(listOf(crossing))
+        assertEquals(null, result.lastOuting)
+    }
+
+    @Test
+    fun `a session without sport can be the last outing`() {
+        val other = outing(null, today, 9, 0, 30 * 60)
+        assertEquals(LastOuting(null, other.start, 30), ready(listOf(other, outing(Sport.Running, today, 7, 0, 30 * 60))).lastOuting)
+    }
+
+    @Test
+    fun `a session that rounds to zero minutes is not an outing`() {
+        val real = outing(Sport.Running, today, 7, 0, 30 * 60)
+        val blip = outing(Sport.Walking, today, 9, 0, 29)
+        assertEquals(Sport.Running, ready(listOf(real, blip)).lastOuting?.sport)
     }
 }

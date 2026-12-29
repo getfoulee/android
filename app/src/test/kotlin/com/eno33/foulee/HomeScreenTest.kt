@@ -61,7 +61,7 @@ class HomeScreenTest {
     private fun said(sentence: String) = rule.onNodeWithContentDescription(sentence)
 
     private fun ready(streak: Streak, readableFrom: LocalDate? = null, minutes: Int = 12, canAskWhole: Boolean = false) =
-        TodayResult.Ready(minutes, goal, streak, readableFrom, canAskWhole, week = week)
+        TodayResult.Ready(minutes, goal, streak, readableFrom, canAskWhole, week = week, lastOuting = null)
 
     private fun date(d: LocalDate, locale: Locale = Locale.ENGLISH) =
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(d)
@@ -175,7 +175,7 @@ class HomeScreenTest {
 
     @Test
     fun `today uses the singular for one minute`() {
-        show(TodayResult.Ready(1, Goal(1, emptySet()), Streak(4, 9, false), null, false, week))
+        show(TodayResult.Ready(1, Goal(1, emptySet()), Streak(4, 9, false), null, false, week, lastOuting = null))
         said("1 of 1 minute today").assertExists()
     }
 
