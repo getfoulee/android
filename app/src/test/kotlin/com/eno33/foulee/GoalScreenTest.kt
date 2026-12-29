@@ -2,6 +2,9 @@ package com.eno33.foulee
 
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.CompletableDeferred
@@ -162,6 +165,30 @@ class GoalScreenTest {
         rule.onNodeWithContentDescription("More minutes").performClick()
         rule.waitForIdle()
         assertEquals(listOf(25, 30), saved.map { it.minutes })
+    }
+
+    @Test
+    fun `a save started before the screen closes still completes and a new screen shows it`() {
+        val gate = CompletableDeferred<Unit>()
+        val inner = FakeGoalStore()
+        val finished = mutableListOf<Goal>()
+        val store = object : GoalStore by inner {
+            override suspend fun save(goal: Goal): GoalSave {
+                gate.await()
+                finished += goal
+                return inner.save(goal)
+            }
+        }
+        var open by mutableStateOf(true)
+        rule.runOnUiThread { rule.activity.setContent { FouleeTheme { if (open) GoalRoute(store) } } }
+        rule.onNodeWithContentDescription("More minutes").performClick()
+        rule.runOnUiThread { open = false }
+        rule.waitForIdle()
+        gate.complete(Unit)
+        rule.waitUntil { finished.isNotEmpty() }
+        assertEquals(listOf(25), finished.map { it.minutes })
+        rule.runOnUiThread { open = true }
+        rule.onNodeWithText("25 minutes").assertExists()
     }
 
     @Test

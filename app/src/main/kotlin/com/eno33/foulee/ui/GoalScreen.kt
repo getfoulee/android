@@ -37,7 +37,9 @@ import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
 import java.time.DayOfWeek
 import java.time.format.TextStyle
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Owns the goal shown and applies the events to [store]. Nothing is shown until the store has answered, and
@@ -56,7 +58,7 @@ fun GoalRoute(store: GoalStore) {
         if (saving || (next.minutes == current.minutes && next.activeDays == current.activeDays)) return
         saving = true
         scope.launch {
-            val result = store.save(next)
+            val result = withContext(NonCancellable) { store.save(next) }
             if (result == GoalSave.Saved) shown = next
             save = result
             saving = false
