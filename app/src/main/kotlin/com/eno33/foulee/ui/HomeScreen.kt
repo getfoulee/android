@@ -5,10 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +20,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.ui.components.PrimaryPill
+import com.eno33.foulee.ui.components.SecondaryPill
+import com.eno33.foulee.ui.home.HomeTop
+import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.TodayResult
 import java.time.LocalDate
@@ -42,20 +43,14 @@ fun HomeScreen(
     canOpenSettings: Boolean,
 ) {
     when (result) {
-        null -> Surface(modifier = Modifier.fillMaxSize()) {
+        null -> Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
             val label = stringResource(R.string.home_loading)
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = label })
             }
         }
-        is TodayResult.Ready -> Page(onOpenGoal) {
+        is TodayResult.Ready -> Page {
             val startsToday = result.readableFrom == today && result.streak.current == 0
-            val spokenToday = stringResource(R.string.home_spoken_today, result.minutes, minutes(result.goal))
-            Column(Modifier.clearAndSetSemantics { contentDescription = spokenToday }, Arrangement.spacedBy(8.dp)) {
-                Text(result.minutes.toString(), style = MaterialTheme.typography.displayLarge)
-                Text(stringResource(R.string.home_today_label), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.home_goal_of, minutes(result.goal)), style = MaterialTheme.typography.bodyLarge)
-            }
             val atLeast = result.streak.isAtLeast
             val recordAtLeast = atLeast || result.readableFrom != null
             val record = result.streak.best
@@ -72,33 +67,24 @@ fun HomeScreen(
                 )
                 stringResource(R.string.home_spoken_streak_record, streakPart, recordPart)
             }
-            Column(Modifier.clearAndSetSemantics { contentDescription = spokenStreak }, Arrangement.spacedBy(8.dp)) {
-                if (startsToday) {
-                    Text(stringResource(R.string.home_streak_starts_today), style = MaterialTheme.typography.headlineMedium)
-                } else {
-                    Text("${result.streak.current}${if (atLeast) "+" else ""}", style = MaterialTheme.typography.displayMedium)
-                    Text(stringResource(R.string.home_streak_label), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        if (recordAtLeast) stringResource(R.string.home_record_at_least, record) else stringResource(R.string.home_record, record),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
+            val spokenToday = stringResource(R.string.home_spoken_today, result.minutes, minutes(result.goal))
+            HomeTop(result.minutes, result.goal, result.streak, startsToday, spokenToday, spokenStreak, today, onOpenGoal)
             if (result.canAskWhole && atLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
-        is TodayResult.NothingRecorded -> Page(onOpenGoal) {
+        is TodayResult.NothingRecorded -> Page {
+            val spokenToday = stringResource(R.string.home_spoken_today, 0, minutes(result.goal))
+            HomeTop(0, result.goal, null, false, spokenToday, "", today, onOpenGoal)
             val since = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                 .withLocale(LocalConfiguration.current.locales[0])
                 .format(result.since)
-            Text(stringResource(R.string.home_nothing_since, since), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.home_goal, minutes(result.goal)), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.home_nothing_since, since), style = FouleeTheme.type.title2, color = FouleeTheme.colors.ink)
             if (result.canAskWhole) AskWhole(R.string.home_whole_why_nothing, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
         TodayResult.NotAllowed -> AccessScreen(AccessState.Missing, onAsk, onOpenSettings, onRetry, canOpenSettings)
         TodayResult.Unavailable -> AccessScreen(AccessState.Unavailable, onAsk, onOpenSettings, onRetry, canOpenSettings)
-        TodayResult.Failed -> Surface(modifier = Modifier.fillMaxSize()) {
+        TodayResult.Failed -> Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
             Message(title = R.string.home_failed_title, body = listOf(R.string.home_failed_body)) {
-                Button(onClick = onRetry) { Text(stringResource(R.string.access_retry)) }
+                PrimaryPill(stringResource(R.string.access_retry), onClick = onRetry)
             }
         }
     }
@@ -108,19 +94,16 @@ fun HomeScreen(
 private fun minutes(goal: Goal): String = pluralStringResource(R.plurals.goal_minutes_value, goal.minutes, goal.minutes)
 
 @Composable
-private fun Page(onOpenGoal: () -> Unit, content: @Composable () -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize()) {
-        ScreenColumn(title = null, spacing = 8.dp) {
-            content()
-            Button(onClick = onOpenGoal) { Text(stringResource(R.string.home_change_goal)) }
-        }
+private fun Page(content: @Composable () -> Unit) {
+    Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
+        ScreenColumn(title = null, spacing = 8.dp) { content() }
     }
 }
 
 @Composable
 private fun AskWhole(@StringRes why: Int, onAskWhole: () -> Unit, onOpenSettings: () -> Unit, canOpenSettings: Boolean) {
-    Text(stringResource(why), style = MaterialTheme.typography.bodyLarge)
-    Button(onClick = onAskWhole) { Text(stringResource(R.string.home_whole_action)) }
+    Text(stringResource(why), style = FouleeTheme.type.body, color = FouleeTheme.colors.secondaryText)
+    PrimaryPill(stringResource(R.string.home_whole_action), onClick = onAskWhole)
     // Health Connect may stop showing its dialog after a refusal, and the app cannot tell.
-    if (canOpenSettings) OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.access_open_settings)) }
+    if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings)
 }
