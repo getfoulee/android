@@ -34,14 +34,14 @@ class MainActivityAccessTest {
     }
 
     @Test
-    fun `granted shows the granted content`() {
-        rule.onNodeWithText("Foulée").assertExists()
+    fun `granted shows the home screen`() {
+        rule.onNodeWithText("Nothing since", substring = true).assertExists()
         rule.onNodeWithText("Allow access").assertDoesNotExist()
     }
 
     @Test
     fun `access removed while in the background shows the missing state on return`() {
-        rule.onNodeWithText("Foulée").assertExists()
+        rule.onNodeWithText("Nothing since", substring = true).assertExists()
         resumeWith(AccessState.Missing)
         rule.onNodeWithText("Allow access").assertExists()
     }

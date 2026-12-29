@@ -28,8 +28,8 @@ class MainActivityTest {
     val rule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun `shows the app name`() {
-        rule.onNodeWithText("Foulée").assertExists()
+    fun `shows the home screen once access is granted`() {
+        rule.onNodeWithText("Nothing since", substring = true).assertExists()
     }
 
     @Test

@@ -16,22 +16,30 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.FouleeTheme
-import com.eno33.foulee.usecase.AccessCheck
+import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.usecase.AccessState
+import com.eno33.foulee.usecase.TodayAndStreak
+import com.eno33.foulee.usecase.TodayResult
+import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private val accessCheck: AccessCheck get() = (application as FouleeApplication).ports.access
+    private val ports: Ports get() = (application as FouleeApplication).ports
     private var state by mutableStateOf<AccessState?>(null)
+    private var today by mutableStateOf<TodayResult?>(null)
+    private var day by mutableStateOf(LocalDate.now())
     private var canOpenSettings by mutableStateOf(false)
     private val settingsIntent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Today's minutes and the streak are health data: keep them out of the recent-apps thumbnail.
+        setRecentsScreenshotEnabled(false)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) { refresh() }
         }
@@ -41,23 +49,34 @@ class MainActivity : ComponentActivity() {
                 PermissionController.createRequestPermissionResultContract(),
             ) {}
             FouleeTheme {
-                AccessScreen(
-                    state = state,
-                    onAsk = { request.launch(setOf(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) },
-                    onOpenSettings = { startActivity(settingsIntent) },
-                    onRetry = ::refresh,
-                    canOpenSettings = canOpenSettings,
-                )
+                val onAsk = { request.launch(setOf(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) }
+                val onOpenSettings = { startActivity(settingsIntent) }
+                when (val access = state) {
+                    null, AccessState.Granted -> HomeScreen(today, day, ::refresh, onAsk, onOpenSettings, canOpenSettings)
+                    else -> AccessScreen(access, onAsk, onOpenSettings, ::refresh, canOpenSettings)
+                }
             }
         }
     }
 
-    // Only the latest check may write the state.
+    // Only the latest refresh may write the state.
     private var check: Job? = null
 
     private fun refresh() {
         check?.cancel()
         canOpenSettings = settingsIntent.resolveActivity(packageManager) != null
-        check = lifecycleScope.launch { state = accessCheck.state() }
+        check = lifecycleScope.launch {
+            val access = ports.access.state()
+            state = access
+            if (access != AccessState.Granted) return@launch
+            // Read once per refresh: the zone must follow the phone.
+            val clock = ports.clock()
+            val date = LocalDate.now(clock)
+            val result = TodayAndStreak(ports.sessions, ports.history).of(Goal.Default, date, clock.zone)
+            day = date
+            today = result
+            // The permission may have been removed meanwhile: let the access screen take over.
+            if (result == TodayResult.NotAllowed || result == TodayResult.Unavailable) state = ports.access.state()
+        }
     }
 }
