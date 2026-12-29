@@ -53,7 +53,7 @@ class TodayAndStreak(private val sessions: SessionSource, private val history: H
                         goal = goal,
                         streak = Streak.of(days, goal, today, readableFrom),
                         readableFrom = readableFrom,
-                        canAskWhole = canAskWhole,
+                        canAskWhole = canAskWhole && first > window.first,
                     )
                 }
             }

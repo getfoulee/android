@@ -292,6 +292,13 @@ class TodayAndStreakTest {
     }
 
     @Test
+    fun `ready cannot ask when the first readable day is the window start`() {
+        val sessions = daysUpTo(today, 379)
+        assertEquals(false, ready(sessions, access = limited(midnight(windowStart), canAskWhole = true)).canAskWhole)
+        assertEquals(true, ready(sessions, access = limited(midnight(windowStart.plusDays(1)), canAskWhole = true)).canAskWhole)
+    }
+
+    @Test
     fun `nothing recorded can ask the whole history when the access says so`() {
         val result = nothing(limited(midnight(readableFrom), canAskWhole = true))
         assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom, canAskWhole = true), result)
