@@ -2,11 +2,20 @@ package com.eno33.foulee.usecase
 
 import com.eno33.foulee.domain.ActiveMinutes
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Session
+import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.WeekStrip
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+
+/**
+ * The latest session read, by start. Null when none was read in the readable days.
+ * A session that rounds to 0 minutes is not an outing (ADR 0002: it gave no minute).
+ * [activeMinutes] rounds the active duration to the nearest minute, as iOS `LastOutingCard.minutes`.
+ */
+data class LastOuting(val sport: Sport?, val start: Instant, val activeMinutes: Int)
 
 sealed interface TodayResult {
     /** [readableFrom]: first readable day, null with the whole history. */
@@ -17,6 +26,7 @@ sealed interface TodayResult {
         val readableFrom: LocalDate?,
         val canAskWhole: Boolean,
         val week: WeekStrip,
+        val lastOuting: LastOuting?,
     ) : TodayResult
 
     /** No minutes on any day actually read; [since] = maxOf(window.first, readableFrom). Older days may hold sessions the app cannot see. */
@@ -65,6 +75,7 @@ class TodayAndStreak(private val sessions: SessionSource, private val history: H
                         readableFrom = readableFrom,
                         canAskWhole = canAskWhole && first > window.first,
                         week = week,
+                        lastOuting = lastOuting(read.sessions, first, zone),
                     )
                 }
             }
@@ -73,6 +84,14 @@ class TodayAndStreak(private val sessions: SessionSource, private val history: H
             SessionRead.Failed -> TodayResult.Failed
         }
     }
+
+    private fun lastOuting(sessions: List<Session>, first: LocalDate, zone: ZoneId): LastOuting? =
+        sessions
+            .filter { it.start >= first.atStartOfDay(zone).toInstant() && roundedMinutes(it) > 0 }
+            .maxWithOrNull(compareBy<Session> { it.start }.thenBy { it.active })
+            ?.let { LastOuting(it.sport, it.start, roundedMinutes(it)) }
+
+    private fun roundedMinutes(session: Session): Int = Math.round(session.active.toMillis() / 60_000.0).toInt()
 
     /** First local day that starts at or after [cutoff]; a partly hidden day is unreadable. Never after [today]. */
     private fun firstReadableDay(cutoff: Instant, today: LocalDate, zone: ZoneId): LocalDate {

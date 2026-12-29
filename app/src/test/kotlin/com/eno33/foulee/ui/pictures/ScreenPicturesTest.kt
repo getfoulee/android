@@ -63,12 +63,12 @@ class ScreenPicturesTest {
 
     @Test
     fun main() = picture("Main", 1130) {
-        Home(TodayResult.Ready(18, goal30, Streak(current = 12, best = 12, isAtLeast = false), readableFrom = null, canAskWhole = false, week = week))
+        Home(TodayResult.Ready(18, goal30, Streak(current = 12, best = 12, isAtLeast = false), readableFrom = null, canAskWhole = false, week = week, lastOuting = null))
     }
 
     @Test
     fun accueilSombre() = picture("AccueilSombre", 1263) {
-        Home(TodayResult.Ready(34, goal30, Streak(current = 30, best = 30, isAtLeast = true), readableFrom = today.minusDays(30), canAskWhole = true, week = week))
+        Home(TodayResult.Ready(34, goal30, Streak(current = 30, best = 30, isAtLeast = true), readableFrom = today.minusDays(30), canAskWhole = true, week = week, lastOuting = null))
     }
 
     @Test
