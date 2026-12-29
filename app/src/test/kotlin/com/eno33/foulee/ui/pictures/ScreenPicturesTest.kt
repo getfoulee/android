@@ -16,6 +16,7 @@ import com.eno33.foulee.ui.components.CardSection
 import com.eno33.foulee.ui.components.DayChip
 import com.eno33.foulee.ui.components.DayChipStyle
 import com.eno33.foulee.ui.components.StreakBadge
+import com.eno33.foulee.ui.components.ValueSlider
 import com.eno33.foulee.ui.components.PrimaryPill
 import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.SecondaryPill
@@ -118,6 +119,18 @@ class ScreenPicturesTest {
         Column(Modifier.fillMaxSize().background(FouleeTheme.colors.background).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             StreakBadge("12 j", "12 jours")
             StreakBadge("30+ j", "Au moins 30 jours")
+        }
+    }
+
+    @Test
+    fun componentsSlider() = picture("Components-slider", 220) {
+        Column(Modifier.fillMaxSize().background(FouleeTheme.colors.background).padding(20.dp)) {
+            CardSection(title = null, footer = null) {
+                ValueSlider(
+                    value = 30, choices = Goal.MinuteChoices, valueText = "30", unitText = "minutes",
+                    minLabel = "10 min", maxLabel = "60 min", color = FouleeTheme.colors.minutes, onChange = {}, enabled = true,
+                )
+            }
         }
     }
 

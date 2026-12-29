@@ -1,0 +1,119 @@
+package com.eno33.foulee.ui.components
+
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.dp
+import com.eno33.foulee.ui.PrivacyActivity
+import com.eno33.foulee.ui.theme.FouleeTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "fr-w412dp-h915dp-notnight-mdpi")
+class ValueSliderTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<PrivacyActivity>()
+
+    private val calls = mutableListOf<Int>()
+    private val slider = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+
+    private fun setProgress(target: Float) {
+        val action = rule.onNode(slider).fetchSemanticsNode().config[SemanticsActions.SetProgress].action
+        rule.runOnUiThread { action?.invoke(target) }
+        rule.waitForIdle()
+    }
+
+    private fun show(value: Int, enabled: Boolean = true) {
+        calls.clear()
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                FouleeTheme {
+                    Box(Modifier.width(372.dp)) {
+                            ValueSlider(
+                                value = value, choices = 10..60 step 5, valueText = "$value", unitText = "minutes",
+                                minLabel = "10 min", maxLabel = "60 min", color = Color.Red,
+                                onChange = { calls += it }, enabled = enabled,
+                            )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `shows the figure, the unit and the end labels`() {
+        show(30)
+        rule.onNodeWithText("30").assertIsDisplayed()
+        rule.onNodeWithText("minutes").assertIsDisplayed()
+        rule.onNodeWithText("10 min").assertIsDisplayed()
+        rule.onNodeWithText("60 min").assertIsDisplayed()
+    }
+
+    @Test
+    fun `thumb sits at 40 percent and the node reads the value and the unit`() {
+        show(30)
+        val node = rule.onNode(slider).fetchSemanticsNode()
+        assertEquals(ProgressBarRangeInfo(30f, 10f..60f, 9), node.config[SemanticsProperties.ProgressBarRangeInfo])
+        assertEquals("30 minutes", node.config[SemanticsProperties.StateDescription])
+    }
+
+    @Test
+    fun `drag to the far right calls onChange with the last choice once`() {
+        show(30)
+        rule.onNode(slider).performTouchInput { swipeRight() }
+        assertEquals(listOf(60), calls)
+    }
+
+    @Test
+    fun `swipe left to the far left calls onChange with the first choice`() {
+        show(30)
+        rule.onNode(slider).performTouchInput { swipeLeft() }
+        assertEquals(listOf(10), calls)
+    }
+
+    @Test
+    fun `set progress snaps to a choice and ignores the value already shown`() {
+        show(30)
+        setProgress(35f)
+        setProgress(30f)
+        assertEquals(listOf(35), calls)
+    }
+
+    @Test
+    fun `at the maximum a step up calls nothing`() {
+        show(60)
+        setProgress(65f)
+        assertEquals(emptyList<Int>(), calls)
+    }
+
+    @Test
+    fun `disabled slider ignores drags`() {
+        show(30, enabled = false)
+        rule.onNode(slider).performTouchInput { swipeRight() }
+        assertEquals(emptyList<Int>(), calls)
+    }
+
+    @Test
+    fun `increase action is exposed for keyboard and talkback`() {
+        show(30)
+        rule.onNode(slider).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+    }
+}
