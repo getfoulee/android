@@ -35,6 +35,28 @@
     <string name="home_record_at_least">Record&#160;: au moins %1$d</string>
     <string name="home_nothing_since">Rien depuis le %1$s</string>
     <string name="home_goal">Objectif&#160;: %1$s</string>
+    <string name="home_spoken_today">%1$d sur %2$s aujourd’hui</string>
+    <string name="home_spoken_streak_record">%1$s, %2$s</string>
+    <plurals name="home_spoken_streak">
+        <item quantity="one">%1$d jour d’affilée</item>
+        <item quantity="many">%1$d jours d’affilée</item>
+        <item quantity="other">%1$d jours d’affilée</item>
+    </plurals>
+    <plurals name="home_spoken_streak_at_least">
+        <item quantity="one">au moins %1$d jour d’affilée</item>
+        <item quantity="many">au moins %1$d jours d’affilée</item>
+        <item quantity="other">au moins %1$d jours d’affilée</item>
+    </plurals>
+    <plurals name="home_spoken_record">
+        <item quantity="one">record de %1$d jour</item>
+        <item quantity="many">record de %1$d jours</item>
+        <item quantity="other">record de %1$d jours</item>
+    </plurals>
+    <plurals name="home_spoken_record_at_least">
+        <item quantity="one">record d’au moins %1$d jour</item>
+        <item quantity="many">record d’au moins %1$d jours</item>
+        <item quantity="other">record d’au moins %1$d jours</item>
+    </plurals>
     <string name="home_failed_title">Lecture impossible</string>
     <string name="home_failed_body">Foulée n’a pas pu lire tes séances d’exercice. Réessaie.</string>
 </resources>

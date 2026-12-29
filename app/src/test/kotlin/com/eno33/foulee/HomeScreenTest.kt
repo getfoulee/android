@@ -4,7 +4,12 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.ui.FouleeTheme
@@ -32,19 +37,24 @@ class HomeScreenTest {
     private val goal = Goal(20, emptySet())
     private val calls = mutableListOf<String>()
 
-    private fun show(result: TodayResult?) = rule.runOnUiThread {
+    private fun show(result: TodayResult?, fontScale: Float? = null) = rule.runOnUiThread {
         rule.activity.setContent {
-            FouleeTheme {
-                HomeScreen(
-                    result, today,
-                    onRetry = { calls += "retry" },
-                    onAsk = { calls += "ask" },
-                    onOpenSettings = { calls += "settings" },
-                    canOpenSettings = true,
-                )
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale ?: density.fontScale)) {
+                FouleeTheme {
+                    HomeScreen(
+                        result, today,
+                        onRetry = { calls += "retry" },
+                        onAsk = { calls += "ask" },
+                        onOpenSettings = { calls += "settings" },
+                        canOpenSettings = true,
+                    )
+                }
             }
         }
     }
+
+    private fun said(sentence: String) = rule.onNodeWithContentDescription(sentence)
 
     private fun ready(streak: Streak, readableFrom: LocalDate? = null, minutes: Int = 12) =
         TodayResult.Ready(minutes, goal, streak, readableFrom)
@@ -63,39 +73,39 @@ class HomeScreenTest {
     @Test
     fun `ready shows minutes against goal, streak and record`() {
         show(ready(Streak(4, 9, false)))
-        rule.onNodeWithText("12").assertExists()
-        rule.onNodeWithText("of 20 minutes").assertExists()
-        rule.onNodeWithText("4").assertExists()
-        rule.onNodeWithText("Record: 9").assertExists()
+        rule.onNodeWithText("12", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("of 20 minutes", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("4", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Record: 9", useUnmergedTree = true).assertExists()
     }
 
     @Test
     fun `a streak at least reads with a plus and an at least record`() {
         show(ready(Streak(30, 30, true), readableFrom = today.minusDays(29)))
-        rule.onNodeWithText("30+").assertExists()
-        rule.onNodeWithText("Record: at least 30").assertExists()
+        rule.onNodeWithText("30+", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Record: at least 30", useUnmergedTree = true).assertExists()
     }
 
     @Test
     fun `a shorter streak at least reads with a plus`() {
         show(ready(Streak(12, 12, true), readableFrom = today.minusDays(11), minutes = 5))
-        rule.onNodeWithText("12+").assertExists()
+        rule.onNodeWithText("12+", useUnmergedTree = true).assertExists()
     }
 
     @Test
     fun `the count starts today when the first readable day is today`() {
         show(ready(Streak(0, 0, false), readableFrom = today))
-        rule.onNodeWithText("The count starts today").assertExists()
-        rule.onNodeWithText("0").assertDoesNotExist()
-        rule.onNodeWithText("Days in a row").assertDoesNotExist()
+        rule.onNodeWithText("The count starts today", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("0", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithText("Days in a row", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
     fun `a real break shows zero and an at least record`() {
         show(ready(Streak(0, 6, false), readableFrom = today.minusDays(20)))
-        rule.onNodeWithText("0").assertExists()
-        rule.onNodeWithText("Record: at least 6").assertExists()
-        rule.onNodeWithText("The count starts today").assertDoesNotExist()
+        rule.onNodeWithText("0", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Record: at least 6", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("The count starts today", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -139,9 +149,9 @@ class HomeScreenTest {
     @Config(qualifiers = "fr")
     fun `ready is in French`() {
         show(ready(Streak(4, 9, false)))
-        rule.onNodeWithText("sur 20 minutes").assertExists()
-        rule.onNodeWithText("Record : 9").assertExists()
-        rule.onNodeWithText("Jours d’affilée").assertExists()
+        rule.onNodeWithText("sur 20 minutes", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Record : 9", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Jours d’affilée", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -151,5 +161,75 @@ class HomeScreenTest {
         show(TodayResult.NothingRecorded(goal, since))
         rule.onNodeWithText("Rien depuis le ${date(since, Locale.FRENCH)}").assertExists()
         rule.onNodeWithText("Objectif : 20 minutes").assertExists()
+    }
+
+    @Test
+    fun `today is one sentence`() {
+        show(ready(Streak(4, 9, false)))
+        said("12 of 20 minutes today").assertExists()
+    }
+
+    @Test
+    fun `today uses the singular for one minute`() {
+        show(TodayResult.Ready(1, Goal(1, emptySet()), Streak(4, 9, false), null))
+        said("1 of 1 minute today").assertExists()
+    }
+
+    @Test
+    fun `streak and record are one sentence`() {
+        show(ready(Streak(4, 9, false)))
+        said("4 days in a row, record 9 days").assertExists()
+    }
+
+    @Test
+    fun `singular forms of the streak and the record`() {
+        show(ready(Streak(1, 1, false)))
+        said("1 day in a row, record 1 day").assertExists()
+    }
+
+    @Test
+    fun `a streak at least says at least for both numbers`() {
+        show(ready(Streak(30, 30, true), readableFrom = today.minusDays(29)))
+        said("at least 30 days in a row, record at least 30 days").assertExists()
+    }
+
+    @Test
+    fun `a limited history without a streak at least only limits the record`() {
+        show(ready(Streak(2, 6, false), readableFrom = today.minusDays(20)))
+        said("2 days in a row, record at least 6 days").assertExists()
+    }
+
+    @Test
+    fun `starts today is spoken as a count that starts today`() {
+        show(ready(Streak(0, 0, false), readableFrom = today))
+        said("The count starts today").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `the sentences are in French`() {
+        show(ready(Streak(4, 9, false)))
+        said("12 sur 20 minutes aujourd’hui").assertExists()
+        said("4 jours d’affilée, record de 9 jours").assertExists()
+    }
+
+    private fun assertWholeReadyReachable() {
+        listOf("12", "Minutes today", "of 20 minutes", "4", "Days in a row", "Record: 9").forEach {
+            rule.onNodeWithText(it, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    fun `ready holds at the largest font size`() {
+        show(ready(Streak(4, 9, false)), fontScale = 2f)
+        assertWholeReadyReachable()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-night")
+    fun `ready holds at the largest font size in the dark theme`() {
+        show(ready(Streak(4, 9, false)), fontScale = 2f)
+        assertWholeReadyReachable()
     }
 }

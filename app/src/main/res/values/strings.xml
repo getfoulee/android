@@ -35,6 +35,24 @@
     <string name="home_record_at_least">Record: at least %1$d</string>
     <string name="home_nothing_since">Nothing since %1$s</string>
     <string name="home_goal">Goal: %1$s</string>
+    <string name="home_spoken_today">%1$d of %2$s today</string>
+    <string name="home_spoken_streak_record">%1$s, %2$s</string>
+    <plurals name="home_spoken_streak">
+        <item quantity="one">%1$d day in a row</item>
+        <item quantity="other">%1$d days in a row</item>
+    </plurals>
+    <plurals name="home_spoken_streak_at_least">
+        <item quantity="one">at least %1$d day in a row</item>
+        <item quantity="other">at least %1$d days in a row</item>
+    </plurals>
+    <plurals name="home_spoken_record">
+        <item quantity="one">record %1$d day</item>
+        <item quantity="other">record %1$d days</item>
+    </plurals>
+    <plurals name="home_spoken_record_at_least">
+        <item quantity="one">record at least %1$d day</item>
+        <item quantity="other">record at least %1$d days</item>
+    </plurals>
     <string name="home_failed_title">Reading failed</string>
     <string name="home_failed_body">Foulée could not read your exercise sessions. Try again.</string>
 </resources>
