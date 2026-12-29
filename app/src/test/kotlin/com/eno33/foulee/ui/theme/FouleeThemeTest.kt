@@ -1,5 +1,7 @@
 package com.eno33.foulee.ui.theme
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -91,10 +93,36 @@ class FouleeThemeTest {
     @Test
     fun `shapes and space have the TOKENS values`() {
         val s = FouleeSpace()
-        assertEquals(listOf(20, 24, 20, 16, 56, 48, 58, 48).map { it.dp },
-            listOf(s.gutter, s.onboardingGutter, s.sectionGap, s.cardGap, s.pillHeight, s.roundButton, s.roundButtonBesidePill, s.touchTarget))
+        assertEquals(listOf(20, 24, 20, 16, 8, 56, 48, 58, 48).map { it.dp },
+            listOf(s.gutter, s.onboardingGutter, s.sectionGap, s.cardGap, s.tightGap, s.pillHeight, s.roundButton, s.roundButtonBesidePill, s.touchTarget))
+        val r = FouleeShapes()
+        assertEquals(listOf(28, 22, 16, 12).map { RoundedCornerShape(it.dp) }, listOf(r.hero, r.card, r.inner, r.chip))
+        assertEquals(CircleShape, r.full)
     }
 
+    @Test
+    fun `material shapes and the provided tokens come from the theme`() {
+        var shapes: androidx.compose.material3.Shapes? = null
+        var space: FouleeSpace? = null
+        var radii: FouleeShapes? = null
+        var onTertiary: Color? = null
+        rule.runOnUiThread { rule.activity.setContent {
+            FouleeTheme {
+                shapes = MaterialTheme.shapes
+                space = FouleeTheme.space
+                radii = FouleeTheme.shapes
+                onTertiary = MaterialTheme.colorScheme.onTertiary
+            }
+        } }
+        rule.waitForIdle()
+        assertEquals(RoundedCornerShape(12.dp), shapes?.small)
+        assertEquals(RoundedCornerShape(16.dp), shapes?.medium)
+        assertEquals(RoundedCornerShape(22.dp), shapes?.large)
+        assertEquals(RoundedCornerShape(28.dp), shapes?.extraLarge)
+        assertEquals(FouleeSpace(), space)
+        assertEquals(FouleeShapes(), radii)
+        assertEquals(LightColors.ink, onTertiary)
+    }
     @Test
     fun `material components get our palette and type`() {
         var colors: FouleeColors? = null
