@@ -41,7 +41,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * Owns the goal shown and applies the events to [store]. Nothing is shown until the store has answered, and
- * an event during a save is ignored, so every change builds on the last saved goal.
+ * an event during a save is ignored, so every change builds on the goal shown. Accepted gap (ADR 0009, point 3):
+ * a screen recreated during a save may show the old goal until the write ends, and a change in that window
+ * overwrites the first one.
  */
 @Composable
 fun GoalRoute(store: GoalStore) {
