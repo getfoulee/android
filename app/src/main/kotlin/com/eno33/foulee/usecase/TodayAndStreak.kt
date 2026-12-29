@@ -8,7 +8,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 sealed interface TodayResult {
-    data class Ready(val minutes: Int, val goal: Goal, val streak: Streak) : TodayResult
+    /** [readableFrom]: first readable day, null with the whole history. */
+    data class Ready(val minutes: Int, val goal: Goal, val streak: Streak, val readableFrom: LocalDate?) : TodayResult
+
+    /** No minutes on any day actually read; [since] = maxOf(window.first, readableFrom). Older days may hold sessions the app cannot see. */
+    data class NothingRecorded(val goal: Goal, val since: LocalDate) : TodayResult
 
     data object Unavailable : TodayResult
 
@@ -35,11 +39,16 @@ class TodayAndStreak(private val sessions: SessionSource, private val history: H
             is SessionRead.Read -> {
                 val first = maxOf(window.first, readableFrom ?: window.first)
                 val days = ActiveMinutes.daily(read.sessions, first, today, zone)
-                TodayResult.Ready(
-                    minutes = days[today] ?: 0,
-                    goal = goal,
-                    streak = Streak.of(days, goal, today, readableFrom),
-                )
+                if (days.values.all { it == 0 }) {
+                    TodayResult.NothingRecorded(goal, since = first)
+                } else {
+                    TodayResult.Ready(
+                        minutes = days[today] ?: 0,
+                        goal = goal,
+                        streak = Streak.of(days, goal, today, readableFrom),
+                        readableFrom = readableFrom,
+                    )
+                }
             }
             SessionRead.Unavailable -> TodayResult.Unavailable
             SessionRead.NotAllowed -> TodayResult.NotAllowed

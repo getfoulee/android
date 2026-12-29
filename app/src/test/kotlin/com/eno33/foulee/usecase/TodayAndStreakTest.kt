@@ -115,14 +115,13 @@ class TodayAndStreakTest {
     fun `a cutoff in the future reads the window and gives an empty streak`() {
         val cutoff = midnight(today.plusDays(5))
         val source = FakeSource(SessionRead.Read(daysUpTo(today, 3).filter { it.start >= cutoff }))
-        val result = run(source, HistoryAccess.Since(cutoff)) as TodayResult.Ready
+        assertEquals(TodayResult.NothingRecorded(everyDay, today), run(source, HistoryAccess.Since(cutoff)))
         assertEquals(listOf(window to paris), source.asked)
-        assertEquals(Streak(current = 0, best = 0, isAtLeast = false), result.streak)
     }
 
     @Test
     fun `the streak counts no day before the first readable day`() {
-        val result = run(FakeSource(SessionRead.Read(emptyList())), goal = Goal(minutes = 0, chosenDays = emptySet())) as TodayResult.Ready
+        val result = run(FakeSource(SessionRead.Read(listOf(session(today, 7, 1)))), goal = Goal(minutes = 0, chosenDays = emptySet())) as TodayResult.Ready
         assertEquals(Streak(current = 4, best = 4, isAtLeast = true), result.streak)
     }
 
@@ -202,12 +201,16 @@ class TodayAndStreakTest {
             listOf(window to utc, window to paris, DayRange(windowStart.plusDays(1), today.plusDays(1)) to paris),
             source.asked,
         )
-        assertEquals(listOf(40, 0, 40), results.map { (it as TodayResult.Ready).minutes })
+        // 23:40 UTC is 00:40 the next day in Paris: nothing on Paris today.
+        assertEquals(
+            listOf(40, null, 40),
+            results.map { (it as? TodayResult.Ready)?.minutes },
+        )
     }
 
     @Test
-    fun `no session gives zero minutes and no streak`() {
-        val result = ready(emptyList())
+    fun `a session on an earlier day gives zero minutes and no streak`() {
+        val result = ready(listOf(session(today.minusDays(2), 7, 5)))
         assertEquals(0, result.minutes)
         assertEquals(0, result.streak.current)
     }
@@ -215,7 +218,66 @@ class TodayAndStreakTest {
     @Test
     fun `rest day goal is passed through`() {
         val goal = Goal(20, setOf(DayOfWeek.MONDAY))
-        val result = run(FakeSource(SessionRead.Read(emptyList())), goal = goal) as TodayResult.Ready
+        val result = run(FakeSource(SessionRead.Read(listOf(session(today, 7, 5)))), goal = goal) as TodayResult.Ready
         assertEquals(goal, result.goal)
+    }
+
+    private fun nothing(access: HistoryAccess = since, sessions: List<Session> = emptyList()) =
+        run(FakeSource(SessionRead.Read(sessions)), access)
+
+    @Test
+    fun `whole history has no readable-from day`() {
+        assertEquals(null, ready(daysUpTo(today, 3), access = HistoryAccess.Whole).readableFrom)
+    }
+
+    @Test
+    fun `a cutoff at midnight gives that day as readable-from`() {
+        assertEquals(readableFrom, ready(daysUpTo(today, 3)).readableFrom)
+    }
+
+    @Test
+    fun `a future cutoff gives today and nothing recorded without session`() {
+        val access = HistoryAccess.Since(midnight(today.plusDays(5)))
+        assertEquals(today, ready(daysUpTo(today, 1), access = access).readableFrom)
+        assertEquals(TodayResult.NothingRecorded(everyDay, today), nothing(access))
+    }
+
+    @Test
+    fun `a cutoff 30 days before a grant made today gives about today minus 29`() {
+        val access = HistoryAccess.Since(today.atTime(12, 0).atZone(paris).toInstant().minus(Duration.ofHours(30 * 24)))
+        assertEquals(today.minusDays(29), ready(daysUpTo(today, 3), access = access).readableFrom)
+    }
+
+    @Test
+    fun `nothing recorded starts at the window with whole history`() {
+        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart), nothing(HistoryAccess.Whole))
+    }
+
+    @Test
+    fun `nothing recorded starts at the first readable day with a recent cutoff`() {
+        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom), nothing())
+    }
+
+    @Test
+    fun `nothing recorded never starts before the window with an old cutoff`() {
+        val access = HistoryAccess.Since(midnight(today.minusDays(400)))
+        assertEquals(TodayResult.NothingRecorded(everyDay, windowStart), nothing(access))
+    }
+
+    @Test
+    fun `sessions only on hidden days give nothing recorded`() {
+        val hidden = listOf(session(readableFrom.minusDays(1), 7, 30))
+        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom), nothing(sessions = hidden))
+    }
+
+    @Test
+    fun `a session of zero minutes gives nothing recorded`() {
+        assertEquals(TodayResult.NothingRecorded(everyDay, readableFrom), nothing(sessions = listOf(session(today, 7, 0))))
+    }
+
+    @Test
+    fun `a short session ten days ago is ready with zero minutes`() {
+        val result = nothing(HistoryAccess.Whole, listOf(session(today.minusDays(10), 7, 5)))
+        assertEquals(0, (result as TodayResult.Ready).minutes)
     }
 }
