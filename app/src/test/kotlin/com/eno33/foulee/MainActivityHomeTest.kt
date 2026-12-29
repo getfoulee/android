@@ -378,4 +378,79 @@ class MainActivityHomeTest {
         start()
         rule.onNodeWithText("missing or needs an update", substring = true).assertExists()
     }
+
+    private fun advanceMinutes(minutes: Long) {
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMinutes(minutes))
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun `the day changing while resumed shows loading and reads with the new date`() {
+        var n = 0
+        val seen = mutableListOf<DayRange>()
+        val never = CompletableDeferred<SessionRead>()
+        app.sessions = object : SessionSource {
+            override suspend fun sessions(days: DayRange, zone: ZoneId): SessionRead {
+                seen += days
+                return if (n++ == 0) today(25) else never.await()
+            }
+        }
+        start()
+        rule.onNodeWithContentDescription("25 of 20 minutes today").assertExists()
+        app.clock = Clock.fixed(Instant.parse("2026-12-29T10:00:00Z"), ZoneOffset.UTC)
+        advanceMinutes(1)
+        rule.onNodeWithContentDescription("Loading").assertExists()
+        rule.onNodeWithContentDescription("25 of 20 minutes today").assertDoesNotExist()
+        assertEquals(2, seen.size)
+        assertTrue(seen[1] != seen[0])
+    }
+
+    @Test
+    fun `a read started before midnight is cancelled when the day changes`() {
+        var cancelled = false
+        var n = 0
+        app.sessions = Source {
+            if (n++ == 0) {
+                try {
+                    CompletableDeferred<SessionRead>().await()
+                } finally {
+                    cancelled = true
+                }
+            } else {
+                CompletableDeferred<SessionRead>().await()
+            }
+        }
+        start()
+        app.clock = Clock.fixed(Instant.parse("2026-12-29T10:00:00Z"), ZoneOffset.UTC)
+        advanceMinutes(1)
+        assertTrue(cancelled)
+        assertEquals(2, n)
+    }
+
+    @Test
+    fun `a new zone on the same date while resumed shows loading and reads with the zone`() {
+        var n = 0
+        val zones = mutableListOf<ZoneId>()
+        val never = CompletableDeferred<SessionRead>()
+        app.sessions = object : SessionSource {
+            override suspend fun sessions(days: DayRange, zone: ZoneId): SessionRead {
+                zones += zone
+                return if (n++ == 0) today(25) else never.await()
+            }
+        }
+        start()
+        app.clock = Clock.fixed(Instant.parse("2026-12-28T10:00:00Z"), ZoneId.of("America/New_York"))
+        advanceMinutes(1)
+        rule.onNodeWithContentDescription("Loading").assertExists()
+        assertEquals(ZoneId.of("America/New_York"), zones.last())
+    }
+
+    @Test
+    fun `nothing changing does not read the sessions again`() {
+        val source = Source { today(25) }
+        app.sessions = source
+        start()
+        advanceMinutes(5)
+        assertEquals(1, source.calls)
+    }
 }

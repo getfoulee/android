@@ -22,11 +22,14 @@ import com.eno33.foulee.ui.GoalActivity
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.GoalRead
+import com.eno33.foulee.usecase.LocalDay
+import com.eno33.foulee.usecase.localDays
 import com.eno33.foulee.usecase.TodayAndStreak
 import com.eno33.foulee.usecase.TodayResult
 import java.time.LocalDate
-import java.time.ZoneId
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -46,8 +49,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             // Resuming restarts the flow, so it also refreshes the sessions; a save while resumed refreshes at once.
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                // The value is read again inside refresh, so a retry also reads the goal first.
-                ports.goals.goal.collect { refresh(it) }
+                combine(ports.goals.goal, localDays(ports.clock), retries) { goal, day, _ -> goal to day }
+                    .collectLatest { (goal, day) -> load(goal, day) }
             }
         }
         setContent {
@@ -70,11 +73,11 @@ class MainActivity : ComponentActivity() {
                     null, AccessState.Granted -> {
                         val shown = home
                         // The date is not read while loading.
-                        val day = shown?.day ?: LocalDate.now(ports.clock())
+                        val day = shown?.day?.date ?: LocalDate.now(ports.clock())
                         HomeScreen(
                             result = shown?.result,
                             today = day,
-                            onRetry = { refresh() },
+                            onRetry = { retries.value++ },
                             onAsk = onAsk,
                             onAskWhole = onAskWhole,
                             onOpenSettings = onOpenSettings,
@@ -83,65 +86,52 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     AccessState.Missing, AccessState.Unavailable, AccessState.Failed ->
-                        AccessScreen(access, onAsk, onOpenSettings, { refresh() }, canOpenSettings)
+                        AccessScreen(access, onAsk, onOpenSettings, { retries.value++ }, canOpenSettings)
                 }
             }
         }
     }
-
-    // Only the latest refresh may write the state.
-    private var check: Job? = null
 
     override fun onResume() {
         super.onResume()
         goalOpening = false
     }
 
-    // A read must not outlive the resumed state: coming back starts a new one.
-    override fun onPause() {
-        check?.cancel()
-        super.onPause()
-    }
+    // Counts the taps on "Try again": a counter, so every tap is a new value.
+    private val retries = MutableStateFlow(0)
 
-    // [emitted] is the goal that triggered the refresh, null for a retry.
-    private fun refresh(emitted: GoalRead? = null) {
-        check?.cancel()
+    // Cancelled by collectLatest when the day, the zone, the goal or a retry changes, so only the latest read writes the state.
+    private suspend fun load(emitted: GoalRead, day: LocalDay) {
         canOpenSettings = settingsIntent.resolveActivity(packageManager) != null
-        // Read once per refresh: the zone must follow the phone.
-        val clock = ports.clock()
-        val date = LocalDate.now(clock)
         // Figures stay only if computed for this day, zone and goal, and are not a failure.
         val shown = home
-        if (shown == null || shown.day != date || shown.zone != clock.zone ||
-            shown.result == TodayResult.Failed || (emitted != null && shown.goal != emitted)
-        ) {
+        if (shown == null || shown.day != day || shown.result == TodayResult.Failed || shown.goal != emitted) {
             home = null
         }
-        check = lifecycleScope.launch {
-            val access = ports.access.state()
-            state = access
-            if (access != AccessState.Granted) {
-                // A result from an earlier grant must not show under a new one.
-                home = null
-                return@launch
-            }
-            val goal = ports.goals.goal.first()
-            val result = when (val read = goal) {
-                is GoalRead.Read -> TodayAndStreak(ports.sessions, ports.history).of(read.goal, date, clock.zone)
-                GoalRead.Failed -> TodayResult.Failed
-            }
-            // Write once, after the re-check: a refused read must not show "Allow access" meanwhile.
-            home = if (result == TodayResult.NotAllowed || result == TodayResult.Unavailable) {
-                // The permission may have been removed meanwhile: let the access screen take over.
-                val again = ports.access.state()
-                state = again
-                // Granted yet refused: the cause is unknown, so offer a retry rather than a permission already given.
-                if (again == AccessState.Granted) Home(TodayResult.Failed, date, clock.zone, goal) else null
-            } else {
-                Home(result, date, clock.zone, goal)
-            }
+        val access = ports.access.state()
+        state = access
+        if (access != AccessState.Granted) {
+            // A result from an earlier grant must not show under a new one.
+            home = null
+            return
+        }
+        // Read again, not the emitted value: after GoalRead.Failed the flow has ended and only this read lets a retry recover.
+        val goal = ports.goals.goal.first()
+        val result = when (val read = goal) {
+            is GoalRead.Read -> TodayAndStreak(ports.sessions, ports.history).of(read.goal, day.date, day.zone)
+            GoalRead.Failed -> TodayResult.Failed
+        }
+        // Write once, after the re-check: a refused read must not show "Allow access" meanwhile.
+        home = if (result == TodayResult.NotAllowed || result == TodayResult.Unavailable) {
+            // The permission may have been removed meanwhile: let the access screen take over.
+            val again = ports.access.state()
+            state = again
+            // Granted yet refused: the cause is unknown, so offer a retry rather than a permission already given.
+            if (again == AccessState.Granted) Home(TodayResult.Failed, day, goal) else null
+        } else {
+            Home(result, day, goal)
         }
     }
 
-    private class Home(val result: TodayResult, val day: LocalDate, val zone: ZoneId, val goal: GoalRead)
+    private class Home(val result: TodayResult, val day: LocalDay, val goal: GoalRead)
 }
