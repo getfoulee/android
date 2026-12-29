@@ -123,6 +123,7 @@ class FouleeThemeTest {
         assertEquals(FouleeShapes(), radii)
         assertEquals(LightColors.ink, onTertiary)
     }
+
     @Test
     fun `material components get our palette and type`() {
         var colors: FouleeColors? = null
@@ -147,15 +148,18 @@ class FouleeThemeTest {
     fun `dark system gets the dark palette`() {
         var colors: FouleeColors? = null
         var background = Color.Unspecified
+        var onTertiary = Color.Unspecified
         rule.runOnUiThread { rule.activity.setContent {
             FouleeTheme {
                 colors = FouleeTheme.colors
                 background = MaterialTheme.colorScheme.background
+                onTertiary = MaterialTheme.colorScheme.onTertiary
             }
         } }
         rule.waitForIdle()
         assertEquals(DarkColors, colors)
         assertEquals(DarkColors.background, background)
+        assertEquals(DarkColors.background, onTertiary)
     }
 
     @Test

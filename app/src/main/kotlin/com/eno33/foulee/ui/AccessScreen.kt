@@ -27,6 +27,7 @@ fun AccessScreen(
     onRetry: () -> Unit,
     canOpenSettings: Boolean,
 ) {
+    val gutter = FouleeTheme.space.onboardingGutter
     Surface(modifier = Modifier.fillMaxSize()) {
         when (state) {
             null, AccessState.Granted ->
@@ -37,7 +38,7 @@ fun AccessScreen(
             AccessState.Missing -> Message(
                 title = R.string.access_missing_title,
                 body = listOf(R.string.access_missing_read, R.string.access_missing_why),
-                gutter = FouleeTheme.space.onboardingGutter,
+                gutter = gutter,
             ) {
                 Button(onClick = onAsk) { Text(stringResource(R.string.access_allow)) }
                 if (canOpenSettings) OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.access_open_settings)) }
@@ -45,14 +46,14 @@ fun AccessScreen(
             AccessState.Unavailable -> Message(
                 title = R.string.access_unavailable_title,
                 body = listOf(R.string.access_unavailable_body),
-                gutter = FouleeTheme.space.onboardingGutter,
+                gutter = gutter,
             ) {
                 if (canOpenSettings) Button(onClick = onOpenSettings) { Text(stringResource(R.string.access_open_settings)) }
             }
             AccessState.Failed -> Message(
                 title = R.string.access_failed_title,
                 body = listOf(R.string.access_failed_body),
-                gutter = FouleeTheme.space.onboardingGutter,
+                gutter = gutter,
             ) {
                 Button(onClick = onRetry) { Text(stringResource(R.string.access_retry)) }
             }

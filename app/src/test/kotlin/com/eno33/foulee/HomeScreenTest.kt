@@ -5,11 +5,13 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.WeekStrip
@@ -129,6 +131,12 @@ class HomeScreenTest {
         show(TodayResult.Failed)
         rule.onNodeWithText("Try again").performClick()
         assertEquals(listOf("retry"), calls)
+    }
+
+    @Test
+    fun `failed sits on the plain gutter`() {
+        show(TodayResult.Failed)
+        assertEquals(20.dp, rule.onNodeWithText("Try again").getBoundsInRoot().left)
     }
 
     @Test

@@ -1,6 +1,8 @@
 package com.eno33.foulee.ui
 
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.getBoundsInRoot
@@ -21,11 +23,10 @@ class MessageTest {
     @get:Rule
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
-    private fun left(gutter: androidx.compose.ui.unit.Dp?): androidx.compose.ui.unit.Dp {
+    private fun left(message: @Composable () -> Unit): Dp {
         rule.runOnUiThread { rule.activity.setContent {
             FouleeTheme {
-                if (gutter == null) Message(R.string.home_failed_title, emptyList()) { Text("action") }
-                else Message(R.string.home_failed_title, emptyList(), gutter) { Text("action") }
+                message()
             }
         } }
         rule.waitForIdle()
@@ -34,11 +35,11 @@ class MessageTest {
 
     @Test
     fun `message uses the plain gutter unless the caller passes one`() {
-        assertEquals(20.dp, left(null))
+        assertEquals(20.dp, left { Message(R.string.home_failed_title, emptyList()) { Text("action") } })
     }
 
     @Test
     fun `message uses the gutter the caller passes`() {
-        assertEquals(24.dp, left(24.dp))
+        assertEquals(24.dp, left { Message(R.string.home_failed_title, emptyList(), 24.dp) { Text("action") } })
     }
 }
