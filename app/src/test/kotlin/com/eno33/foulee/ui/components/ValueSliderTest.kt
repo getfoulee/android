@@ -3,17 +3,21 @@ package com.eno33.foulee.ui.components
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
@@ -41,17 +45,18 @@ class ValueSliderTest {
         rule.waitForIdle()
     }
 
-    private fun show(value: Int, enabled: Boolean = true) {
+    private fun show(value: Int, enabled: Boolean = true, applyChange: Boolean = true) {
         calls.clear()
         rule.runOnUiThread {
             rule.activity.setContent {
                 FouleeTheme {
+                    var shown by remember { mutableIntStateOf(value) }
                     Box(Modifier.width(372.dp)) {
-                            ValueSlider(
-                                value = value, choices = 10..60 step 5, valueText = "$value", unitText = "minutes",
-                                minLabel = "10 min", maxLabel = "60 min", color = Color.Red,
-                                onChange = { calls += it }, enabled = enabled,
-                            )
+                        ValueSlider(
+                            value = shown, choices = 10..60 step 5, valueText = "$shown", unitText = "minutes",
+                            minLabel = "10 min", maxLabel = "60 min", color = Color.Red,
+                            onChange = { calls += it; if (applyChange) shown = it }, enabled = enabled,
+                        )
                     }
                 }
             }
@@ -91,7 +96,7 @@ class ValueSliderTest {
 
     @Test
     fun `set progress snaps to a choice and ignores the value already shown`() {
-        show(30)
+        show(30, applyChange = false)
         setProgress(35f)
         setProgress(30f)
         assertEquals(listOf(35), calls)
@@ -104,16 +109,26 @@ class ValueSliderTest {
         assertEquals(emptyList<Int>(), calls)
     }
 
+
+    @Test
+    fun `a drag inside the same step calls nothing`() {
+        show(30)
+        rule.onNode(slider).performTouchInput { down(Offset(151f, centerY)); moveBy(Offset(5f, 0f)); up() }
+        assertEquals(emptyList<Int>(), calls)
+    }
+
+    @Test
+    fun `the thumb returns to the value when the parent ignores the change`() {
+        show(30, applyChange = false)
+        rule.onNode(slider).performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        assertEquals(listOf(60), calls)
+        assertEquals(30f, rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current)
+    }
     @Test
     fun `disabled slider ignores drags`() {
         show(30, enabled = false)
         rule.onNode(slider).performTouchInput { swipeRight() }
         assertEquals(emptyList<Int>(), calls)
-    }
-
-    @Test
-    fun `increase action is exposed for keyboard and talkback`() {
-        show(30)
-        rule.onNode(slider).assert(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
     }
 }

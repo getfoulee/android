@@ -1,21 +1,20 @@
 package com.eno33.foulee.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +33,7 @@ private val THUMB_SIZE = 18.dp
  * Big [valueText] with its [unitText], then a slider that snaps to [choices], then the labels of both ends,
  * as the activity card of `design/screens/Objectif.png`. [onChange] gets a value of [choices] only, once when the thumb is released (or a step is taken), and only
  * when it differs from [value]. Keyboard and TalkBack step by one choice and read `valueText unitText`.
- * [value] must be one of [choices].
+ * [value] must be one of [choices], and [choices] ascending with two values or more.
  */
 @Composable
 fun ValueSlider(
@@ -58,9 +57,10 @@ fun ValueSlider(
         disabledActiveTrackColor = color,
         disabledInactiveTrackColor = colors.track,
     )
+    require(choices.step > 0 && choices.first < choices.last) { "choices must be ascending with at least two values" }
     val steps = (choices.last - choices.first) / choices.step
-    val state = remember(choices) { SliderState(value.toFloat(), steps - 1, choices.first.toFloat()..choices.last.toFloat()) }
-    LaunchedEffect(value) { state.value = value.toFloat() }
+    // New state whenever the parent applies a value; a dropped change is undone on release below.
+    val state = remember(choices, value) { SliderState(value.toFloat(), steps - 1, choices.first.toFloat()..choices.last.toFloat()) }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(valueText, style = FouleeTheme.type.display, color = colors.ink, maxLines = 1)
@@ -77,7 +77,7 @@ fun ValueSlider(
             onValueChange = { state.value = it },
             onValueChangeFinished = {
                 val next = choices.first + ((state.value - choices.first) / choices.step).roundToInt() * choices.step
-                state.value = next.toFloat()
+                state.value = value.toFloat()
                 if (next != value) onChange(next)
             },
             modifier = Modifier.fillMaxWidth().semantics { stateDescription = "$valueText $unitText" },
@@ -100,8 +100,8 @@ fun ValueSlider(
             },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(minLabel, style = FouleeTheme.type.footnote, color = colors.ink)
-            Text(maxLabel, style = FouleeTheme.type.footnote, color = colors.ink)
+            Text(minLabel, style = FouleeTheme.type.footnote, color = colors.secondaryText)
+            Text(maxLabel, style = FouleeTheme.type.footnote, color = colors.secondaryText)
         }
     }
 }
