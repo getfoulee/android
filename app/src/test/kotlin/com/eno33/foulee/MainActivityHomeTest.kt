@@ -274,7 +274,7 @@ class MainActivityHomeTest {
     fun `the goal action opens the goal screen`() {
         app.sessions = Source { today(15) }
         start()
-        rule.onNodeWithText("Change your goal").performClick()
+        rule.onNodeWithContentDescription("Change your goal").performClick()
         scenario.onActivity {
             val started = shadowOf(it).nextStartedActivity
             assertEquals(ComponentName(it, GoalActivity::class.java), started.component)
@@ -311,8 +311,8 @@ class MainActivityHomeTest {
     fun `two quick taps on the goal action start one goal screen`() {
         app.sessions = Source { today(15) }
         start()
-        rule.onNodeWithText("Change your goal").performClick()
-        rule.onNodeWithText("Change your goal").performClick()
+        rule.onNodeWithContentDescription("Change your goal").performClick()
+        rule.onNodeWithContentDescription("Change your goal").performClick()
         scenario.onActivity {
             val shadow = shadowOf(it)
             assertEquals(ComponentName(it, GoalActivity::class.java), shadow.nextStartedActivity.component)
@@ -324,10 +324,10 @@ class MainActivityHomeTest {
     fun `the goal action works again after coming back`() {
         app.sessions = Source { today(15) }
         start()
-        rule.onNodeWithText("Change your goal").performClick()
+        rule.onNodeWithContentDescription("Change your goal").performClick()
         scenario.onActivity { shadowOf(it).nextStartedActivity }
         comeBack()
-        rule.onNodeWithText("Change your goal").performClick()
+        rule.onNodeWithContentDescription("Change your goal").performClick()
         scenario.onActivity {
             assertEquals(ComponentName(it, GoalActivity::class.java), shadowOf(it).nextStartedActivity.component)
         }

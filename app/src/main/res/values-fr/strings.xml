@@ -29,14 +29,27 @@
     <string name="goal_read_failed">Ton objectif n’a pas pu être lu, donc il ne peut pas être modifié pour le moment. Ferme cet écran et rouvre-le.</string>
     <string name="home_loading">Chargement</string>
     <string name="home_change_goal">Changer ton objectif</string>
-    <string name="home_today_label">Minutes d’activité aujourd’hui</string>
-    <string name="home_goal_of">sur %1$s</string>
-    <string name="home_streak_label">Jours d’affilée</string>
+    <string name="home_title">Aujourd’hui</string>
+    <string name="home_hero_left">Encore %1$d min</string>
+    <string name="home_hero_left_line">pour atteindre ton objectif</string>
+    <string name="home_hero_reached">Objectif atteint</string>
+    <string name="home_hero_reached_line">Bravo, %1$d min d’activité</string>
+    <string name="home_hero_rest">Jour de repos</string>
+    <string name="home_hero_rest_line">Pas de séance prévue aujourd’hui — profite de ta pause.</string>
+    <string name="home_hero_rest_moved_line">Pas de séance prévue, et tu bouges quand même&#160;: bravo.</string>
+    <string name="home_track_minutes">%1$d / %2$d min</string>
+    <plurals name="home_badge_days">
+        <item quantity="one">%1$d j</item>
+        <item quantity="many">%1$d j</item>
+        <item quantity="other">%1$d j</item>
+    </plurals>
+    <plurals name="home_badge_days_at_least">
+        <item quantity="one">%1$d+ j</item>
+        <item quantity="many">%1$d+ j</item>
+        <item quantity="other">%1$d+ j</item>
+    </plurals>
     <string name="home_streak_starts_today">Le compte commence aujourd’hui</string>
-    <string name="home_record">Record&#160;: %1$d</string>
-    <string name="home_record_at_least">Record&#160;: au moins %1$d</string>
     <string name="home_nothing_since">Rien depuis le %1$s</string>
-    <string name="home_goal">Objectif&#160;: %1$s</string>
     <string name="home_spoken_today">%1$d sur %2$s aujourd’hui</string>
     <string name="home_spoken_streak_record">%1$s, %2$s</string>
     <plurals name="home_spoken_streak">

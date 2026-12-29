@@ -35,7 +35,7 @@ class HomeScreenTest {
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
     private val today = LocalDate.of(2026, 12, 29)
-    private val goal = Goal(20, emptySet())
+    private val goal = Goal(20, setOf(java.time.DayOfWeek.TUESDAY))
     private val week = WeekStrip.of(emptyMap(), goal, today)
     private val calls = mutableListOf<String>()
 
@@ -77,38 +77,35 @@ class HomeScreenTest {
     @Test
     fun `ready shows minutes against goal, streak and record`() {
         show(ready(Streak(4, 9, false)))
-        rule.onNodeWithText("12", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("of 20 minutes", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("4", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("Record: 9", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("12 / 20 min", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("8 min to go", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("4 days", useUnmergedTree = true).assertExists()
     }
 
     @Test
     fun `a streak at least reads with a plus and an at least record`() {
         show(ready(Streak(30, 30, true), readableFrom = today.minusDays(29)))
-        rule.onNodeWithText("30+", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("Record: at least 30", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("30+ days", useUnmergedTree = true).assertExists()
     }
 
     @Test
     fun `a shorter streak at least reads with a plus`() {
         show(ready(Streak(12, 12, true), readableFrom = today.minusDays(11), minutes = 5))
-        rule.onNodeWithText("12+", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("12+ days", useUnmergedTree = true).assertExists()
     }
 
     @Test
     fun `the count starts today when the first readable day is today`() {
         show(ready(Streak(0, 0, false), readableFrom = today))
-        rule.onNodeWithText("The count starts today", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("0", useUnmergedTree = true).assertDoesNotExist()
-        rule.onNodeWithText("Days in a row", useUnmergedTree = true).assertDoesNotExist()
+        said("The count starts today").assertExists()
+        rule.onNodeWithText("0 days", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
-    fun `a real break shows zero and an at least record`() {
+    fun `a real break hides the zero and still speaks the at least record`() {
         show(ready(Streak(0, 6, false), readableFrom = today.minusDays(20)))
-        rule.onNodeWithText("0", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("Record: at least 6", useUnmergedTree = true).assertExists()
+        said("0 days in a row, record at least 6 days").assertExists()
+        rule.onNodeWithText("0 days", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithText("The count starts today", useUnmergedTree = true).assertDoesNotExist()
     }
 
@@ -117,7 +114,6 @@ class HomeScreenTest {
         val since = today.minusDays(378)
         show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
         rule.onNodeWithText("Nothing since ${date(since)}").assertExists()
-        rule.onNodeWithText("Goal: 20 minutes").assertExists()
         rule.onNodeWithText("nothing recorded yet", substring = true, ignoreCase = true).assertDoesNotExist()
     }
 
@@ -126,7 +122,6 @@ class HomeScreenTest {
         val since = today.minusDays(29)
         show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
         rule.onNodeWithText("Nothing since ${date(since)}").assertExists()
-        rule.onNodeWithText("Goal: 20 minutes").assertExists()
     }
 
     @Test
@@ -153,9 +148,8 @@ class HomeScreenTest {
     @Config(qualifiers = "fr")
     fun `ready is in French`() {
         show(ready(Streak(4, 9, false)))
-        rule.onNodeWithText("sur 20 minutes", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("Record : 9", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("Jours d’affilée", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("12 / 20 min", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("4 j", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -164,7 +158,6 @@ class HomeScreenTest {
         val since = today.minusDays(29)
         show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
         rule.onNodeWithText("Rien depuis le ${date(since, Locale.FRENCH)}").assertExists()
-        rule.onNodeWithText("Objectif : 20 minutes").assertExists()
     }
 
     @Test
@@ -218,9 +211,10 @@ class HomeScreenTest {
     }
 
     private fun assertWholeReadyReachable() {
-        listOf("12", "Minutes today", "of 20 minutes", "4", "Days in a row", "Record: 9").forEach {
+        listOf("12 / 20 min", "4 days").forEach {
             rule.onNodeWithText(it, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         }
+        rule.onNodeWithContentDescription("Change your goal").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -308,9 +302,10 @@ class HomeScreenTest {
     @Config(qualifiers = "w320dp-h640dp")
     fun `the prompt buttons are reachable at the largest font size`() {
         show(askingStreak, fontScale = 2f)
-        listOf("Read the full history", settingsEn, "Change your goal").forEach {
+        listOf("Read the full history", settingsEn).forEach {
             rule.onNodeWithText(it).performScrollTo().assertIsDisplayed()
         }
+        rule.onNodeWithContentDescription("Change your goal").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -337,7 +332,7 @@ class HomeScreenTest {
         listOf(ready(Streak(1, 1, false)), TodayResult.NothingRecorded(goal, today, canAskWhole = false, week = week)).forEach {
             calls.clear()
             show(it)
-            rule.onNodeWithText("Change your goal").performScrollTo().performClick()
+            rule.onNodeWithContentDescription("Change your goal").performScrollTo().performClick()
             assertEquals(listOf("goal"), calls)
         }
     }
@@ -346,7 +341,7 @@ class HomeScreenTest {
     fun `the goal action is absent while loading and after a failure`() {
         listOf(null, TodayResult.Failed).forEach {
             show(it)
-            rule.onNodeWithText("Change your goal").assertDoesNotExist()
+            rule.onNodeWithContentDescription("Change your goal").assertDoesNotExist()
         }
     }
 }
