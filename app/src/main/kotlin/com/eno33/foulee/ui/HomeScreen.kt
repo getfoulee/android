@@ -23,10 +23,14 @@ import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.ui.components.PrimaryPill
 import com.eno33.foulee.ui.components.SecondaryPill
 import com.eno33.foulee.ui.home.HomeTop
+import com.eno33.foulee.ui.home.LastOutingBanner
+import com.eno33.foulee.ui.home.NothingSinceBanner
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.TodayResult
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -35,6 +39,8 @@ import java.time.format.FormatStyle
 fun HomeScreen(
     result: TodayResult?,
     today: LocalDate,
+    now: Instant,
+    zone: ZoneId,
     onRetry: () -> Unit,
     onAsk: () -> Unit,
     onAskWhole: () -> Unit,
@@ -69,6 +75,7 @@ fun HomeScreen(
             }
             val spokenToday = stringResource(R.string.home_spoken_today, result.minutes, minutes(result.goal))
             HomeTop(result.minutes, result.goal, result.streak, spokenToday, spokenStreak, today, onOpenGoal)
+            result.lastOuting?.let { LastOutingBanner(it, now, zone) }
             if (result.canAskWhole && atLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
         is TodayResult.NothingRecorded -> Page {
@@ -77,7 +84,7 @@ fun HomeScreen(
             val since = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                 .withLocale(LocalConfiguration.current.locales[0])
                 .format(result.since)
-            Text(stringResource(R.string.home_nothing_since, since), style = FouleeTheme.type.title2, color = FouleeTheme.colors.ink)
+            NothingSinceBanner(stringResource(R.string.home_nothing_since, since))
             if (result.canAskWhole) AskWhole(R.string.home_whole_why_nothing, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
         TodayResult.NotAllowed -> AccessScreen(AccessState.Missing, onAsk, onOpenSettings, onRetry, canOpenSettings)
@@ -96,14 +103,16 @@ private fun minutes(goal: Goal): String = pluralStringResource(R.plurals.goal_mi
 @Composable
 private fun Page(content: @Composable () -> Unit) {
     Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
-        ScreenColumn(title = null, spacing = 8.dp) { content() }
+        ScreenColumn(title = null, spacing = FouleeTheme.space.sectionGap) { content() }
     }
 }
 
 @Composable
 private fun AskWhole(@StringRes why: Int, onAskWhole: () -> Unit, onOpenSettings: () -> Unit, canOpenSettings: Boolean) {
-    Text(stringResource(why), style = FouleeTheme.type.body, color = FouleeTheme.colors.secondaryText)
-    PrimaryPill(stringResource(R.string.home_whole_action), onClick = onAskWhole)
-    // Health Connect may stop showing its dialog after a refusal, and the app cannot tell.
-    if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings)
+    Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.textToPill)) {
+        Text(stringResource(why), style = FouleeTheme.type.callout, color = FouleeTheme.colors.secondaryText)
+        SecondaryPill(stringResource(R.string.home_whole_action), onClick = onAskWhole)
+        // Health Connect may stop showing its dialog after a refusal, and the app cannot tell.
+        if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings)
+    }
 }

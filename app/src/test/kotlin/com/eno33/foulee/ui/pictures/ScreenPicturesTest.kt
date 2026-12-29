@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.LastOuting
+import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.WeekStrip
 import com.eno33.foulee.ui.AccessScreen
@@ -34,7 +36,9 @@ import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.TodayResult
 import java.io.File
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -57,19 +61,19 @@ class ScreenPicturesTest {
 
     @Composable
     private fun Home(result: TodayResult) = HomeScreen(
-        result, today,
+        result, today, Instant.parse("2026-12-29T10:00:00Z"), ZoneOffset.UTC,
         onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {}, onOpenGoal = {},
         canOpenSettings = true,
     )
 
     @Test
     fun main() = picture("Main", 1130) {
-        Home(TodayResult.Ready(18, goal30, Streak(current = 12, best = 12, isAtLeast = false), readableFrom = null, canAskWhole = false, week = week, lastOuting = null))
+        Home(TodayResult.Ready(18, goal30, Streak(current = 12, best = 12, isAtLeast = false), readableFrom = null, canAskWhole = false, week = week, lastOuting = LastOuting(Sport.Running, Instant.parse("2026-12-29T08:00:00Z"), 18)))
     }
 
     @Test
     fun accueilSombre() = picture("AccueilSombre", 1263) {
-        Home(TodayResult.Ready(34, goal30, Streak(current = 30, best = 30, isAtLeast = true), readableFrom = today.minusDays(30), canAskWhole = true, week = week, lastOuting = null))
+        Home(TodayResult.Ready(34, goal30, Streak(current = 30, best = 30, isAtLeast = true), readableFrom = today.minusDays(30), canAskWhole = true, week = week, lastOuting = LastOuting(Sport.Hiking, Instant.parse("2026-12-29T08:00:00Z"), 34)))
     }
 
     @Test

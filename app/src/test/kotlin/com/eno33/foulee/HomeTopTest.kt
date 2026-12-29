@@ -15,7 +15,9 @@ import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.TodayResult
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -39,7 +41,7 @@ class HomeTopTest {
         rule.activity.setContent {
             FouleeTheme {
                 HomeScreen(
-                    result, today, onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {},
+                    result, today, Instant.parse("2026-12-29T10:00:00Z"), ZoneOffset.UTC, onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {},
                     onOpenGoal = { calls += "goal" }, canOpenSettings = true,
                 )
             }

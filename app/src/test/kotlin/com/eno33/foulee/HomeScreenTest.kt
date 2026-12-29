@@ -13,13 +13,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.LastOuting
+import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.WeekStrip
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.usecase.TodayResult
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -37,6 +41,8 @@ class HomeScreenTest {
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
     private val today = LocalDate.of(2026, 12, 29)
+    private val now = Instant.parse("2026-12-29T10:00:00Z")
+    private val zone = ZoneOffset.UTC
     private val goal = Goal(20, setOf(java.time.DayOfWeek.TUESDAY))
     private val week = WeekStrip.of(emptyMap(), goal, today)
     private val calls = mutableListOf<String>()
@@ -47,7 +53,7 @@ class HomeScreenTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale ?: density.fontScale)) {
                 FouleeTheme {
                     HomeScreen(
-                        result, today,
+                        result, today, now, zone,
                         onRetry = { calls += "retry" },
                         onAsk = { calls += "ask" },
                         onAskWhole = { calls += "whole" },
@@ -115,7 +121,7 @@ class HomeScreenTest {
     fun `nothing recorded over the whole history says since the first day`() {
         val since = today.minusDays(378)
         show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
-        rule.onNodeWithText("Nothing since ${date(since)}").assertExists()
+        rule.onNodeWithText("Nothing since ${date(since)}", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("nothing recorded yet", substring = true, ignoreCase = true).assertDoesNotExist()
     }
 
@@ -123,7 +129,7 @@ class HomeScreenTest {
     fun `nothing recorded with a limited history says since the first readable day`() {
         val since = today.minusDays(29)
         show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
-        rule.onNodeWithText("Nothing since ${date(since)}").assertExists()
+        rule.onNodeWithText("Nothing since ${date(since)}", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -165,7 +171,7 @@ class HomeScreenTest {
     fun `nothing recorded is in French`() {
         val since = today.minusDays(29)
         show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
-        rule.onNodeWithText("Rien depuis le ${date(since, Locale.FRENCH)}").assertExists()
+        rule.onNodeWithText("Rien depuis le ${date(since, Locale.FRENCH)}", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -245,6 +251,114 @@ class HomeScreenTest {
         rule.onNodeWithText(streakReasonEn).assertExists()
         rule.onNodeWithText("Read the full history").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(listOf("whole"), calls)
+    }
+
+
+    private fun readyWith(outing: LastOuting?) =
+        TodayResult.Ready(12, goal, Streak(4, 9, false), null, false, week = week, lastOuting = outing)
+
+    @Test
+    fun `a walk this morning shows the banner`() {
+        show(readyWith(LastOuting(Sport.Walking, Instant.parse("2026-12-29T08:00:00Z"), 18)))
+        said("Last outing, Walk, this morning, 18 minutes").assertExists()
+        rule.onNodeWithText("LAST OUTING", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Walk", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("This morning · 18 min", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a strength session yesterday evening is a session`() {
+        show(readyWith(LastOuting(Sport.Strength, Instant.parse("2026-12-28T19:00:00Z"), 45)))
+        rule.onNodeWithText("LAST SESSION", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Yesterday evening · 45 min", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `an unnamed sport is a session`() {
+        show(readyWith(LastOuting(null, Instant.parse("2026-12-29T08:00:00Z"), 5)))
+        rule.onNodeWithText("LAST SESSION", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Session", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `above an hour the duration shows hours and minutes`() {
+        show(readyWith(LastOuting(Sport.Cycling, Instant.parse("2026-12-29T08:00:00Z"), 68)))
+        rule.onNodeWithText("This morning · 1 hr, 8 min", useUnmergedTree = true).assertExists()
+        said("Last outing, Bike, this morning, 1 hour and 8 minutes").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `the banner is in French`() {
+        show(readyWith(LastOuting(Sport.Running, Instant.parse("2026-12-29T08:00:00Z"), 68)))
+        rule.onNodeWithText("DERNIÈRE SORTIE", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Course", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Ce matin · 1 h 08", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `no last outing draws no banner`() {
+        show(readyWith(null))
+        rule.onNodeWithText("LAST", substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `nothing recorded draws the banner with the since title`() {
+        val since = today.minusDays(29)
+        show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
+        rule.onNodeWithText("LAST SESSION", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Nothing since ${date(since)}", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `an outing three days ago names the weekday with a capital`() {
+        show(readyWith(LastOuting(Sport.Running, Instant.parse("2026-12-26T08:00:00Z"), 30)))
+        rule.onNodeWithText("Saturday · 30 min", useUnmergedTree = true).assertExists()
+        said("Last outing, Run, Saturday, 30 minutes").assertExists()
+    }
+
+    @Test
+    fun `an outing ten days ago names the date`() {
+        show(readyWith(LastOuting(Sport.Running, Instant.parse("2026-12-19T08:00:00Z"), 30)))
+        rule.onNodeWithText("December 19 · 30 min", useUnmergedTree = true).assertExists()
+        said("Last outing, Run, December 19, 30 minutes").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `an outing ten days ago names the date in French`() {
+        show(readyWith(LastOuting(Sport.Running, Instant.parse("2026-12-19T08:00:00Z"), 30)))
+        rule.onNodeWithText("19 décembre · 30 min", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a whole hour shows hours only and is spoken as one hour`() {
+        show(readyWith(LastOuting(Sport.Cycling, Instant.parse("2026-12-29T08:00:00Z"), 60)))
+        rule.onNodeWithText("This morning · 1 hr", useUnmergedTree = true).assertExists()
+        said("Last outing, Bike, this morning, 1 hour").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `a whole hour in French`() {
+        show(readyWith(LastOuting(Sport.Walking, Instant.parse("2026-12-29T08:00:00Z"), 60)))
+        rule.onNodeWithText("Ce matin · 1 h", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Marche", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `a walk this morning in French`() {
+        show(readyWith(LastOuting(Sport.Walking, Instant.parse("2026-12-29T08:00:00Z"), 18)))
+        rule.onNodeWithText("Marche", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Ce matin · 18 min", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `the banner grows at the largest font size and stays whole`() {
+        show(readyWith(LastOuting(Sport.Hiking, Instant.parse("2026-12-29T08:00:00Z"), 68)), fontScale = 2f)
+        rule.onNodeWithText("This morning · 1 hr, 8 min", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        assertWholeReadyReachable()
     }
 
     private val streakReasonEn = "Your streak may go back further than Foulée can read. Allow the full history to let Foulée see more of it."

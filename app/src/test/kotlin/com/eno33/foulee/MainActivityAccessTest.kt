@@ -39,13 +39,13 @@ class MainActivityAccessTest {
 
     @Test
     fun `granted shows the home screen`() {
-        rule.onNodeWithText("Nothing since", substring = true).assertExists()
+        rule.onNodeWithText("Nothing since", substring = true, useUnmergedTree = true).assertExists()
         rule.onNodeWithText("Allow access").assertDoesNotExist()
     }
 
     @Test
     fun `access removed while in the background shows the missing state on return`() {
-        rule.onNodeWithText("Nothing since", substring = true).assertExists()
+        rule.onNodeWithText("Nothing since", substring = true, useUnmergedTree = true).assertExists()
         resumeWith(AccessState.Missing)
         rule.onNodeWithText("Allow access").assertExists()
     }
