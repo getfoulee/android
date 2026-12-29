@@ -120,7 +120,6 @@ below were checked on 2026-12-28.
 - The removal of the anchor is written with `commit()`, not `apply()` (#116). With `apply()` the
   change stays in memory and the process may end before the disk write, so the old anchor comes
   back (seen by `RegrantChecks` on an emulator). `clear()` returns whether the write is durable;
-  if not, `access()` returns `Failed`, never `NotAllowed`. It runs on the caller's thread, but only
-  when no health permission is left, and the file holds one `Long`, so the cost is one small disk
-  write. Not verified: the main-thread cost on a real phone, and the fix itself on an emulator
-  (the board reruns `RegrantChecks`).
+  if not, `access()` returns `Failed`, never `NotAllowed`. The write runs on `Dispatchers.IO`
+  (injected for tests), not on the main thread that calls `access()`. Not verified: the fix itself
+  on an emulator (the board reruns `RegrantChecks`).

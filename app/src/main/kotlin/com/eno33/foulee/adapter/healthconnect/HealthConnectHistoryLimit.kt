@@ -2,6 +2,7 @@ package com.eno33.foulee.adapter.healthconnect
 
 import android.content.Context
 import android.os.RemoteException
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
@@ -13,6 +14,9 @@ import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal sealed interface GrantRead {
     data object Unavailable : GrantRead
@@ -33,7 +37,7 @@ internal interface AnchorStore {
     fun write(instant: Instant)
 
     /** True when the removal is durable: the process may end right after. */
-    fun clear(): Boolean
+    suspend fun clear(): Boolean
 }
 
 internal class HealthConnectHistoryLimit(
@@ -64,7 +68,7 @@ internal class HealthConnectHistoryLimit(
         }
     }
 
-    private fun decide(read: GrantRead.Granted): HistoryAccess {
+    private suspend fun decide(read: GrantRead.Granted): HistoryAccess {
         if (read.permissions.none { it.startsWith(HEALTH_PREFIX) }) {
             return if (anchors.clear()) HistoryAccess.NotAllowed else HistoryAccess.Failed
         }
@@ -87,20 +91,23 @@ internal class HealthConnectHistoryLimit(
 }
 
 /** Private preferences file, instant as epoch milliseconds. Never backed up (ADR 0005). */
-internal class PreferencesAnchorStore(context: Context) : AnchorStore {
-    private val prefs = context.applicationContext.getSharedPreferences("history_anchor", Context.MODE_PRIVATE)
+internal class PreferencesAnchorStore(
+    private val prefs: SharedPreferences,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+) : AnchorStore {
+    constructor(context: Context) : this(context.applicationContext.getSharedPreferences("history_anchor", Context.MODE_PRIVATE))
 
     override fun read(): Instant? = if (prefs.contains(KEY)) Instant.ofEpochMilli(prefs.getLong(KEY, 0)) else null
 
     override fun write(instant: Instant) = prefs.edit { putLong(KEY, instant.toEpochMilli()) }
 
     // commit(), not apply(): a removal still in memory comes back if the process ends first (#116).
-    // Disk write on the caller's thread, only on the rare no-permission path, one small file (ADR 0005).
-    override fun clear(): Boolean {
+    // Off the main thread: access() runs there, and commit() waits for the disk (ADR 0005).
+    override suspend fun clear(): Boolean = withContext(io) {
         var durable = false
-        // KTX edit() drops the result of commit(), so commit inside the block; its closing apply() has nothing left to write.
+        // KTX edit() drops the result of commit() (lint wants it), so commit inside the block.
         prefs.edit { remove(KEY); durable = commit() }
-        return durable
+        durable
     }
 
     private companion object {
