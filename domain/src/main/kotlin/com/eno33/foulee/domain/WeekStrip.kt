@@ -12,8 +12,9 @@ data class WeekDay(val date: LocalDate, val state: WeekDayState, val isToday: Bo
 /**
  * The ISO week (Monday to Sunday) of `today`, day by day.
  *
- * Same rule as the iOS `WeekStrip`. Unlike iOS, paused days are not removed from the days to come:
- * Android has no pause yet.
+ * Same rule as the iOS `WeekStrip`. Unlike iOS, pauses are left out: Android has none yet. On iOS a
+ * pause also hits lived days (`Recap.swift`): a paused day under goal reads `Rest` and leaves
+ * `plannedDays`, not only the days to come. Future pause work must filter both.
  */
 data class WeekStrip(val days: List<WeekDay>, val keptDays: Int, val plannedDays: Int) {
     companion object {
@@ -33,7 +34,7 @@ data class WeekStrip(val days: List<WeekDay>, val keptDays: Int, val plannedDays
                 }
                 WeekDay(date, state, isToday = date == today)
             }
-            val planned = days.count { goal.isActive(it.date) && (it.state != WeekDayState.Rest) }
+            val planned = days.count { goal.isActive(it.date) }
             return WeekStrip(days, days.count { it.state == WeekDayState.Kept }, planned)
         }
     }

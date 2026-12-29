@@ -63,6 +63,79 @@ class WeekStripTest {
         assertEquals(7, WeekStrip.of(emptyMap(), Goal(30, emptySet()), tuesday).plannedDays)
     }
 
+    private val allDays = DayOfWeek.entries.toSet()
+    private val workWeek = setOf(
+        DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
+    )
+
+    /** Minutes of the week from Monday 2026-12-14, one entry per day lived. */
+    private fun week(vararg minutes: Int): Map<LocalDate, Int> {
+        val first = LocalDate.of(2026, 12, 14)
+        return minutes.withIndex().associate { (i, m) -> first.plusDays(i.toLong()) to m }
+    }
+
+    private fun day(dayOfMonth: Int) = LocalDate.of(2026, 12, dayOfMonth)
+
+    // iOS: WeekStripTests.swift friday
+    @Test
+    fun `friday four days kept, today to do, the weekend to come`() {
+        val strip = WeekStrip.of(week(40, 31, 30, 55, 12), Goal(30, allDays), day(18))
+        val kept = WeekDayState.Kept
+        val upcoming = WeekDayState.Upcoming
+        assertEquals(listOf(kept, kept, kept, kept, WeekDayState.Today, upcoming, upcoming), states(strip))
+        assertEquals(listOf(false, false, false, false, true, false, false), strip.days.map { it.isToday })
+        assertEquals(day(14), strip.days.first().date)
+        assertEquals(day(20), strip.days.last().date)
+        assertEquals(4, strip.keptDays)
+        assertEquals(7, strip.plannedDays)
+    }
+
+    // iOS: WeekStripTests.swift missedAndRest
+    @Test
+    fun `a missed day and a rest day read apart, only active days count`() {
+        val strip = WeekStrip.of(week(45, 5, 30, 35), Goal(30, workWeek), day(17))
+        val upcoming = WeekDayState.Upcoming
+        assertEquals(
+            listOf(WeekDayState.Kept, WeekDayState.Missed, WeekDayState.Kept, WeekDayState.Kept, upcoming, upcoming, upcoming),
+            states(strip),
+        )
+        assertTrue(strip.days[3].isToday)
+        assertEquals(3, strip.keptDays)
+        assertEquals(5, strip.plannedDays)
+    }
+
+    // iOS: WeekStripTests.swift restDay
+    @Test
+    fun `today on a rest day under goal is today, not rest`() {
+        val strip = WeekStrip.of(week(30, 30, 30, 30, 30, 50, 0), Goal(30, workWeek), day(20))
+        val kept = WeekDayState.Kept
+        assertEquals(listOf(kept, kept, kept, kept, kept, WeekDayState.Rest, WeekDayState.Today), states(strip))
+        assertEquals(5, strip.keptDays)
+        assertEquals(5, strip.plannedDays)
+    }
+
+    // iOS: WeekStripTests.swift mondayKept
+    @Test
+    fun `monday goal reached is kept and still today`() {
+        val strip = WeekStrip.of(week(32), Goal(30, allDays), day(14))
+        assertEquals(7, strip.days.size)
+        assertEquals(WeekDayState.Kept, strip.days.first().state)
+        assertTrue(strip.days.first().isToday)
+        assertEquals(1, strip.keptDays)
+    }
+
+    // iOS: WeekStripTests.swift noActiveDays
+    @Test
+    fun `no active day set means every day with minutes lived`() {
+        val strip = WeekStrip.of(week(0, 0, 0), Goal(30, emptySet()), day(16))
+        val upcoming = WeekDayState.Upcoming
+        assertEquals(
+            listOf(WeekDayState.Missed, WeekDayState.Missed, WeekDayState.Today, upcoming, upcoming, upcoming, upcoming),
+            states(strip),
+        )
+        assertEquals(7, strip.plannedDays)
+    }
+
     @Test
     fun `monday starts the week`() {
         val strip = WeekStrip.of(emptyMap(), weekdays, monday)
