@@ -16,13 +16,17 @@ import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.SessionRead
 import com.eno33.foulee.usecase.SessionSource
+import java.time.Clock
 import java.time.Duration
+import java.time.ZoneOffset
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -155,6 +159,55 @@ class MainActivityHomeTest {
         comeBack()
         rule.onNodeWithContentDescription("Loading").assertExists()
         rule.onNodeWithContentDescription("25 of 20 minutes today").assertDoesNotExist()
+    }
+
+    @Test
+    fun `yesterday's figures are not shown as today's after midnight`() {
+        var n = 0
+        val never = CompletableDeferred<SessionRead>()
+        app.sessions = Source { if (n++ == 0) today(25) else never.await() }
+        start()
+        rule.onNodeWithContentDescription("25 of 20 minutes today").assertExists()
+        app.clock = Clock.fixed(Instant.parse("2026-12-29T10:00:00Z"), ZoneOffset.UTC)
+        comeBack()
+        rule.onNodeWithContentDescription("Loading").assertExists()
+        rule.onNodeWithContentDescription("25 of 20 minutes today").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the same day keeps the previous result while the new read runs`() {
+        var n = 0
+        val never = CompletableDeferred<SessionRead>()
+        app.sessions = Source { if (n++ == 0) today(25) else never.await() }
+        start()
+        comeBack()
+        rule.onNodeWithContentDescription("25 of 20 minutes today").assertExists()
+        rule.onNodeWithContentDescription("Loading").assertDoesNotExist()
+    }
+
+    @Test
+    fun `not allowed with access still granted shows the failed state`() {
+        app.sessions = Source { SessionRead.NotAllowed }
+        start()
+        rule.onNodeWithText("Try again").assertExists()
+        rule.onNodeWithText("Allow access").assertDoesNotExist()
+    }
+
+    @Test
+    fun `leaving the resumed state cancels the read`() {
+        var cancelled = false
+        app.sessions = Source {
+            try {
+                CompletableDeferred<SessionRead>().await()
+            } catch (e: CancellationException) {
+                cancelled = true
+                throw e
+            }
+        }
+        start()
+        scenario.moveToState(Lifecycle.State.STARTED)
+        rule.waitForIdle()
+        assertTrue(cancelled)
     }
 
     @Test

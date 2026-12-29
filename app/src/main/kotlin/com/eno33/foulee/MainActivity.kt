@@ -65,7 +65,16 @@ class MainActivity : ComponentActivity() {
                         val shown = home
                         // The date is not read while loading.
                         val day = shown?.day ?: LocalDate.now(ports.clock())
-                        HomeScreen(shown?.result, day, ::refresh, onAsk, onAskWhole, onOpenSettings, onOpenGoal, canOpenSettings)
+                        HomeScreen(
+                            result = shown?.result,
+                            today = day,
+                            onRetry = ::refresh,
+                            onAsk = onAsk,
+                            onAskWhole = onAskWhole,
+                            onOpenSettings = onOpenSettings,
+                            onOpenGoal = onOpenGoal,
+                            canOpenSettings = canOpenSettings,
+                        )
                     }
                     AccessState.Missing, AccessState.Unavailable, AccessState.Failed ->
                         AccessScreen(access, onAsk, onOpenSettings, ::refresh, canOpenSettings)
@@ -77,9 +86,20 @@ class MainActivity : ComponentActivity() {
     // Only the latest refresh may write the state.
     private var check: Job? = null
 
+    // A read must not outlive the resumed state: coming back starts a new one.
+    override fun onPause() {
+        check?.cancel()
+        super.onPause()
+    }
+
     private fun refresh() {
         check?.cancel()
         canOpenSettings = settingsIntent.resolveActivity(packageManager) != null
+        // Read once per refresh: the zone must follow the phone.
+        val clock = ports.clock()
+        val date = LocalDate.now(clock)
+        // Another day: the old figures are not today's, show loading until the new read answers.
+        if (home?.day != date) home = null
         check = lifecycleScope.launch {
             val access = ports.access.state()
             state = access
@@ -88,16 +108,14 @@ class MainActivity : ComponentActivity() {
                 home = null
                 return@launch
             }
-            // Read once per refresh: the zone must follow the phone.
-            val clock = ports.clock()
-            val date = LocalDate.now(clock)
             val result = TodayAndStreak(ports.sessions, ports.history).of(goal, date, clock.zone)
             home = Home(result, date)
             // The permission may have been removed meanwhile: let the access screen take over.
             if (result == TodayResult.NotAllowed || result == TodayResult.Unavailable) {
                 val again = ports.access.state()
                 state = again
-                if (again != AccessState.Granted) home = null
+                // Granted yet refused: the cause is unknown, so offer a retry rather than a permission already given.
+                if (again == AccessState.Granted) home = Home(TodayResult.Failed, date) else home = null
             }
         }
     }
