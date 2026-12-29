@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="privacy_title">Tes données restent sur ton téléphone</string>
-    <string name="privacy_read">Ce que Foulée lit&#160;: tes séances d’exercice dans Santé Connect, avec leur début, leur fin et leurs pauses. Si tu autorises tout l’historique, elle peut aussi lire les séances plus anciennes que les 30 derniers jours avant ton autorisation.</string>
+    <string name="privacy_read">Ce que Foulée lit&#160;: tes séances d’exercice dans Santé Connect, avec leur début, leur fin et leurs pauses. Si tu autorises tout l’historique, Foulée peut aussi lire les séances plus anciennes que les 30 derniers jours avant ton autorisation.</string>
     <string name="privacy_why">Pourquoi&#160;: afficher tes minutes d’activité d’aujourd’hui et tes jours d’affilée. Tout l’historique permet de remonter plus loin pour tes jours d’affilée et ton record.</string>
     <string name="privacy_local">Rien ne quitte ton téléphone. L’application n’a pas accès à Internet.</string>
     <string name="privacy_write">Foulée n’écrit jamais rien dans Santé Connect.</string>

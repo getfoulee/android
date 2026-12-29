@@ -106,7 +106,7 @@ class PrivacyActivityEnTest {
         privacyStrings.forEach { rule.onNodeWithText(rule.activity.getString(it)).assertExists() }
         assertEquals(
             "What Foulée reads: your exercise sessions from Health Connect, with their start, end and pauses. " +
-                "If you allow the full history, it may also read sessions older than the last 30 days before you gave access.",
+                "If you allow the full history, Foulée may also read sessions older than the last 30 days before you gave access.",
             rule.activity.getString(R.string.privacy_read),
         )
         assertEquals(
@@ -127,6 +127,16 @@ class PrivacyActivityFrTest {
     fun `renders every privacy string in French`() {
         assertEquals("Tes données restent sur ton téléphone", rule.activity.getString(R.string.privacy_title))
         privacyStrings.forEach { rule.onNodeWithText(rule.activity.getString(it)).assertExists() }
+        assertEquals(
+            "Ce que Foulée lit : tes séances d’exercice dans Santé Connect, avec leur début, leur fin et leurs pauses. " +
+                "Si tu autorises tout l’historique, Foulée peut aussi lire les séances plus anciennes que les 30 derniers jours avant ton autorisation.",
+            rule.activity.getString(R.string.privacy_read),
+        )
+        assertEquals(
+            "Pourquoi : afficher tes minutes d’activité d’aujourd’hui et tes jours d’affilée. " +
+                "Tout l’historique permet de remonter plus loin pour tes jours d’affilée et ton record.",
+            rule.activity.getString(R.string.privacy_why),
+        )
     }
 }
 
