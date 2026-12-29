@@ -54,6 +54,13 @@ class OutingRowsTest {
         }
 
     @Test
+    fun zeroActiveTiesOrderByEndWhateverTheInputOrder() {
+        val short = Session(start = at(8), active = Duration.ZERO, end = at(8, 10), sport = Sport.Walking)
+        val long = Session(start = at(8), active = Duration.ZERO, end = at(8, 30), sport = Sport.Walking)
+        bothOrders(long, short) { assertEquals(listOf(short, long), it) }
+    }
+
+    @Test
     fun equalActiveTheEarliestStartGivesTheSport() =
         bothOrders(session(8, 0, 30, Sport.Running), session(8, 5, 30, Sport.Walking)) {
             assertEquals(listOf(session(8, 0, 35, Sport.Running)), it)

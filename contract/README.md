@@ -6,7 +6,6 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
 |---|---|---|
 | `streak.json` | Current streak, record, "at least" | 17 |
 | `active-minutes.json` | Minutes per day from sessions | 14 |
-| `outing-rows.json` | Sessions covering the same clock collapse to one row, newest first | 11 |
 | `week-strip.json` | State of each day of the week, kept days out of planned days | 5 |
 | `day-toggle.json` | Choosing the active days, with or without keeping at least one | 6 |
 | [`garmin/`](garmin/README.md) | The messages of the Garmin watch app, for M11, with their own format | 109 |
@@ -22,7 +21,6 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
 - In `week-strip.json`, `minutes` holds the days already lived, and `state` is `kept`, `today`,
   `missed`, `rest` or `upcoming`. The week runs from Monday to Sunday and there is no pause.
 - `readableFrom` is the first day the system lets the app read, `null` with the whole history.
-- In `outing-rows.json`, a session has `start`, `activeSeconds`, an optional `end` (default start + active) and a `sport` name or `null`. `expected` is the rows, in order.
 - A day without a session is absent from `expected` in `active-minutes.json`.
 
 ## Changing a rule

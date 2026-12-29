@@ -58,22 +58,6 @@ class ContractTest {
     }
 
     @Test
-    fun outingRows() = eachCase("outing-rows.json") { case ->
-        fun rows(key: String) = case.getValue(key).jsonArray.map { it.jsonObject }.map {
-            val start = Instant.parse(it.text("start"))
-            val active = Duration.ofSeconds(it.getValue("activeSeconds").jsonPrimitive.long)
-            Session(
-                start = start,
-                active = active,
-                end = it["end"]?.let { end -> Instant.parse(end.jsonPrimitive.content) } ?: start.plus(active),
-                sport = it.getValue("sport").takeIf { sport -> sport !is JsonNull }?.let { sport -> Sport.valueOf(sport.jsonPrimitive.content) },
-            )
-        }
-        assertEquals(rows("expected"), OutingRows.of(rows("sessions")))
-        assertEquals(rows("expected"), OutingRows.of(rows("sessions").reversed()))
-    }
-
-    @Test
     fun weekStrip() = eachCase("week-strip.json") { case ->
         val today = LocalDate.parse(case.text("today"))
         val expected = case.getValue("expected").jsonObject
