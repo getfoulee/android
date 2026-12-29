@@ -1,16 +1,23 @@
 package com.eno33.foulee.adapter.healthconnect
 
+import android.content.SharedPreferences
 import android.os.RemoteException
 import org.robolectric.RuntimeEnvironment
 import com.eno33.foulee.usecase.HistoryAccess
+import java.io.File
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CancellationException
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.startCoroutine
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -29,6 +36,7 @@ class HealthConnectHistoryLimitTest {
     private class FakeAnchor(var value: Instant?) : AnchorStore {
         var writes = 0
         var clears = 0
+        var clearFails = false
 
         override fun read() = value
 
@@ -37,9 +45,11 @@ class HealthConnectHistoryLimitTest {
             value = instant
         }
 
-        override fun clear() {
+        override suspend fun clear(): Boolean {
             clears++
+            if (clearFails) return false
             value = null
+            return true
         }
     }
 
@@ -134,6 +144,36 @@ class HealthConnectHistoryLimitTest {
         assertThrows(CancellationException::class.java) { access({ throw CancellationException() }, FakeAnchor(n)) }
     }
 
+    private fun <T> run(block: suspend () -> T): T {
+        var result: Result<T>? = null
+        block.startCoroutine(Continuation(EmptyCoroutineContext) { result = it })
+        return requireNotNull(result).getOrThrow()
+    }
+
+    /** Real preferences, but the editor's `commit()` fails and `apply()` is a no-op. */
+    private class FailingCommit(private val real: SharedPreferences) : SharedPreferences by real {
+        override fun edit(): SharedPreferences.Editor = Editor(real.edit())
+
+        inner class Editor(private val e: SharedPreferences.Editor) : SharedPreferences.Editor by e {
+            override fun remove(key: String?) = apply { e.remove(key) }
+
+            override fun commit() = false
+
+            override fun apply() = Unit
+        }
+    }
+
+    private class CountingDispatcher : CoroutineDispatcher() {
+        var dispatched = 0
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            dispatched++
+            block.run()
+        }
+    }
+
+    private fun realPrefs() = RuntimeEnvironment.getApplication().getSharedPreferences("history_anchor", 0)
+
     @Test
     fun `preferences store writes reads back and clears`() {
         val context = RuntimeEnvironment.getApplication()
@@ -141,8 +181,39 @@ class HealthConnectHistoryLimitTest {
         assertNull(PreferencesAnchorStore(context).read())
         PreferencesAnchorStore(context).write(a)
         assertEquals(a, PreferencesAnchorStore(context).read())
-        PreferencesAnchorStore(context).clear()
+        assertTrue(run { PreferencesAnchorStore(realPrefs(), Dispatchers.Unconfined).clear() })
         assertNull(PreferencesAnchorStore(context).read())
+    }
+
+    @Test
+    fun `store reports a removal that commit could not write (apply would say true)`() {
+        val prefs = FailingCommit(realPrefs())
+        val store = PreferencesAnchorStore(prefs, Dispatchers.Unconfined)
+        store.write(Instant.ofEpochMilli(1_766_916_000_123))
+        assertFalse(run { store.clear() })
+    }
+
+    @Test
+    fun `store clears on the injected dispatcher`() {
+        val io = CountingDispatcher()
+        assertTrue(run { PreferencesAnchorStore(realPrefs(), io).clear() })
+        assertEquals(1, io.dispatched)
+    }
+
+    @Test
+    fun `removal that cannot be written gives failed`() {
+        val anchor = FakeAnchor(n).also { it.clearFails = true }
+        assertEquals(HistoryAccess.Failed, access(granted(), anchor))
+    }
+
+    @Test
+    fun `clear is on disk when it returns`() {
+        val context = RuntimeEnvironment.getApplication()
+        val file = File(context.applicationInfo.dataDir, "shared_prefs/history_anchor.xml")
+        val store = PreferencesAnchorStore(realPrefs(), Dispatchers.Unconfined)
+        store.write(Instant.ofEpochMilli(1_766_916_000_123))
+        assertTrue(run { store.clear() })
+        assertFalse(file.exists() && file.readText().contains("anchor_epoch_ms"))
     }
 
     @Test
