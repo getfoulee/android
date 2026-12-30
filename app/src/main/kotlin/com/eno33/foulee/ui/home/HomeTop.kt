@@ -1,7 +1,5 @@
 package com.eno33.foulee.ui.home
 
-import android.icu.text.DateFormat
-import android.icu.util.TimeZone
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -27,11 +24,9 @@ import com.eno33.foulee.ui.components.DayHero
 import com.eno33.foulee.ui.components.HeroTrack
 import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.StreakBadge
+import com.eno33.foulee.ui.appDate
 import com.eno33.foulee.ui.theme.FouleeTheme
 import java.time.LocalDate
-import java.time.ZoneOffset
-import java.util.Date
-import java.util.Locale
 
 /**
  * Header, title row with the streak badge, and day hero of the home.
@@ -116,13 +111,6 @@ private fun Hero(minutes: Int, goal: Goal, today: LocalDate, spokenToday: String
     DayHero(title, line, listOf(track), "$title. ${line.trimEnd('.')}. $spokenToday")
 }
 
-/** "Mardi 29 décembre": the locale's weekday and day, no year, first letter capitalised. */
-// android.icu takes the skeleton itself, so no pattern letter goes through java.time.
+/** "Mardi 29 décembre": the weekday and day in the language of the app, no year. */
 @Composable
-private fun dateText(day: LocalDate): String {
-    val locale: Locale = LocalConfiguration.current.locales[0]
-    return remember(locale, day) {
-        val format = DateFormat.getInstanceForSkeleton("EEEEdMMMM", locale).apply { timeZone = TimeZone.GMT_ZONE }
-        format.format(Date.from(day.atStartOfDay(ZoneOffset.UTC).toInstant())).replaceFirstChar { it.titlecase(locale) }
-    }
-}
+private fun dateText(day: LocalDate): String = appDate(day, "EEEEdMMMM")

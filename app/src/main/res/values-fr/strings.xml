@@ -27,6 +27,7 @@
     <string name="goal_days_title">Jours actifs</string>
     <string name="goal_save_failed">Ton choix n’a pas été enregistré. L’objectif précédent est conservé.</string>
     <string name="goal_read_failed">Ton objectif n’a pas pu être lu, donc il ne peut pas être modifié pour le moment. Ferme cet écran et rouvre-le.</string>
+    <string name="app_language">fr</string>
     <string name="home_loading">Chargement</string>
     <string name="home_change_goal">Changer ton objectif</string>
     <string name="home_title">Aujourd’hui</string>
@@ -52,9 +53,6 @@
     <string name="home_nothing_since">Rien depuis le %1$s</string>
     <string name="home_last_outing_eyebrow_outing">Dernière sortie</string>
     <string name="home_last_outing_eyebrow_session">Dernière séance</string>
-    <string name="home_last_outing_line">%1$s · %2$s</string>
-    <string name="home_last_outing_spoken">%1$s, %2$s, %3$s, %4$s</string>
-    <string name="home_last_outing_spoken_nothing">%1$s, %2$s</string>
     <string name="home_duration_minutes">%1$d min</string>
     <string name="home_duration_hours">%1$d h</string>
     <string name="home_duration_hours_minutes">%1$d h %2$02d</string>

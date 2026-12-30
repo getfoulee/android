@@ -11,13 +11,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.ui.components.PrimaryPill
@@ -32,8 +30,6 @@ import com.eno33.foulee.usecase.TodayResult
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** Stateless. A null [result] means the read has not answered yet. */
 @Composable
@@ -84,9 +80,7 @@ fun HomeScreen(
             val spokenToday = stringResource(R.string.home_spoken_today, 0, minutes(result.goal))
             HomeTop(0, result.goal, null, spokenToday, null, today, onOpenGoal)
             WeekSection(result.week, result.goal)
-            val since = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-                .withLocale(LocalConfiguration.current.locales[0])
-                .format(result.since)
+            val since = appDate(result.since, "yMMMd")
             NothingSinceBanner(stringResource(R.string.home_nothing_since, since))
             if (result.canAskWhole) AskWhole(R.string.home_whole_why_nothing, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }

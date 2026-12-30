@@ -18,7 +18,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -93,7 +92,7 @@ private fun GoalReadFailed() {
 /** Stateless. The days are ticked from [Goal.activeDays]. */
 @Composable
 fun GoalScreen(goal: Goal, save: GoalSave?, saving: Boolean, onMinutes: (Int) -> Unit, onToggle: (DayOfWeek) -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = appLocale()
     val less = Goal.MinuteChoices.lastOrNull { it < goal.minutes }
     val more = Goal.MinuteChoices.firstOrNull { it > goal.minutes }
     val minutesText = pluralStringResource(R.plurals.goal_minutes_value, goal.minutes, goal.minutes)

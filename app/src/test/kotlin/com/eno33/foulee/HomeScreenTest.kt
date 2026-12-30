@@ -302,6 +302,42 @@ class HomeScreenTest {
     fun `no last outing draws no banner`() {
         show(readyWith(null))
         rule.onNodeWithText("LAST", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        rule.onNode(hasContentDescription("Last outing", substring = true)).assertDoesNotExist()
+    }
+
+    private val older = LastOuting(Sport.Running, Instant.parse("2026-12-06T08:00:00Z"), 30)
+
+    @Test
+    @Config(qualifiers = "de-rDE")
+    fun `a German device gets English words and an English date`() {
+        show(readyWith(older))
+        rule.onNodeWithText("Run", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("6. December · 30 min", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithText("December 6 · 30 min", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Tuesday, December 29", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB")
+    fun `a British device keeps its day-month order`() {
+        show(readyWith(older))
+        rule.onNodeWithText("6 December · 30 min", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fa-rIR")
+    fun `a Persian device gets English Gregorian dates`() {
+        show(readyWith(older))
+        rule.onNodeWithText("December 6 · ", substring = true, useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Tuesday, December 29", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `a French device gets French dates`() {
+        show(readyWith(older))
+        rule.onNodeWithText("6 décembre · 30 min", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Mardi 29 décembre", useUnmergedTree = true).assertExists()
     }
 
     @Test
