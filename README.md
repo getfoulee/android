@@ -53,8 +53,10 @@ app/        Android app: screens (Jetpack Compose), use cases, adapters, picture
 domain/     pure Kotlin: goals, streak, active minutes, week, last outing. No Android import.
 contract/   cases shared by the iOS and Android apps
 design/     the target of every screen, taken from the iOS app
-docs/       roadmap, decisions, engineering rules, factory
+docs/       roadmap, decisions, engineering rules, factory, notes
 factory/    orchestrator and gates
+docker/     image the factory agents run in
+setup/      scripts and texts that created the first issues
 ```
 
 ## Documents
