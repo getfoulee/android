@@ -57,7 +57,9 @@ class ScreenPicturesTest {
         DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
     )
     private val goal30 = Goal(30, weekdays)
-    private val week = WeekStrip.of(emptyMap(), goal30, today)
+    // Monday kept and Tuesday under goal, as in Main.png and AccueilSombre.png (whose 34 min hero and 1/5 count disagree in the drawing).
+    private val week = WeekStrip.of(mapOf(today.minusDays(1) to 40, today to 18), goal30, today)
+    private val emptyWeek = WeekStrip.of(emptyMap(), goal30, today)
 
     @Composable
     private fun Home(result: TodayResult) = HomeScreen(
@@ -78,7 +80,7 @@ class ScreenPicturesTest {
 
     @Test
     fun accueilPremierJour() = picture("AccueilPremierJour", 1104) {
-        Home(TodayResult.NothingRecorded(goal30, since = today, canAskWhole = false, week = week))
+        Home(TodayResult.NothingRecorded(goal30, since = today, canAskWhole = false, week = emptyWeek))
     }
 
     @Test

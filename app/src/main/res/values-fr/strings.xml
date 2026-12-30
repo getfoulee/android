@@ -116,4 +116,15 @@
     <string name="home_whole_action">Lire tout l’historique</string>
     <string name="home_whole_why_streak">Tes jours d’affilée peuvent remonter plus loin que ce que Foulée peut lire. Autorise tout l’historique pour que Foulée en voie plus.</string>
     <string name="home_whole_why_nothing">Foulée ne peut pas encore lire tout ton historique. Autorise tout l’historique pour regarder plus loin.</string>
+    <string name="home_week_title">Ta semaine</string>
+    <plurals name="home_week_count">
+        <item quantity="one">%1$d/%2$d jour tenu</item>
+        <item quantity="many">%1$d/%2$d jours tenus</item>
+        <item quantity="other">%1$d/%2$d jours tenus</item>
+    </plurals>
+    <plurals name="home_week_spoken">
+        <item quantity="one">Ta semaine, %1$d jour tenu sur %2$d</item>
+        <item quantity="many">Ta semaine, %1$d jours tenus sur %2$d</item>
+        <item quantity="other">Ta semaine, %1$d jours tenus sur %2$d</item>
+    </plurals>
 </resources>

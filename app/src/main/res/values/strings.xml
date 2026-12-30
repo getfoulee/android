@@ -109,4 +109,13 @@
     <string name="home_whole_action">Read the full history</string>
     <string name="home_whole_why_streak">Your streak may go back further than Foulée can read. Allow the full history to let Foulée see more of it.</string>
     <string name="home_whole_why_nothing">Foulée cannot read all of your history yet. Allow the full history to look further back.</string>
+    <string name="home_week_title">Your week</string>
+    <plurals name="home_week_count">
+        <item quantity="one">%1$d/%2$d day kept</item>
+        <item quantity="other">%1$d/%2$d days kept</item>
+    </plurals>
+    <plurals name="home_week_spoken">
+        <item quantity="one">Your week, %1$d day kept out of %2$d</item>
+        <item quantity="other">Your week, %1$d days kept out of %2$d</item>
+    </plurals>
 </resources>
