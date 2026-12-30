@@ -206,36 +206,16 @@ for one call, and the result still has no screen to go to).
 
 ### 4. A goal read error is reported (amends ADR 0007)
 
-The port reports what it could read:
+The port reports what it could read.
+The exact contract is `GoalStore.goal` and `GoalRead`, with the KDoc of `GoalRead.Read`, in
+`app/src/main/kotlin/com/eno33/foulee/usecase/GoalStore.kt`. In short:
 
-```kotlin
-interface GoalStore {
-    /**
-     * The saved goal, then every later change. A read error emits [GoalRead.Failed], then the flow
-     * ends.
-     */
-    val goal: Flow<GoalRead>
-
-    suspend fun save(goal: Goal): GoalSave
-}
-
-sealed interface GoalRead {
-    /**
-     * [goal] is [Goal.Default] when no valid `minutes` or `days` is stored: no save yet, either key
-     * missing or out of range, or a corrupt file. A missing or invalid `steps` gives
-     * [Goal.Default].steps and keeps the stored minutes and days.
-     */
-    data class Read(val goal: Goal) : GoalRead
-
-    /** An `IOException` other than corruption: the stored goal is unknown. */
-    data object Failed : GoalRead
-}
-```
-
-- A missing or invalid `minutes` or `days` still reads as `Read(Goal.Default)` (ADR 0007), and so
-  does corrupt data. A missing or invalid `steps` keeps the stored minutes and days (ADR 0007).
-  In the `minutes` or `days` case there is no stored goal to protect, and the next save repairs
-  the file.
+- A read `IOException` other than corruption emits `GoalRead.Failed`, then the flow ends. Corrupt
+  data still reads as `Read(Goal.Default)` (ADR 0007).
+- `GoalRead.Read` holds `Goal.Default` unless both `minutes` and `days` are valid. When they are
+  valid, a missing or invalid `steps` reads as `Goal.Default.steps`. A valid `days`, `minutes` or
+  `steps` stored next to a missing or invalid `minutes` or `days` is dropped on purpose (ADR 0007),
+  and the next save repairs the file.
 - Goal screen, on `Failed`: shows a message and no minute or day control, so nothing can be saved
   on top of an unknown goal. Leaving and opening the screen again reads again.
 - Home screen, on `Failed`: shows `TodayResult.Failed` (the existing failure state and retry). The

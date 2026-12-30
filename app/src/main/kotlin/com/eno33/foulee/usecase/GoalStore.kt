@@ -13,8 +13,8 @@ interface GoalStore {
 sealed interface GoalRead {
     /**
      * [goal] is [Goal.Default] when no valid `minutes` or `days` is stored: no save yet, either key
-     * missing or out of range, or a corrupt file. A missing or invalid `steps` gives
-     * [Goal.Default].steps and keeps the stored minutes and days.
+     * missing or out of range, or a corrupt file. When `minutes` and `days` are valid, a
+     * missing or invalid `steps` gives [Goal.Default].steps and keeps the stored minutes and days.
      */
     data class Read(val goal: Goal) : GoalRead
 

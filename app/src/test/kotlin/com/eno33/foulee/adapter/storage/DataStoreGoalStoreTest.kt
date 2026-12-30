@@ -96,17 +96,18 @@ class DataStoreGoalStoreTest {
     @Test
     fun `a missing minutes or days reads as the default even with valid steps`() = runBlocking {
         val raw = dataStore()
-        raw.edit {
-            it[intPreferencesKey("minutes")] = 30
-            it[intPreferencesKey("steps")] = 8_000
+        val store = DataStoreGoalStore(raw)
+        val cases = mapOf(
+            "missing days" to mapOf("minutes" to 30, "steps" to 8_000),
+            "missing minutes" to mapOf("days" to 0b1100000, "steps" to 8_000),
+        )
+        for ((label, values) in cases) {
+            raw.edit {
+                it.clear()
+                for ((key, value) in values) it[intPreferencesKey(key)] = value
+            }
+            assertEquals(label, GoalRead.Read(Goal.Default), store.goal.first())
         }
-        assertEquals(GoalRead.Read(Goal.Default), DataStoreGoalStore(raw).goal.first())
-        raw.edit {
-            it.clear()
-            it[intPreferencesKey("days")] = 0b0011111
-            it[intPreferencesKey("steps")] = 8_000
-        }
-        assertEquals(GoalRead.Read(Goal.Default), DataStoreGoalStore(raw).goal.first())
     }
 
     private val weekdays = setOf(
