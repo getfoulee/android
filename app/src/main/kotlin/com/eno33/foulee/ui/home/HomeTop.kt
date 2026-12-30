@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -30,21 +31,20 @@ import java.time.LocalDate
 
 /**
  * Header, title row with the streak badge, and day hero of the home.
- * A null [streak] shows no badge. A null [spokenStreak] (nothing recorded) says nothing about the streak.
+ * A null [streak] shows no badge. The heading speaks the title and the date, as on iOS.
  */
 @Composable
 internal fun HomeTop(
     minutes: Int,
     goal: Goal,
-    streak: Streak?,
-    spokenToday: String,
-    spokenStreak: String?,
+    streak: HomeStreak?,
     today: LocalDate,
     onOpenGoal: () -> Unit,
 ) {
     val colors = FouleeTheme.colors
-    val badge = streak?.takeIf { it.current > 0 }
     val title = stringResource(R.string.home_title)
+    val date = dateText(today)
+    val spokenHeading = stringResource(R.string.home_spoken_pair, title, appDate(today, "EEEEdMMMM", capitalise = false))
     Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.sectionGap)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -53,7 +53,8 @@ internal fun HomeTop(
                         Image(painterResource(R.drawable.ic_brand_mark), contentDescription = null, modifier = Modifier.height(25.dp))
                         Text(stringResource(R.string.app_name), style = FouleeTheme.type.title1, color = colors.ink)
                     }
-                    Text(dateText(today), style = FouleeTheme.type.headline, color = colors.secondaryText)
+                    // Spoken with the title below.
+                    Text(date, style = FouleeTheme.type.headline, color = colors.secondaryText, modifier = Modifier.semantics { hideFromAccessibility() })
                 }
                 RoundButton(R.drawable.ic_settings, stringResource(R.string.home_change_goal), onOpenGoal)
             }
@@ -64,43 +65,46 @@ internal fun HomeTop(
                     color = colors.ink,
                     modifier = Modifier.weight(1f).semantics {
                         heading()
-                        // The badge carries the sentence when shown; otherwise it follows the title, which stays heard first.
-                        if (badge == null && spokenStreak != null) contentDescription = "$title, $spokenStreak"
+                        contentDescription = spokenHeading
                     },
                 )
-                if (badge != null && spokenStreak != null) {
-                    val atLeast = badge.isAtLeast
+                if (streak != null && streak.streak.current > 0) {
+                    val atLeast = streak.streak.isAtLeast
                     StreakBadge(
                         pluralStringResource(
                             if (atLeast) R.plurals.home_badge_days_at_least else R.plurals.home_badge_days,
-                            badge.current, badge.current,
+                            streak.streak.current, streak.streak.current,
                         ),
-                        spokenStreak,
+                        streak.spoken,
                     )
                 }
             }
         }
-        Hero(minutes, goal, today, spokenToday)
+        Hero(minutes, goal, today)
     }
 }
 
 @Composable
-private fun Hero(minutes: Int, goal: Goal, today: LocalDate, spokenToday: String) {
+private fun Hero(minutes: Int, goal: Goal, today: LocalDate) {
     val reached = minutes >= goal.minutes
     val title: String
     val line: String
+    val spoken: String
     when {
         reached -> {
             title = stringResource(R.string.home_hero_reached)
             line = stringResource(R.string.home_hero_reached_line, minutes)
+            spoken = stringResource(R.string.home_spoken_pair, title, stringResource(R.string.home_spoken_reached_line, spokenDuration(minutes)))
         }
         !goal.isActive(today) -> {
             title = stringResource(R.string.home_hero_rest)
             line = stringResource(if (minutes > 0) R.string.home_hero_rest_moved_line else R.string.home_hero_rest_line)
+            spoken = stringResource(R.string.home_spoken_pair, title, line)
         }
         else -> {
             title = stringResource(R.string.home_hero_left, goal.minutes - minutes)
             line = stringResource(R.string.home_hero_left_line)
+            spoken = stringResource(R.string.home_spoken_left, spokenDuration(goal.minutes - minutes))
         }
     }
     val track = HeroTrack(
@@ -108,8 +112,11 @@ private fun Hero(minutes: Int, goal: Goal, today: LocalDate, spokenToday: String
         minutes.toFloat() / goal.minutes,
         FouleeTheme.colors.heroMinutes,
     )
-    DayHero(title, line, listOf(track), "$title. ${line.trimEnd('.')}. $spokenToday")
+    DayHero(title, line, listOf(track), spoken, Modifier.semantics { heading() })
 }
+
+/** The streak of the badge and the sentence it speaks: one cannot exist without the other. */
+internal class HomeStreak(val streak: Streak, val spoken: String)
 
 /** "Mardi 29 décembre": the weekday and day in the language of the app, no year. */
 @Composable

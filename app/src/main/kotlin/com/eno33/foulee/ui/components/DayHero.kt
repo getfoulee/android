@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.ui.theme.DarkColors
@@ -44,7 +43,7 @@ private val HERO_SECONDARY = DarkColors.secondaryText
 
 /**
  * The always dark card of the home screen, as in `design/screens/Main.png`: [title] and [line], then [tracks].
- * Geometry is read from `design/html/Main.html` (372 x 170 box, first track 54 high). It reads [contentDescription] only.
+ * Geometry is read from `design/html/Main.html` (372 x 170 box, first track 54 high). It reads [contentDescription] only. It is not a heading: a caller who wants one passes `Modifier.semantics { heading() }` in [modifier].
  */
 @Composable
 fun DayHero(
@@ -61,7 +60,6 @@ fun DayHero(
             .clip(FouleeTheme.shapes.hero)
             .background(colors.heroCard)
             .clearAndSetSemantics {
-                heading()
                 this.contentDescription = contentDescription
             },
     ) {

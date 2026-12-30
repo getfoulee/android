@@ -88,9 +88,8 @@ class HomeTopTest {
     }
 
     @Test
-    fun `the count starts today has no badge and is spoken by the title`() {
+    fun `the count starts today has no badge`() {
         show(ready(5, Streak(0, 0, false), readableFrom = tuesday))
-        rule.onNode(hasContentDescription("Le compte commence aujourd’hui", substring = true), useUnmergedTree = true).assertExists()
         text("0 j").assertDoesNotExist()
     }
 
@@ -120,26 +119,34 @@ class HomeTopTest {
         rule.onNode(isHeading() and hasContentDescription(spoken), useUnmergedTree = true).assertExists()
 
     @Test
-    fun `the hero speaks title and line then the minutes`() {
+    fun `minutes left are the whole spoken hero`() {
         show(ready(18, Streak(12, 12, false)))
-        assertHeroSpeaks("Encore 12 min. pour atteindre ton objectif. 18 sur 30 minutes aujourd’hui")
+        assertHeroSpeaks("Encore 12 minutes d’activité")
     }
 
     @Test
-    fun `the reached hero speaks title and line`() {
+    fun `the reached hero speaks title then the words`() {
         show(ready(34, Streak(30, 30, true), readableFrom = tuesday.minusDays(29)))
-        assertHeroSpeaks("Objectif atteint. Bravo, 34 min d’activité. 34 sur 30 minutes aujourd’hui")
+        assertHeroSpeaks("Objectif atteint, Bravo, 34 minutes d’activité")
     }
 
     @Test
-    fun `the rest hero speaks title and line`() {
+    fun `one minute and an hour five are in the singular`() {
+        show(ready(29, Streak(12, 12, false)))
+        assertHeroSpeaks("Encore 1 minute d’activité")
+        show(ready(65, Streak(12, 12, false)))
+        assertHeroSpeaks("Objectif atteint, Bravo, 1 heure et 5 minutes d’activité")
+    }
+
+    @Test
+    fun `the rest hero speaks title then subtitle`() {
         show(ready(0, Streak(3, 3, false)), today = LocalDate.of(2026, 12, 27))
-        assertHeroSpeaks("Jour de repos. Pas de séance prévue aujourd’hui — profite de ta pause. 0 sur 30 minutes aujourd’hui")
+        assertHeroSpeaks("Jour de repos, Pas de séance prévue aujourd’hui — profite de ta pause.")
     }
 
     @Test
-    fun `the heading keeps the title when the badge is hidden`() {
+    fun `the heading says the date after the title, in lower case`() {
         show(ready(5, Streak(0, 0, false), readableFrom = tuesday))
-        rule.onNode(isHeading() and hasContentDescription("Aujourd’hui, Le compte commence aujourd’hui"), useUnmergedTree = true).assertExists()
+        rule.onNode(isHeading() and hasContentDescription("Aujourd’hui, mardi 29 décembre"), useUnmergedTree = true).assertExists()
     }
 }

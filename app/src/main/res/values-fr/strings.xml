@@ -49,7 +49,6 @@
         <item quantity="many">%1$d+ j</item>
         <item quantity="other">%1$d+ j</item>
     </plurals>
-    <string name="home_streak_starts_today">Le compte commence aujourd’hui</string>
     <string name="home_nothing_since">Rien depuis le %1$s</string>
     <string name="home_last_outing_eyebrow_outing">Dernière sortie</string>
     <string name="home_last_outing_eyebrow_session">Dernière séance</string>
@@ -87,7 +86,6 @@
     <string name="sport_downhill_skiing">Ski alpin</string>
     <string name="sport_cross_country_skiing">Ski de fond</string>
     <string name="sport_snowboarding">Snowboard</string>
-    <string name="home_spoken_today">%1$d sur %2$s aujourd’hui</string>
     <string name="home_spoken_streak_record">%1$s, %2$s</string>
     <plurals name="home_spoken_streak">
         <item quantity="one">%1$d jour d’affilée</item>
@@ -125,4 +123,6 @@
         <item quantity="many">Ta semaine, %1$d jours tenus sur %2$d</item>
         <item quantity="other">Ta semaine, %1$d jours tenus sur %2$d</item>
     </plurals>
+    <string name="home_spoken_left">Encore %1$s d’activité</string>
+    <string name="home_spoken_reached_line">Bravo, %1$s d’activité</string>
 </resources>

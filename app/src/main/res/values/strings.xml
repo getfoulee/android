@@ -46,7 +46,6 @@
         <item quantity="one">%1$d+ days</item>
         <item quantity="other">%1$d+ days</item>
     </plurals>
-    <string name="home_streak_starts_today">The count starts today</string>
     <string name="home_nothing_since">Nothing since %1$s</string>
     <string name="home_last_outing_eyebrow_outing">Last outing</string>
     <string name="home_last_outing_eyebrow_session">Last session</string>
@@ -87,7 +86,6 @@
     <string name="sport_downhill_skiing">Downhill skiing</string>
     <string name="sport_cross_country_skiing">Cross-country skiing</string>
     <string name="sport_snowboarding">Snowboarding</string>
-    <string name="home_spoken_today">%1$d of %2$s today</string>
     <string name="home_spoken_streak_record">%1$s, %2$s</string>
     <plurals name="home_spoken_streak">
         <item quantity="one">%1$d day in a row</item>
@@ -119,4 +117,7 @@
         <item quantity="one">Your week, %1$d day kept out of %2$d</item>
         <item quantity="other">Your week, %1$d days kept out of %2$d</item>
     </plurals>
+    <string name="home_spoken_pair" translatable="false">%1$s, %2$s</string>
+    <string name="home_spoken_left">%1$s of activity to go</string>
+    <string name="home_spoken_reached_line">Well done, %1$s of activity</string>
 </resources>

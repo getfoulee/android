@@ -39,6 +39,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en", application = TestApplication::class)
 class MainActivityHomeTest {
+    private fun said(sentence: String) = hasContentDescription(sentence, substring = true)
+
     private val app get() = ApplicationProvider.getApplicationContext<TestApplication>()
 
     @get:Rule
@@ -88,18 +90,18 @@ class MainActivityHomeTest {
     fun `shows today's goal met`() {
         app.sessions = Source { today(25) }
         start()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertExists()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertExists()
     }
 
     @Test
     fun `shows the new minutes after coming back`() {
         app.sessions = Source { today(25) }
         start()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertExists()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertExists()
         app.sessions = Source { today(40) }
         comeBack()
-        rule.onNode(hasContentDescription("40 of 20 minutes today", substring = true)).assertExists()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertDoesNotExist()
+        rule.onNode(said("Well done, 40 minutes of activity")).assertExists()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertDoesNotExist()
     }
 
     @Test
@@ -109,11 +111,11 @@ class MainActivityHomeTest {
         app.sessions = Source { if (n++ == 0) first.await() else today(40) }
         start()
         comeBack()
-        rule.onNode(hasContentDescription("40 of 20 minutes today", substring = true)).assertExists()
+        rule.onNode(said("Well done, 40 minutes of activity")).assertExists()
         first.complete(today(25))
         rule.waitForIdle()
-        rule.onNode(hasContentDescription("40 of 20 minutes today", substring = true)).assertExists()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertDoesNotExist()
+        rule.onNode(said("Well done, 40 minutes of activity")).assertExists()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertDoesNotExist()
     }
 
     @Test
@@ -153,14 +155,14 @@ class MainActivityHomeTest {
         val never = CompletableDeferred<SessionRead>()
         app.sessions = Source { if (n++ == 0) today(25) else never.await() }
         start()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertExists()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertExists()
         app.access.next = AccessState.Missing
         comeBack()
         rule.onNodeWithText("Allow access").assertExists()
         app.access.next = AccessState.Granted
         comeBack()
         rule.onNodeWithContentDescription("Loading").assertExists()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertDoesNotExist()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertDoesNotExist()
     }
 
     @Test
@@ -169,11 +171,11 @@ class MainActivityHomeTest {
         val never = CompletableDeferred<SessionRead>()
         app.sessions = Source { if (n++ == 0) today(25) else never.await() }
         start()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertExists()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertExists()
         app.clock = Clock.fixed(Instant.parse("2026-12-29T10:00:00Z"), ZoneOffset.UTC)
         comeBack()
         rule.onNodeWithContentDescription("Loading").assertExists()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertDoesNotExist()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertDoesNotExist()
     }
 
     @Test
@@ -183,7 +185,7 @@ class MainActivityHomeTest {
         app.sessions = Source { if (n++ == 0) today(25) else never.await() }
         start()
         comeBack()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertExists()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertExists()
         rule.onNodeWithContentDescription("Loading").assertDoesNotExist()
     }
 
@@ -257,18 +259,18 @@ class MainActivityHomeTest {
         rule.waitForIdle()
         assertTrue(app.goals.reads > readsBefore)
         assertEquals(1, source.calls)
-        rule.onNode(hasContentDescription("15 of 20 minutes today", substring = true)).assertExists()
+        rule.onNode(said("5 minutes of activity to go")).assertExists()
     }
 
     @Test
     fun `a saved goal shows at once without a resume`() {
         app.sessions = Source { today(15) }
         start()
-        rule.onNode(hasContentDescription("15 of 20 minutes today", substring = true)).assertExists()
+        rule.onNode(said("5 minutes of activity to go")).assertExists()
         runBlocking { app.goals.save(Goal(10, Goal.Default.activeDays)) }
         rule.waitForIdle()
-        rule.onNode(hasContentDescription("15 of 10 minutes today", substring = true)).assertExists()
-        rule.onNode(hasContentDescription("15 of 20 minutes today", substring = true)).assertDoesNotExist()
+        rule.onNode(said("Well done, 15 minutes of activity")).assertExists()
+        rule.onNode(said("5 minutes of activity to go")).assertDoesNotExist()
     }
 
     @Test
@@ -297,7 +299,7 @@ class MainActivityHomeTest {
         runBlocking { app.goals.save(Goal(20, Goal.Default.activeDays - DayOfWeek.MONDAY)) }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("2 days in a row, record 2 days").assertExists()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertExists()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertExists()
     }
 
     @Test
@@ -305,7 +307,7 @@ class MainActivityHomeTest {
         runBlocking { app.goals.save(Goal(10, Goal.Default.activeDays)) }
         app.sessions = Source { today(15) }
         start()
-        rule.onNode(hasContentDescription("15 of 10 minutes today", substring = true)).assertExists()
+        rule.onNode(said("Well done, 15 minutes of activity")).assertExists()
     }
 
     @Test
@@ -340,11 +342,11 @@ class MainActivityHomeTest {
         val never = CompletableDeferred<SessionRead>()
         app.sessions = Source { if (n++ == 0) today(25) else never.await() }
         start()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertExists()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertExists()
         runBlocking { app.goals.save(Goal(30, Goal.Default.activeDays)) }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Loading").assertExists()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertDoesNotExist()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertDoesNotExist()
     }
 
     @Test
@@ -353,11 +355,11 @@ class MainActivityHomeTest {
         val never = CompletableDeferred<SessionRead>()
         app.sessions = Source { if (n++ == 0) today(25) else never.await() }
         start()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertExists()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertExists()
         app.clock = Clock.fixed(Instant.parse("2026-12-28T10:00:00Z"), ZoneId.of("America/New_York"))
         comeBack()
         rule.onNodeWithContentDescription("Loading").assertExists()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertDoesNotExist()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertDoesNotExist()
     }
 
     @Test
@@ -397,11 +399,11 @@ class MainActivityHomeTest {
             }
         }
         start()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertExists()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertExists()
         app.clock = Clock.fixed(Instant.parse("2026-12-29T10:00:00Z"), ZoneOffset.UTC)
         advanceMinutes(1)
         rule.onNodeWithContentDescription("Loading").assertExists()
-        rule.onNode(hasContentDescription("25 of 20 minutes today", substring = true)).assertDoesNotExist()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertDoesNotExist()
         assertEquals(2, seen.size)
         assertTrue(seen[1] != seen[0])
     }

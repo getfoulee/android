@@ -17,9 +17,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.eno33.foulee.R
-import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.ui.components.PrimaryPill
 import com.eno33.foulee.ui.components.SecondaryPill
+import com.eno33.foulee.ui.home.HomeStreak
 import com.eno33.foulee.ui.home.HomeTop
 import com.eno33.foulee.ui.home.LastOutingBanner
 import com.eno33.foulee.ui.home.NothingSinceBanner
@@ -53,32 +54,15 @@ fun HomeScreen(
             }
         }
         is TodayResult.Ready -> Page {
-            val startsToday = result.readableFrom == today && result.streak.current == 0
             val atLeast = result.streak.isAtLeast
-            val recordAtLeast = atLeast || result.readableFrom != null
-            val record = result.streak.best
-            val spokenStreak = if (startsToday) {
-                stringResource(R.string.home_streak_starts_today)
-            } else {
-                val streakPart = pluralStringResource(
-                    if (atLeast) R.plurals.home_spoken_streak_at_least else R.plurals.home_spoken_streak,
-                    result.streak.current, result.streak.current,
-                )
-                val recordPart = pluralStringResource(
-                    if (recordAtLeast) R.plurals.home_spoken_record_at_least else R.plurals.home_spoken_record,
-                    record, record,
-                )
-                stringResource(R.string.home_spoken_streak_record, streakPart, recordPart)
-            }
-            val spokenToday = stringResource(R.string.home_spoken_today, result.minutes, minutes(result.goal))
-            HomeTop(result.minutes, result.goal, result.streak, spokenToday, spokenStreak, today, onOpenGoal)
+            val streak = result.streak.takeIf { it.current > 0 }?.let { HomeStreak(it, spokenStreak(it, result.readableFrom != null)) }
+            HomeTop(result.minutes, result.goal, streak, today, onOpenGoal)
             WeekSection(result.week, result.goal)
             result.lastOuting?.let { LastOutingBanner(it, now, zone) }
             if (result.canAskWhole && atLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
         is TodayResult.NothingRecorded -> Page {
-            val spokenToday = stringResource(R.string.home_spoken_today, 0, minutes(result.goal))
-            HomeTop(0, result.goal, null, spokenToday, null, today, onOpenGoal)
+            HomeTop(0, result.goal, null, today, onOpenGoal)
             WeekSection(result.week, result.goal)
             val since = appDate(result.since, "yMMMd")
             NothingSinceBanner(stringResource(R.string.home_nothing_since, since))
@@ -95,7 +79,18 @@ fun HomeScreen(
 }
 
 @Composable
-private fun minutes(goal: Goal): String = pluralStringResource(R.plurals.goal_minutes_value, goal.minutes, goal.minutes)
+private fun spokenStreak(streak: Streak, limited: Boolean): String {
+    val atLeast = streak.isAtLeast
+    val streakPart = pluralStringResource(
+        if (atLeast) R.plurals.home_spoken_streak_at_least else R.plurals.home_spoken_streak,
+        streak.current, streak.current,
+    )
+    val recordPart = pluralStringResource(
+        if (atLeast || limited) R.plurals.home_spoken_record_at_least else R.plurals.home_spoken_record,
+        streak.best, streak.best,
+    )
+    return stringResource(R.string.home_spoken_streak_record, streakPart, recordPart)
+}
 
 @Composable
 private fun Page(content: @Composable () -> Unit) {
