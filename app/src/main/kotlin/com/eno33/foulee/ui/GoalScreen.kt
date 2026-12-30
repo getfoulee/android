@@ -84,7 +84,7 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
 private fun GoalReadFailed() {
     Surface(modifier = Modifier.fillMaxSize()) {
         ScreenColumn(R.string.goal_title) {
-            Text(stringResource(R.string.goal_read_failed), color = FouleeTheme.colors.danger)
+            Text(stringResource(R.string.goal_read_failed), style = FouleeTheme.type.body, color = FouleeTheme.colors.danger)
         }
     }
 }
@@ -103,20 +103,22 @@ fun GoalScreen(
     val colors = FouleeTheme.colors
     val space = FouleeTheme.space
     Surface(modifier = Modifier.fillMaxSize()) {
-        ScreenColumn(title = null, spacing = space.sectionGap) {
-            RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
-            Column(verticalArrangement = Arrangement.spacedBy(space.tightGap)) {
-                Text(
-                    stringResource(R.string.goal_title),
-                    style = FouleeTheme.type.largeTitle,
-                    color = colors.ink,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(stringResource(R.string.goal_subtitle), style = FouleeTheme.type.callout, color = colors.secondaryText)
+        ScreenColumn(title = null, spacing = space.blockGap) {
+            Column(verticalArrangement = Arrangement.spacedBy(space.sectionGap)) {
+                RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
+                Column(verticalArrangement = Arrangement.spacedBy(space.tightGap)) {
+                    Text(
+                        stringResource(R.string.goal_title),
+                        style = FouleeTheme.type.largeTitle,
+                        color = colors.ink,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(stringResource(R.string.goal_subtitle), style = FouleeTheme.type.callout, color = colors.secondaryText)
+                }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(space.cardGap)) {
+            Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) {
                 SectionEyebrow(stringResource(R.string.goal_days_title))
-                Row(horizontalArrangement = Arrangement.spacedBy(space.tightGap)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(space.dayChipGap)) {
                     DayOfWeek.entries.forEach { day ->
                         DayChip(
                             label = day.getDisplayName(TextStyle.NARROW, locale),
@@ -147,6 +149,7 @@ fun GoalScreen(
             if (save == GoalSave.Failed) {
                 Text(
                     stringResource(R.string.goal_save_failed),
+                    style = FouleeTheme.type.body,
                     color = colors.danger,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )

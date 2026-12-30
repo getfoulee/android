@@ -21,7 +21,7 @@ fun CardSection(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.eyebrowGap)) {
         if (title != null) SectionEyebrow(title)
         Column(
             modifier = Modifier

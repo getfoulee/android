@@ -79,7 +79,7 @@ class GoalScreenTest {
     }
 
     private fun assertMinutes(minutes: Int) =
-        assertEquals("$minutes " + "minutes", rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        assertEquals("$minutes minutes", rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
 
     @Test
     fun `fresh install shows 20 minutes and Monday to Friday`() {
