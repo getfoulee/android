@@ -50,6 +50,7 @@ class IllustrationBannerTest {
         title: String = "Course",
         direction: LayoutDirection = LayoutDirection.Ltr,
         firstDay: Boolean = false,
+        surface: Color? = null,
     ) {
         rule.runOnUiThread {
             rule.activity.setContent {
@@ -59,13 +60,13 @@ class IllustrationBannerTest {
                     LocalLayoutDirection provides direction,
                 ) {
                     FouleeTheme {
-                        Box(Modifier.background(FouleeTheme.colors.background)) {
-                        IllustrationBanner(
-                            if (picture == null) BannerArt.Tint(Color.Magenta) else BannerArt.Picture(picture), "Dernière sortie", title, "Ce matin · 2,9 km · 18 min",
-                            "Course, ce matin", Modifier.width(372.dp),
-                            titleStyle = if (firstDay) FouleeTheme.type.title1 else FouleeTheme.type.largeTitle,
-                            titleWidth = if (firstDay) 220.dp else Dp.Unspecified,
-                        )
+                        Box(Modifier.background(surface ?: FouleeTheme.colors.background)) {
+                            IllustrationBanner(
+                                if (picture == null) BannerArt.Tint(Color.Magenta) else BannerArt.Picture(picture), "Dernière sortie", title, "Ce matin · 2,9 km · 18 min",
+                                "Course, ce matin", Modifier.width(372.dp),
+                                titleStyle = if (firstDay) FouleeTheme.type.title1 else FouleeTheme.type.largeTitle,
+                                titleWidth = if (firstDay) 220.dp else Dp.Unspecified,
+                            )
                         }
                     }
                 }
@@ -149,6 +150,13 @@ class IllustrationBannerTest {
         show(null)
         val pixels = rule.onNodeWithContentDescription("Course, ce matin").captureToImage().toPixelMap()
         assertTint(pixels[pixels.width * 9 / 10, pixels.height / 2], 0.755f)
+    }
+
+    @Test
+    fun `the tint gradient has no opaque layer under it`() {
+        show(null, surface = Color.Red)
+        val pixels = rule.onNodeWithContentDescription("Course, ce matin").captureToImage().toPixelMap()
+        assertColorNear(Color.Magenta.copy(alpha = 0.755f).compositeOver(Color.Red), pixels[pixels.width * 9 / 10, pixels.height / 2])
     }
 
     @Test

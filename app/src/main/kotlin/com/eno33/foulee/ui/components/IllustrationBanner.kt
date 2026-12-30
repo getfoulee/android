@@ -73,11 +73,13 @@ fun IllustrationBanner(
         arrayOf(0f to shade.copy(alpha = 0.85f), 0.4f to shade.copy(alpha = 0.75f), 0.8f to clear)
     }
     // No picture: iOS `SportPanorama.fallback`, the tint from 35 % to 80 % opacity, leading to trailing.
-    val fallback = if (art is BannerArt.Picture) Modifier else {
-        val tint = (art as BannerArt.Tint).color
-        val from = tint.copy(alpha = 0.35f)
-        val to = tint.copy(alpha = 0.8f)
-        Modifier.background(Brush.horizontalGradient(if (rtl) listOf(to, from) else listOf(from, to)))
+    val fallback = when (art) {
+        is BannerArt.Picture -> Modifier
+        is BannerArt.Tint -> {
+            val from = art.color.copy(alpha = 0.35f)
+            val to = art.color.copy(alpha = 0.8f)
+            Modifier.background(Brush.horizontalGradient(if (rtl) listOf(to, from) else listOf(from, to)))
+        }
     }
     BoxWithConstraints(
         modifier
@@ -87,8 +89,10 @@ fun IllustrationBanner(
             .clearAndSetSemantics { this.contentDescription = contentDescription },
     ) {
         Box(Modifier.fillMaxWidth().heightIn(min = maxWidth * (RATIO_HEIGHT / RATIO_WIDTH))) {
-            if (art is BannerArt.Picture) {
-                Image(painterResource(art.id), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            when (art) {
+                is BannerArt.Picture ->
+                    Image(painterResource(art.id), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+                is BannerArt.Tint -> Unit
             }
             Box(
                 Modifier.matchParentSize().background(

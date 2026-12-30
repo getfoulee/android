@@ -12,6 +12,7 @@ import com.eno33.foulee.domain.LastOuting
 import com.eno33.foulee.domain.OutingMoment
 import com.eno33.foulee.domain.SpokenDuration
 import com.eno33.foulee.domain.durationText
+import com.eno33.foulee.domain.spokenDuration
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.ui.components.BannerArt
 import com.eno33.foulee.ui.components.IllustrationBanner
@@ -40,7 +41,7 @@ internal fun LastOutingBanner(outing: LastOuting, today: LocalDate, zone: ZoneId
         eyebrow = eyebrow,
         title = label,
         line = stringResource(R.string.home_last_outing_line, moment, durationText(minutes, locale)),
-        contentDescription = stringResource(R.string.home_last_outing_spoken, eyebrow, label, spokenMoment, spokenDuration(minutes)),
+        contentDescription = stringResource(R.string.home_last_outing_spoken, eyebrow, label, spokenMoment, spokenDurationText(minutes)),
     )
 }
 
@@ -70,7 +71,7 @@ private fun momentText(moment: OutingMoment, locale: Locale, spoken: Boolean = f
 
 /** "18 minutes", "1 hour and 8 minutes": the written forms are read digit by digit. */
 @Composable
-internal fun spokenDuration(minutes: Int): String = when (val spoken = com.eno33.foulee.domain.spokenDuration(minutes)) {
+internal fun spokenDurationText(minutes: Int): String = when (val spoken = spokenDuration(minutes)) {
     is SpokenDuration.Minutes -> pluralStringResource(R.plurals.goal_minutes_value, spoken.minutes, spoken.minutes)
     is SpokenDuration.Hours -> pluralStringResource(R.plurals.home_spoken_hours, spoken.hours, spoken.hours)
     is SpokenDuration.HoursMinutes -> stringResource(
