@@ -86,12 +86,12 @@ class ScreenPicturesTest {
 
     @Test
     fun objectif() = picture("Objectif", 915) {
-        GoalScreen(goal30, save = null, saving = false, onBack = {}, onMinutes = {}, onToggle = {})
+        GoalScreen(goal30, failure = null, onBack = {}, onMinutes = {}, onToggle = {})
     }
 
     @Test
     fun objectifSaveFailed() = picture("Objectif-saveFailed", 915) {
-        GoalScreen(goal30, save = GoalSave.Failed, saving = false, onBack = {}, onMinutes = {}, onToggle = {})
+        GoalScreen(goal30, failure = 1, onBack = {}, onMinutes = {}, onToggle = {})
     }
 
     @Test
@@ -178,7 +178,7 @@ class ScreenPicturesTest {
         Column(Modifier.fillMaxSize().background(FouleeTheme.colors.background).padding(20.dp)) {
             CardSection(title = null, footer = null) {
                 ValueSlider(
-                    value = 30, choices = Goal.MinuteChoices, valueText = "30", unitText = "minutes",
+                    value = 30, choices = Goal.MinuteChoices, unitText = "minutes",
                     label = "Objectif quotidien", minLabel = "10 min", maxLabel = "60 min", color = FouleeTheme.colors.minutes, onChange = {}, enabled = true,
                 )
             }
