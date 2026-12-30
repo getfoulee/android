@@ -21,16 +21,23 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "fr-w412dp-h915dp-notnight-mdpi")
@@ -146,6 +153,34 @@ class DayChipTest {
             }
         }
         rule.onNodeWithContentDescription("d1").assertWidthIsEqualTo(44.dp).assertHeightIsEqualTo(44.dp)
+    }
+
+    /** The pixel 3 dp left of the circle: in the ring (1.5 to 4 dp outside), mdpi so 1 dp is 1 px. */
+    private fun pixelInRing(style: DayChipStyle): Color {
+        var action = Color.Unspecified
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                FouleeTheme {
+                    action = FouleeTheme.colors.pillStart
+                    Box(Modifier.padding(8.dp)) { DayChip("29", style, "d", onClick = null) }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val pixel = rule.onRoot().captureToImage().toPixelMap()[5, 30]
+        return if (pixel == action) action else Color.Transparent
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a kept today is ringed in the action colour`() {
+        assertNotEquals(Color.Transparent, pixelInRing(DayChipStyle.KeptToday))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a plain kept day has no ring`() {
+        assertEquals(Color.Transparent, pixelInRing(DayChipStyle.Kept))
     }
 
     @Test

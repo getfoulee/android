@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Streak
@@ -47,11 +46,11 @@ internal fun HomeTop(
     val date = dateText(today)
     val spokenHeading = stringResource(R.string.home_spoken_pair, title, appDate(today, "EEEEdMMMM", capitalise = false))
     Column(Modifier.semantics { isTraversalGroup = true }, verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.sectionGap)) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.homeTopGap)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.eyebrowGap), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Image(painterResource(R.drawable.ic_brand_mark), contentDescription = null, modifier = Modifier.height(25.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.tightGap), verticalAlignment = Alignment.CenterVertically) {
+                        Image(painterResource(R.drawable.ic_brand_mark), contentDescription = null, modifier = Modifier.height(FouleeTheme.space.brandMarkHeight))
                         Text(stringResource(R.string.app_name), style = FouleeTheme.type.title1, color = colors.ink)
                     }
                     // Spoken with the title below.
@@ -59,7 +58,7 @@ internal fun HomeTop(
                 }
                 RoundButton(R.drawable.ic_settings, stringResource(R.string.home_change_goal), onOpenGoal)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.eyebrowGap), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     title,
                     style = FouleeTheme.type.largeTitle,
