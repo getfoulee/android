@@ -66,8 +66,6 @@
     <string name="home_last_outing_spoken" translatable="false">%1$s, %2$s, %3$s, %4$s</string>
     <string name="home_last_outing_spoken_nothing" translatable="false">%1$s, %2$s</string>
     <string name="home_duration_minutes">%1$d min</string>
-    <string name="home_duration_hours">%1$d hr</string>
-    <string name="home_duration_hours_minutes">%1$d hr, %2$d min</string>
     <string name="home_spoken_hours_minutes">%1$s and %2$s</string>
     <plurals name="home_spoken_hours">
         <item quantity="one">%1$d hour</item>
@@ -79,6 +77,12 @@
     <string name="outing_yesterday_morning">Yesterday morning</string>
     <string name="outing_yesterday_afternoon">Yesterday afternoon</string>
     <string name="outing_yesterday_evening">Yesterday evening</string>
+    <string name="outing_spoken_today_morning">this morning</string>
+    <string name="outing_spoken_today_afternoon">this afternoon</string>
+    <string name="outing_spoken_today_evening">this evening</string>
+    <string name="outing_spoken_yesterday_morning">yesterday morning</string>
+    <string name="outing_spoken_yesterday_afternoon">yesterday afternoon</string>
+    <string name="outing_spoken_yesterday_evening">yesterday evening</string>
     <string name="sport_unknown">Session</string>
     <string name="sport_walking">Walk</string>
     <string name="sport_running">Run</string>

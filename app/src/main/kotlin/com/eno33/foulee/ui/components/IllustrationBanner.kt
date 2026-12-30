@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -42,7 +43,7 @@ private const val MIN_TEXT_SCALE = 0.6f
 
 /**
  * The sport picture of `design/screens/Main.png` ("Dernière sortie"): [picture] cropped to a 432 x 176 card,
- * the panorama shade, then [eyebrow], [title] and [line] at the bottom left. A null [picture] shows [fallbackTint].
+ * the panorama shade, then [eyebrow], [title] and [line] at the bottom left. A null [picture] shows [fallbackTint] as a 35 % to 80 % gradient.
  * [titleStyle] and [titleWidth] draw the first-day card (28/34 title wrapping in 220 dp). It reads [contentDescription] only; the picture is decoration.
  */
 @Composable
@@ -60,17 +61,25 @@ fun IllustrationBanner(
     val shade = FouleeTheme.colors.panoramaShade
     val wrap = LocalDensity.current.fontScale > WRAP_FROM_FONT_SCALE
     val clear = shade.copy(alpha = 0f)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // The shade sits behind the leading edge, so it mirrors in RTL (iOS `.leading`).
-    val stops = if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
+    val stops = if (rtl) {
         arrayOf(0.2f to clear, 0.6f to shade.copy(alpha = 0.75f), 1f to shade.copy(alpha = 0.85f))
     } else {
         arrayOf(0f to shade.copy(alpha = 0.85f), 0.4f to shade.copy(alpha = 0.75f), 0.8f to clear)
+    }
+    // No picture: iOS `SportPanorama.fallback`, the tint from 35 % to 80 % opacity, leading to trailing.
+    val tintBrush = if (picture != null) SolidColor(fallbackTint) else {
+        val from = fallbackTint.copy(alpha = 0.35f)
+        val to = fallbackTint.copy(alpha = 0.8f)
+        Brush.horizontalGradient(if (rtl) listOf(to, from) else listOf(from, to))
     }
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .clip(FouleeTheme.shapes.card)
-            .background(fallbackTint)
+            .background(FouleeTheme.colors.background)
+            .background(tintBrush)
             .clearAndSetSemantics { this.contentDescription = contentDescription },
     ) {
         Box(Modifier.fillMaxWidth().heightIn(min = maxWidth * (RATIO_HEIGHT / RATIO_WIDTH))) {

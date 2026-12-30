@@ -66,8 +66,6 @@
     <string name="home_last_outing_eyebrow_outing">Dernière sortie</string>
     <string name="home_last_outing_eyebrow_session">Dernière séance</string>
     <string name="home_duration_minutes">%1$d min</string>
-    <string name="home_duration_hours">%1$d h</string>
-    <string name="home_duration_hours_minutes">%1$d h %2$02d</string>
     <string name="home_spoken_hours_minutes">%1$s et %2$s</string>
     <plurals name="home_spoken_hours">
         <item quantity="one">%1$d heure</item>
@@ -80,6 +78,12 @@
     <string name="outing_yesterday_morning">Hier matin</string>
     <string name="outing_yesterday_afternoon">Hier après-midi</string>
     <string name="outing_yesterday_evening">Hier soir</string>
+    <string name="outing_spoken_today_morning">ce matin</string>
+    <string name="outing_spoken_today_afternoon">cet après-midi</string>
+    <string name="outing_spoken_today_evening">ce soir</string>
+    <string name="outing_spoken_yesterday_morning">hier matin</string>
+    <string name="outing_spoken_yesterday_afternoon">hier après-midi</string>
+    <string name="outing_spoken_yesterday_evening">hier soir</string>
     <string name="sport_unknown">Séance</string>
     <string name="sport_walking">Marche</string>
     <string name="sport_running">Course</string>

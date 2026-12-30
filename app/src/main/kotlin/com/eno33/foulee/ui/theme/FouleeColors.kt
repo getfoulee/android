@@ -34,6 +34,8 @@ data class FouleeColors(
     val highlight: Color,
     val heroMinutes: Color,
     val heroSteps: Color,
+    /** Tint of an outing whose sport has no name: iOS `ActivityPalette.neutral`, SwiftUI `Color.gray` (system gray). */
+    val neutralTint: Color,
     val panoramaShade: Color,
     /** Text over a picture (the illustration banner): white in both themes, like the HTML drawings. */
     val onIllustration: Color,
@@ -67,6 +69,7 @@ val LightColors = FouleeColors(
     heroMinutes = Color(0xFFFF6036),
     heroSteps = Color(0xFFC5AFFF),
     panoramaShade = Color(0xFF1A0E2E),
+    neutralTint = Color(0xFF8E8E93),
     onIllustration = Color(0xFFFFFFFF),
 )
 
