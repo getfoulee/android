@@ -28,8 +28,7 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
   `activeSeconds`. The order of `sessions` never changes `expected`, itself `null` without an outing.
 - `readableFrom` is the first day the system lets the app read, `null` with the whole history.
 - A day without a session is absent from `expected` in `active-minutes.json`.
-- In `day-figures.json`, `kind` is `steps`, `distance`, `energy` or `stepsTrack`, `locale` a BCP 47 tag, `input` the values (`steps`, `goal`, `metres`, `kilocalories`) and `expected` the text. The French group separator is a narrow no-break space (U+202F), pinned by iOS `LocaleFormattingTests.grouped`; the rest is not pinned by an iOS test and is marked `android`. Ties (4,05 km) are left out.
-- In `day-figures.json`, `kind` is `steps`, `distance`, `energy` or `stepsTrack`, `locale` a BCP 47 tag, `input` the values (`steps`, `goal`, `metres`, `kilocalories`) and `expected` the text. A French group separator is a narrow no-break space (U+202F), pinned by iOS `LocaleFormattingTests.grouped`; the rest of the French text is not pinned by an iOS test and is marked `android`. Ties (4,05 km) are left out.
+- In `day-figures.json`, `kind` is `steps`, `distance`, `energy` or `stepsTrack`, `locale` a BCP 47 tag, `input` the values (`steps`, `goal`, `metres`, `kilocalories`) and `expected` the text. A French group separator is a narrow no-break space (U+202F), pinned by iOS `LocaleFormattingTests.grouped`; a case is marked `android` when no iOS test pins it. A `-u-ms-` choice follows iOS `UnitSystemTests.chosenSystem`. Ties (4,05 km) are left out.
 
 ## Known differences with iOS
 
