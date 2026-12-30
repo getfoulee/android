@@ -3,22 +3,21 @@ package com.eno33.foulee.usecase
 import com.eno33.foulee.domain.Distance
 import com.eno33.foulee.domain.Energy
 import com.eno33.foulee.domain.Steps
-import java.time.LocalDate
 
-/** The day's figures, one read per type so that a refused or failed type never hides another (ADR 0011). */
+/** The figures of a [LocalDay] (date and zone), one read per type so that a refused or failed type never hides another (ADR 0011). */
 interface DayTotals {
-    suspend fun steps(day: LocalDate): Reading<Steps>
+    suspend fun steps(day: LocalDay): Reading<Steps>
 
-    suspend fun distance(day: LocalDate): Reading<Distance>
+    suspend fun distance(day: LocalDay): Reading<Distance>
 
-    suspend fun energy(day: LocalDate): Reading<Energy>
+    suspend fun energy(day: LocalDay): Reading<Energy>
 }
 
 /** The outcome of reading one figure. */
 sealed interface Reading<out T> {
     data class Value<T>(val value: T) : Reading<T>
 
-    /** Permission granted, nothing recorded that day. */
+    /** Permission granted but nothing to show: nothing recorded that day, no step source, or only total calories (ADR 0011). */
     data object NoData : Reading<Nothing>
 
     /** The permission of that type is not granted. */
