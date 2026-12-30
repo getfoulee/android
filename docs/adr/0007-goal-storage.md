@@ -33,8 +33,9 @@ on 2026-12-28.
 ## Decision
 
 - **Storage:** Preferences DataStore, `androidx.datastore:datastore-preferences` 1.3.0, one file
-  named `goal`, in `app` only. Two keys: `minutes` (Int) and `days` (Int, the iOS bitmask, Monday
-  on bit 0). No other storage library.
+  named `goal`, in `app` only. Three keys: `minutes` (Int), `days` (Int, the iOS bitmask, Monday
+  on bit 0) and `steps` (Int, one of `Goal.StepChoices`, `2_000..15_000 step 500`). No other
+  storage library.
 - **Port** in `com.eno33.foulee.usecase`:
 
   ```kotlin
@@ -58,7 +59,9 @@ on 2026-12-28.
   the read (the flow then emits `Goal.Default` and completes) and on the write (`Failed`), and never
   swallows `CancellationException`.
 - **Stored data is untrusted.** A stored `minutes` not in `Goal.MinuteChoices`, or a `days` mask
-  outside `1..127`, is read as `Goal.Default` as a whole. A missing key is the same. Mask 0 is refused
+  outside `1..127`, is read as `Goal.Default` as a whole. A missing `minutes` or `days` is the same,
+  even when `steps` is valid. A missing or invalid `steps` reads as `Goal.Default.steps` and keeps the
+  stored minutes and days. Mask 0 is refused
   although the domain reads an empty set as every day, because the last-day guard makes 0 unreachable
   from the screen. `save` accepts any `Goal`: the screen is its only caller. The storage story builds
   goals from `activeDays` in its tests, since `Goal` equality compares the chosen days, not
@@ -100,5 +103,6 @@ on 2026-12-28.
   `type:chore area:factory` issue for the board to add it.
 - After a transient read error the flow completes, so the home screen stops following saves until it
   collects again. Accepted: with corruption handled, such errors are rare.
+- The `steps` key was added by #246 so that an M2 install keeps its goal on update.
 - The goal is not restored after a reinstall or on a new phone. This is on purpose (principle 2).
 - Nothing here was seen on an emulator or a phone.
