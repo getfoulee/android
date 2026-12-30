@@ -75,3 +75,11 @@ adb shell run-as $P cat shared_prefs/history_anchor.xml          # must not cont
 ```
 
 Not verified on an emulator or a phone.
+
+## Recents thumbnail hides health data (#216)
+
+Debug build installed. Open the app so the home screen shows today's minutes and the streak, then open the recent
+apps screen. The Foulée card must show no picture of the home screen. `MainActivityRecentsTest` pins the call
+`setRecentsScreenshotEnabled(false)` on the JVM only.
+
+Not verified on an emulator or a phone. Not verified: whether `adb shell dumpsys activity` shows the flag.
