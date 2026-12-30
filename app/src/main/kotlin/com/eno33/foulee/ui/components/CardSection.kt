@@ -26,7 +26,7 @@ fun CardSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(FouleeTheme.shapes.card)
+                .clip(FouleeTheme.shapes.inner)
                 .background(FouleeTheme.colors.card)
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             content = content,
