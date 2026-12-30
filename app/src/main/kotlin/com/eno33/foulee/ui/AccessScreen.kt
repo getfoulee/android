@@ -41,10 +41,10 @@ import com.eno33.foulee.ui.components.SecondaryPill
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
 
-/** Stateless. A null [state] means the first check has not answered yet. [canOpenSettings] hides the settings pill when nothing handles it. */
+/** Stateless. [canOpenSettings] hides the settings pill when nothing handles it. */
 @Composable
 fun AccessScreen(
-    state: AccessState?,
+    state: AccessState,
     onAsk: () -> Unit,
     onOpenSettings: () -> Unit,
     onRetry: () -> Unit,
@@ -52,11 +52,8 @@ fun AccessScreen(
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
         when (state) {
-            null, AccessState.Granted ->
-                // Not reached from MainActivity: it shows the home screen on Granted.
-                Box(modifier = Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-                }
+            // Nothing to ask: the caller shows the home screen on Granted.
+            AccessState.Granted -> Unit
             AccessState.Missing -> AccessPage(R.string.access_missing_title, R.string.access_missing_line, rows = {
                 PermissionRow(R.drawable.ic_heart, FouleeTheme.colors.danger, R.string.access_row_sessions, R.string.access_missing_read)
                 PermissionRow(R.drawable.ic_lock, FouleeTheme.colors.accent, R.string.access_row_privacy, R.string.privacy_local, iconColor = FouleeTheme.colors.accentText)

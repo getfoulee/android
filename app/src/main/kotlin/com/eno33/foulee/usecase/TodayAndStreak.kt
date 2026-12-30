@@ -57,15 +57,16 @@ class TodayAndStreak(private val sessions: SessionSource, private val history: H
                 val first = maxOf(window.first, readableFrom ?: window.first)
                 val days = ActiveMinutes.daily(read.sessions, first, today, zone)
                 val week = WeekStrip.of(days, goal, today)
+                val askWhole = canAskWhole && first > window.first
                 if (days.values.all { it == 0 }) {
-                    TodayResult.NothingRecorded(goal, since = first, canAskWhole = canAskWhole && first > window.first, week = week)
+                    TodayResult.NothingRecorded(goal, since = first, canAskWhole = askWhole, week = week)
                 } else {
                     TodayResult.Ready(
                         minutes = days[today] ?: 0,
                         goal = goal,
                         streak = Streak.of(days, goal, today, readableFrom),
                         readableFrom = readableFrom,
-                        canAskWhole = canAskWhole && first > window.first,
+                        canAskWhole = askWhole,
                         week = week,
                         lastOuting = LastOuting.of(read.sessions, first, today, zone),
                     )

@@ -22,6 +22,7 @@ import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.WeekStrip
 import com.eno33.foulee.ui.theme.FouleeTheme
+import com.eno33.foulee.ui.HomeLoading
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.usecase.TodayResult
@@ -29,6 +30,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,7 +54,7 @@ class HomeScreenTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale ?: density.fontScale)) {
                 FouleeTheme {
-                    HomeScreen(
+                    if (result == null) HomeLoading() else HomeScreen(
                         result, today, zone,
                         onRetry = { calls += "retry" },
                         onAsk = { calls += "ask" },
@@ -435,12 +437,13 @@ class HomeScreenTest {
     fun `the streak reason in French names no fixed number of days when the span has grown`() {
         show(ready(Streak(130, 130, true), readableFrom = today.minusDays(129), canAskWhole = true))
         rule.onNodeWithText(streakReasonFr).assertExists()
+        assertTrue(streakReasonFr.none { it.isDigit() })
     }
 
     @Test
     fun `the nothing recorded prompt asks for the whole history, not the settings`() {
         show(TodayResult.NothingRecorded(goal, today.minusDays(200), canAskWhole = true, week = week))
-        rule.onNodeWithText("Read the full history").performScrollTo().performClick()
+        rule.onNodeWithText("Read the full history").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(listOf("whole"), calls)
     }
 

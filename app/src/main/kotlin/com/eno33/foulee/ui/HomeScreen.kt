@@ -31,10 +31,21 @@ import com.eno33.foulee.usecase.TodayResult
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Stateless. A null [result] means the read has not answered yet. */
+/** The first read has not answered yet: an indicator, no figure. */
+@Composable
+fun HomeLoading() {
+    Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
+        val label = stringResource(R.string.home_loading)
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = label })
+        }
+    }
+}
+
+/** Stateless. */
 @Composable
 fun HomeScreen(
-    result: TodayResult?,
+    result: TodayResult,
     today: LocalDate,
     zone: ZoneId,
     onRetry: () -> Unit,
@@ -45,12 +56,6 @@ fun HomeScreen(
     canOpenSettings: Boolean,
 ) {
     when (result) {
-        null -> Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
-            val label = stringResource(R.string.home_loading)
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = label })
-            }
-        }
         is TodayResult.Ready -> Page {
             val atLeast = result.streak.isAtLeast
             val streak = result.streak.takeIf { it.current > 0 }?.let { HomeStreak(it, spokenStreak(it, result.readableFrom != null)) }
@@ -66,8 +71,8 @@ fun HomeScreen(
             NothingSinceBanner(stringResource(R.string.home_nothing_since, since))
             if (result.canAskWhole) AskWhole(R.string.home_whole_why_nothing, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
-        TodayResult.NotAllowed -> AccessScreen(AccessState.Missing, onAsk, onOpenSettings, onRetry, canOpenSettings)
-        TodayResult.Unavailable -> AccessScreen(AccessState.Unavailable, onAsk, onOpenSettings, onRetry, canOpenSettings)
+        TodayResult.NotAllowed -> AccessScreen(AccessState.Missing, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings)
+        TodayResult.Unavailable -> AccessScreen(AccessState.Unavailable, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings)
         TodayResult.Failed -> Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
             Message(title = R.string.home_failed_title, body = listOf(R.string.home_failed_body)) {
                 PrimaryPill(stringResource(R.string.access_retry), onClick = onRetry)
