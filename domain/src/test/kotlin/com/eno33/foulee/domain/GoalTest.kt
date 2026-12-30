@@ -21,6 +21,11 @@ class GoalTest {
     }
 
     @Test
+    fun `the default steps are one of the step choices`() {
+        assertTrue(Goal.Default.steps.count in Goal.StepChoices)
+    }
+
+    @Test
     fun `the steps goal is met when reached`() {
         val goal = Goal(20, emptySet(), Steps(8_000))
         assertFalse(goal.reachesSteps(Steps(7_999)))
