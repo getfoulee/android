@@ -87,6 +87,7 @@ class DataStoreGoalStoreTest {
             raw.edit {
                 it[intPreferencesKey("minutes")] = minutes
                 it[intPreferencesKey("days")] = days
+                it[intPreferencesKey("steps")] = 8_000
             }
             assertEquals("$minutes/$days", GoalRead.Read(Goal.Default), store.goal.first())
         }
@@ -120,6 +121,20 @@ class DataStoreGoalStoreTest {
         scopes.forEach { it.coroutineContext[Job]?.cancelAndJoin() }
         scopes.clear()
         assertEquals(GoalRead.Read(goal), DataStoreGoalStore(dataStore()).goal.first())
+    }
+
+    @Test
+    fun `the accepted steps edges are kept`() = runBlocking {
+        val raw = dataStore()
+        val store = DataStoreGoalStore(raw)
+        for (steps in listOf(2_000, 15_000)) {
+            raw.edit {
+                it[intPreferencesKey("minutes")] = 30
+                it[intPreferencesKey("days")] = 0b0011111
+                it[intPreferencesKey("steps")] = steps
+            }
+            assertEquals("$steps", GoalRead.Read(Goal(30, weekdays, Steps(steps))), store.goal.first())
+        }
     }
 
     @Test
