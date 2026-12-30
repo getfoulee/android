@@ -8,7 +8,7 @@ each milestone, and the picture each one must match, are listed in [`design/READ
 | M0: Foundation | Factory, Gradle build, shared cases in the gates | A red case blocks a merge |
 | M1: Truth | Health Connect sessions, daily minutes, streak | The emulator shows the right streak for sessions added by hand |
 | M2: The look | Pictures of real screens made by the tests, theme, font, shared components, then home, goal and access as drawn | The three screens match their pictures, light and dark |
-| M3: The day | Steps, distance and calories of the day, steps goal, second track of the hero | The home shows them, and still works when each one is refused |
+| M3: The day | Steps, distance and calories of the day, steps goal, second track of the hero (epic #242) | The home shows them, and still works when each one is refused |
 | M4: First launch and settings | Welcome, favourite sports, settings, about, reset, news | Someone sets the app up without help |
 | M5: Looking back | Summary of the week and month, streak over 12 months, statistics, detail of a session, sharing a picture | A session of the emulator opens from the summary with its real figures |
 | M6: At a glance | Widgets, background refresh, reminders, time slot and countdown | The widget is right in the morning without opening the app |
