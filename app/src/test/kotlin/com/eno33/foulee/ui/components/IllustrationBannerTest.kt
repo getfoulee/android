@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
+import com.eno33.foulee.assertNoTextCut
+import com.eno33.foulee.textLayouts
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.assertColorNear
 import com.eno33.foulee.ui.theme.FouleeTheme
@@ -104,21 +106,14 @@ class IllustrationBannerTest {
 
 
     private fun titleLayout(prefix: String = "Course à"): TextLayoutResult =
-        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .map { node ->
-                val results = mutableListOf<TextLayoutResult>()
-                assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
-                results.single()
-            }
-            .first { it.layoutInput.text.text.startsWith(prefix) }
+        rule.textLayouts().first { it.layoutInput.text.text.startsWith(prefix) }
 
     @Test
     fun `a long title wraps whole at font scale 2 and the card grows`() {
         show(R.drawable.sport_running, fontScale = 2f, title = LONG_TITLE)
         val title = titleLayout()
         assertTrue(title.lineCount > 1)
-        assertFalse(title.didOverflowHeight)
+        rule.assertNoTextCut()
         assertTrue(bannerHeightDp() > 152f)
     }
 

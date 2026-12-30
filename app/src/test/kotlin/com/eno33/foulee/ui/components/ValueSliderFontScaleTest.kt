@@ -14,6 +14,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.ui.PrivacyActivity
+import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,17 +51,6 @@ class ValueSliderFontScaleTest {
                 }
             }
         }
-        val labels = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-        assertEquals(4, labels.size)
-        for (node in labels) {
-            val results = mutableListOf<TextLayoutResult>()
-            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
-            val layout = results.single()
-            // didOverflowWidth compares with the constraint, not with the text: it is true for any text narrower than its box.
-            assertTrue("${layout.layoutInput.text} cut in width", layout.getLineRight(0) <= layout.size.width)
-            assertFalse("${layout.layoutInput.text} cut in height", layout.didOverflowHeight)
-            assertEquals("${layout.layoutInput.text} wrapped", 1, layout.lineCount)
-        }
+        for (layout in rule.assertNoTextCut(expected = 4)) assertEquals("${layout.layoutInput.text} wrapped", 1, layout.lineCount)
     }
 }
