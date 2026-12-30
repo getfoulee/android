@@ -1,0 +1,35 @@
+package com.eno33.foulee.domain
+
+import java.time.DayOfWeek
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GoalTest {
+    @Test
+    fun `a new install starts at 6000 steps, 20 minutes, Monday to Friday`() {
+        assertEquals(Steps(6_000), Goal.Default.steps)
+        assertEquals(20, Goal.Default.minutes)
+        assertEquals(DayOfWeek.entries.take(5).toSet(), Goal.Default.activeDays)
+    }
+
+    @Test
+    fun `the step choices run from 2000 to 15000 by 500`() {
+        assertEquals((2_000..15_000 step 500).toList(), Goal.StepChoices.toList())
+        assertEquals(27, Goal.StepChoices.count())
+    }
+
+    @Test
+    fun `the steps goal is met when reached`() {
+        val goal = Goal(20, emptySet(), Steps(8_000))
+        assertFalse(goal.reachesSteps(Steps(7_999)))
+        assertTrue(goal.reachesSteps(Steps(8_000)))
+        assertTrue(goal.reachesSteps(Steps(12_000)))
+    }
+
+    @Test
+    fun `a goal of zero steps is never met`() {
+        assertFalse(Goal(20, emptySet(), Steps(0)).reachesSteps(Steps(0)))
+    }
+}
