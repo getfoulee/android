@@ -1,5 +1,7 @@
 package com.eno33.foulee.ui
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -163,11 +165,13 @@ fun GoalScreen(
             }
             if (failure != null) {
                 key(failure) {
+                    val requester = remember { BringIntoViewRequester() }
+                    LaunchedEffect(Unit) { requester.bringIntoView() }
                     Text(
                         stringResource(R.string.goal_save_failed),
                         style = FouleeTheme.type.body,
                         color = colors.danger,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        modifier = Modifier.bringIntoViewRequester(requester).semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
             }
