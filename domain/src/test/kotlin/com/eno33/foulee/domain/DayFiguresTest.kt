@@ -28,6 +28,7 @@ class DayFiguresTest {
         assertEquals(UnitSystem.Us, UnitSystem.of(Locale.forLanguageTag("fr-FR-u-ms-ussystem")))
         assertEquals(UnitSystem.Uk, UnitSystem.of(Locale.forLanguageTag("fr-FR-u-ms-uksystem")))
         assertEquals(UnitSystem.Metric, UnitSystem.of(Locale.forLanguageTag("en-US-u-ms-metric")))
+        // Android-only fallback: iOS would say US here, but it never sees a locale with no region.
         assertEquals(UnitSystem.Metric, UnitSystem.of(Locale.ENGLISH))
     }
 
@@ -70,6 +71,16 @@ class DayFiguresTest {
         assertEquals("0,0 km", km(-300.0, "fr-FR"))
         assertEquals("1.0 mi", km(1609.344, "en-US"))
         assertEquals("7,671.2 mi", km(12345678.0, "en-US"))
+    }
+
+    @Test
+    fun `distance rounds the shortest decimal half to even like ICU`() {
+        // The JDK rounds the exact binary value and would give 4,3 / 1,1 / 2,5 here.
+        assertEquals("4,4 km", km(4350.0, "fr-FR"))
+        assertEquals("1,0 km", km(1050.0, "fr-FR"))
+        assertEquals("2.4 km", km(2450.0, "en-GB-u-ms-metric"))
+        assertEquals("4,2 km", km(4250.0, "fr-FR"))
+        assertEquals("2.2 mi", km(1609.344 * 2.25, "en-US"))
     }
 
     @Test
