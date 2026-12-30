@@ -10,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -25,6 +24,7 @@ import com.eno33.foulee.domain.WeekDayState
 import com.eno33.foulee.domain.WeekStrip
 import com.eno33.foulee.ui.components.DayChip
 import com.eno33.foulee.ui.components.DayChipStyle
+import com.eno33.foulee.ui.appLocale
 import com.eno33.foulee.ui.theme.FouleeTheme
 import java.time.format.TextStyle
 import java.util.Locale
@@ -51,7 +51,7 @@ private fun shortName(day: WeekDay, locale: Locale): String =
  */
 @Composable
 internal fun WeekSection(week: WeekStrip, goal: Goal) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = appLocale()
     val title = stringResource(R.string.home_week_title)
     // As iOS: no count to read when no day is planned.
     val spoken = if (week.plannedDays > 0) {

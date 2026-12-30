@@ -50,9 +50,10 @@
     <string name="home_nothing_since">Nothing since %1$s</string>
     <string name="home_last_outing_eyebrow_outing">Last outing</string>
     <string name="home_last_outing_eyebrow_session">Last session</string>
-    <string name="home_last_outing_line">%1$s · %2$s</string>
-    <string name="home_last_outing_spoken">%1$s, %2$s, %3$s, %4$s</string>
-    <string name="home_last_outing_spoken_nothing">%1$s, %2$s</string>
+    <string name="app_language">en</string>
+    <string name="home_last_outing_line" translatable="false">%1$s · %2$s</string>
+    <string name="home_last_outing_spoken" translatable="false">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="home_last_outing_spoken_nothing" translatable="false">%1$s, %2$s</string>
     <string name="home_duration_minutes">%1$d min</string>
     <string name="home_duration_hours">%1$d hr</string>
     <string name="home_duration_hours_minutes">%1$d hr, %2$d min</string>

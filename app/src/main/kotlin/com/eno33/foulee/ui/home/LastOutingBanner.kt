@@ -1,10 +1,8 @@
 package com.eno33.foulee.ui.home
 
-import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.eno33.foulee.R
@@ -13,17 +11,18 @@ import com.eno33.foulee.domain.LastOuting
 import com.eno33.foulee.domain.OutingMoment
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.ui.components.IllustrationBanner
+import com.eno33.foulee.ui.appLocale
+import com.eno33.foulee.ui.formatDate
 import com.eno33.foulee.ui.theme.FouleeTheme
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
 /** The "Dernière sortie" banner of `design/screens/Main.png`, without the distance (M3). Not a button before M5. */
 @Composable
 internal fun LastOutingBanner(outing: LastOuting, now: Instant, zone: ZoneId) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = appLocale()
     val sport = outing.sport
     val eyebrow = stringResource(if (sport?.isOuting == true) R.string.home_last_outing_eyebrow_outing else R.string.home_last_outing_eyebrow_session)
     val label = stringResource(sport?.label ?: R.string.sport_unknown)
@@ -76,7 +75,7 @@ private fun momentText(moment: OutingMoment, locale: Locale): String = when (mom
     )
     is OutingMoment.ThisWeek -> moment.day.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) }
     is OutingMoment.Earlier ->
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale).format(moment.date)
+        formatDate(moment.date, "dMMMM", locale)
 }
 
 /** "18 min", "1 h 08" (French) or "1 hr, 8 min" (other languages: iOS `durationText`). */

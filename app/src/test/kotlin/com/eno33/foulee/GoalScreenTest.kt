@@ -85,6 +85,13 @@ class GoalScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "de-rDE")
+    fun `a German device gets English day names`() {
+        show(FakeGoalStore())
+        day("Monday").assertExists()
+    }
+
+    @Test
     fun `decrease is disabled at 10`() {
         show(FakeGoalStore(Goal(10, setOf(DayOfWeek.MONDAY))))
         rule.onNodeWithContentDescription("Fewer minutes").assertIsNotEnabled()
