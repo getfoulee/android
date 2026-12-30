@@ -231,8 +231,9 @@ sealed interface GoalRead {
 }
 ```
 
-- Missing, invalid and corrupt data still read as `Read(Goal.Default)` (ADR 0007): there is no
-  stored goal to protect, and the next save repairs the file.
+- A missing or invalid `minutes` or `days` still reads as `Read(Goal.Default)` (ADR 0007), and so
+  does corrupt data. A missing or invalid `steps` keeps the stored minutes and days (ADR 0007).
+  There is no stored goal to protect, and the next save repairs the file.
 - Goal screen, on `Failed`: shows a message and no minute or day control, so nothing can be saved
   on top of an unknown goal. Leaving and opening the screen again reads again.
 - Home screen, on `Failed`: shows `TodayResult.Failed` (the existing failure state and retry). The

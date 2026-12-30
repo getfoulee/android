@@ -34,7 +34,7 @@ on 2026-12-28.
 
 - **Storage:** Preferences DataStore, `androidx.datastore:datastore-preferences` 1.3.0, one file
   named `goal`, in `app` only. Three keys: `minutes` (Int), `days` (Int, the iOS bitmask, Monday
-  on bit 0) and `steps` (Int, one of `Goal.StepChoices`, `2_000..15_000 step 500`). No other
+  on bit 0) and `steps` (Int, read back only if in `Goal.StepChoices`, `2_000..15_000 step 500`). No other
   storage library.
 - **Port** in `com.eno33.foulee.usecase`:
 
@@ -89,8 +89,8 @@ on 2026-12-28.
 
 - **SharedPreferences**: no `Flow`, so the home screen would need a hand-written listener to follow
   a change; writes are fire and forget with `apply()` and give no failure to report.
-- **Proto DataStore**: needs a protobuf schema and plugin for two integers.
-- **Room**: a database for two integers.
+- **Proto DataStore**: needs a protobuf schema and plugin for three integers.
+- **Room**: a database for three integers.
 - **A typed refusal in `Goal`** (`Goal.of(...)` returning a sealed result): iOS does not refuse in
   the domain, the shared cases build goals directly, and the only ways in (the screen and the
   stored file) are already bounded. It would add a rule iOS does not have.

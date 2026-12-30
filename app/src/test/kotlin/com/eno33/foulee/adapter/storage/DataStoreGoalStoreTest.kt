@@ -96,7 +96,10 @@ class DataStoreGoalStoreTest {
     @Test
     fun `a missing key reads as the default`() = runBlocking {
         val raw = dataStore()
-        raw.edit { it[intPreferencesKey("minutes")] = 30 }
+        raw.edit {
+            it[intPreferencesKey("minutes")] = 30
+            it[intPreferencesKey("steps")] = 8_000
+        }
         assertEquals(GoalRead.Read(Goal.Default), DataStoreGoalStore(raw).goal.first())
     }
 
