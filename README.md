@@ -17,7 +17,7 @@ In development. There is no release to install yet. The target is the iPhone app
 |---|---|
 | M0: Foundation | done |
 | M1: Truth: sessions, minutes, streak | done |
-| M2: The look | in progress |
+| M2: The look | done |
 | M3: The day: steps, distance, calories | planned |
 | M4: First launch and settings | planned |
 | M5: Looking back: summary, statistics, detail | planned |
@@ -36,7 +36,7 @@ In development. There is no release to install yet. The target is the iPhone app
 - Shows the streak of days in a row, and a week strip of the days kept.
 - Shows the last outing or session: its sport, its length and when it happened.
 - Lets you choose the daily minutes and the active days. A day left unchecked never breaks the streak.
-- Says "at least" when Health Connect hides older days, and can ask for the full history.
+- Says "at least" when Health Connect hides older days, and, where Health Connect allows it, can ask for the full history.
 - Follows midnight and time zone changes while it is open.
 - Works in French and English, in light and dark theme.
 
@@ -53,8 +53,10 @@ app/        Android app: screens (Jetpack Compose), use cases, adapters, picture
 domain/     pure Kotlin: goals, streak, active minutes, week, last outing. No Android import.
 contract/   cases shared by the iOS and Android apps
 design/     the target of every screen, taken from the iOS app
-docs/       roadmap, decisions, engineering rules, factory
+docs/       roadmap, decisions, engineering rules, factory, knowledge
 factory/    orchestrator and gates
+docker/     image the factory agents run in
+setup/      scripts and texts that created the first labels and issues
 ```
 
 ## Documents
