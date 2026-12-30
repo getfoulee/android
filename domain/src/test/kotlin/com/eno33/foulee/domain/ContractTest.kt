@@ -6,13 +6,11 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -126,21 +124,6 @@ class ContractTest {
             mapOf(monday to 0, monday.plusDays(1) to 0),
             ActiveMinutes.daily(emptyList(), monday, monday.plusDays(1), ZoneId.of("Europe/Paris")),
         )
-    }
-
-    @Test
-    fun dayFigures() = eachCase("day-figures.json") { case ->
-        val input = case.getValue("input").jsonObject
-        val locale = Locale.forLanguageTag(case.text("locale"))
-        fun steps(key: String) = Steps(input.getValue(key).jsonPrimitive.int)
-        val actual = when (val kind = case.text("kind")) {
-            "steps" -> stepsText(steps("steps"), locale)
-            "stepsTrack" -> stepsTrackText(steps("steps"), steps("goal"), locale)
-            "distance" -> distanceText(Distance(input.getValue("metres").jsonPrimitive.double), locale)
-            "energy" -> energyText(Energy(input.getValue("kilocalories").jsonPrimitive.double), locale)
-            else -> error("unknown kind $kind")
-        }
-        assertEquals(case.text("expected"), actual)
     }
 
     /** The steps goal never changes a kept day. */

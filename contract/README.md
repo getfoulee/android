@@ -10,7 +10,6 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
 | `day-toggle.json` | Choosing the active days, with or without keeping at least one | 6 |
 | `outing-rows.json` | Overlapping sessions shown as one row, newest first | 11 |
 | `last-outing.json` | The last outing of the home, from those rows | 15 |
-| `day-figures.json` | Steps, distance, energy and the steps track as text | 23 |
 | [`garmin/`](garmin/README.md) | The messages of the Garmin watch app, for M11, with their own format | 109 |
 
 ## Format
@@ -28,8 +27,6 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
   `activeSeconds`. The order of `sessions` never changes `expected`, itself `null` without an outing.
 - `readableFrom` is the first day the system lets the app read, `null` with the whole history.
 - A day without a session is absent from `expected` in `active-minutes.json`.
-- In `day-figures.json`, `kind` is `steps`, `distance`, `energy` or `stepsTrack`, `locale` a BCP 47 tag, `input` the values (`steps`, `goal`, `metres`, `kilocalories`) and `expected` the text. The French group separator is a narrow no-break space (U+202F), pinned by iOS `LocaleFormattingTests.grouped`; the rest is not pinned by an iOS test and is marked `android`. Ties (4,05 km) are left out.
-- In `day-figures.json`, `kind` is `steps`, `distance`, `energy` or `stepsTrack`, `locale` a BCP 47 tag, `input` the values (`steps`, `goal`, `metres`, `kilocalories`) and `expected` the text. A French group separator is a narrow no-break space (U+202F), pinned by iOS `LocaleFormattingTests.grouped`; the rest of the French text is not pinned by an iOS test and is marked `android`. Ties (4,05 km) are left out.
 
 ## Known differences with iOS
 
