@@ -10,7 +10,7 @@ No account, no server, no tracking. The health data stays on the phone.
 
 ## Status
 
-In development. There is no app to install yet. The target is the iPhone app, screen by screen
+In development. There is no release to install yet. The target is the iPhone app, screen by screen
 ([`design/`](design/README.md)); the order is in the [roadmap](docs/ROADMAP.md).
 
 | Milestone | State |
@@ -30,9 +30,12 @@ In development. There is no app to install yet. The target is the iPhone app, sc
 
 ## What the app does today
 
-- Asks for access to the exercise sessions of Health Connect, and says why.
-- Shows the active minutes of the day against the goal, the streak and the record.
-- Lets you choose the minutes and the active days. A rest day never breaks the streak.
+- Asks for access to the exercise sessions of Health Connect, and says why. It also handles Health
+  Connect missing or out of date, and a failed check, with a way to try again.
+- Shows the active minutes of the day against the goal, with a "goal reached" and a "rest day" state.
+- Shows the streak of days in a row, and a week strip of the days kept.
+- Shows the last outing or session: its sport, its length and when it happened.
+- Lets you choose the daily minutes and the active days. A day left unchecked never breaks the streak.
 - Says "at least" when Health Connect hides older days, and can ask for the full history.
 - Follows midnight and time zone changes while it is open.
 - Works in French and English, in light and dark theme.
@@ -46,8 +49,8 @@ A rule changes there first, then in each app.
 ## Layout
 
 ```
-app/        Android app: screens (Jetpack Compose), use cases, adapters
-domain/     pure Kotlin: goals, streak, active minutes, week. No Android import.
+app/        Android app: screens (Jetpack Compose), use cases, adapters, pictures of the screens
+domain/     pure Kotlin: goals, streak, active minutes, week, last outing. No Android import.
 contract/   cases shared by the iOS and Android apps
 design/     the target of every screen, taken from the iOS app
 docs/       roadmap, decisions, engineering rules, factory
