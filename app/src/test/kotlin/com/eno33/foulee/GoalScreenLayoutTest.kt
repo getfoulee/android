@@ -15,7 +15,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.PrivacyActivity
+import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.ui.theme.FouleeTheme
+import com.eno33.foulee.usecase.GoalSave
+import com.eno33.foulee.usecase.GoalStore
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -36,7 +39,7 @@ class GoalScreenLayoutTest {
     @get:Rule
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
-    private fun show(fontScale: Float, store: FakeGoalStore = FakeGoalStore()) = rule.runOnUiThread {
+    private fun show(fontScale: Float, store: GoalStore = FakeGoalStore()) = rule.runOnUiThread {
         rule.activity.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
@@ -86,5 +89,20 @@ class GoalScreenLayoutTest {
         assertEquals(12f, monday.top - eyebrow.bottom, 1f)
         val callout = rule.onNodeWithText("The days you want", substring = true).fetchSemanticsNode().boundsInRoot
         assertEquals(24f, eyebrow.top - callout.bottom, 1f)
+    }
+
+    private class FailingStore(private val inner: FakeGoalStore = FakeGoalStore()) : GoalStore by inner {
+        override suspend fun save(goal: Goal) = GoalSave.Failed
+    }
+
+    @Test
+    fun `at font scale 2 a failed save is brought into view, again after a retry`() {
+        show(fontScale = 2f, FailingStore())
+        val failure = rule.onNodeWithText("could not be saved", substring = true)
+        rule.setSliderProgress(Goal.MinuteChoices.last.toFloat())
+        failure.assertIsDisplayed()
+        rule.onNodeWithContentDescription("Back").performScrollTo()
+        rule.setSliderProgress(Goal.MinuteChoices.first.toFloat())
+        failure.assertIsDisplayed()
     }
 }
