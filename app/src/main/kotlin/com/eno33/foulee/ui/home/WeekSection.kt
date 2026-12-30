@@ -25,9 +25,10 @@ import com.eno33.foulee.domain.WeekDayState
 import com.eno33.foulee.domain.WeekStrip
 import com.eno33.foulee.ui.components.DayChip
 import com.eno33.foulee.ui.components.DayChipStyle
+import com.eno33.foulee.ui.WeekdayStyle
 import com.eno33.foulee.ui.appLocale
+import com.eno33.foulee.ui.weekdayName
 import com.eno33.foulee.ui.theme.FouleeTheme
-import java.time.format.TextStyle
 import java.util.Locale
 
 private const val MIN_NAME_SCALE = 0.6f
@@ -44,7 +45,7 @@ internal fun chipStyle(day: WeekDay, goal: Goal): DayChipStyle = when (day.state
 
 /** "Lun": the locale's short name without its abbreviation dot, first letter capitalised. */
 private fun shortName(day: WeekDay, locale: Locale): String =
-    day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).trimEnd('.').replaceFirstChar { it.titlecase(locale) }
+    weekdayName(day.date.dayOfWeek, WeekdayStyle.Short, locale)
 
 /**
  * "Ta semaine" of the home: the count of kept days, the weekday names and the seven day chips.
@@ -87,7 +88,7 @@ internal fun WeekSection(week: WeekStrip, goal: Goal) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.dayChipGap)) {
                 for (day in week.days) {
                     // Not read by TalkBack (the section is one element); the test finds the chips by it.
-                    val said = "${day.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)} ${day.date.dayOfMonth}"
+                    val said = "${weekdayName(day.date.dayOfWeek, WeekdayStyle.Full, locale, capitalise = false)} ${day.date.dayOfMonth}"
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.tightGap)) {
                         Text(
                             shortName(day, locale),

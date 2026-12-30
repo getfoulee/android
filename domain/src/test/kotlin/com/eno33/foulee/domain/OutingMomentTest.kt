@@ -14,7 +14,7 @@ class OutingMomentTest {
     private fun at(day: Int, hour: Int, minute: Int = 0): Instant =
         ZonedDateTime.of(2026, 12, day, hour, minute, 0, 0, paris).toInstant()
 
-    private fun moment(start: Instant, now: Instant = at(15, 20)) = OutingMoment.of(start, now, paris)
+    private fun moment(start: Instant, now: Instant = at(15, 20)) = OutingMoment.of(start, now.atZone(paris).toLocalDate(), paris)
 
     // iOS source: FouleeDomainTests/OutingMomentTests.swift, "recent".
     @Test

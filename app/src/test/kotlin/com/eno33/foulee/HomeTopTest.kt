@@ -46,7 +46,7 @@ class HomeTopTest {
         rule.activity.setContent {
             FouleeTheme {
                 HomeScreen(
-                    result, today, Instant.parse("2026-12-29T10:00:00Z"), ZoneOffset.UTC, onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {},
+                    result, today, ZoneOffset.UTC, onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {},
                     onOpenGoal = { calls += "goal" }, canOpenSettings = true,
                 )
             }

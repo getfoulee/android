@@ -28,9 +28,6 @@ import com.eno33.foulee.usecase.TodayResult
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +42,6 @@ class HomeScreenTest {
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
     private val today = LocalDate.of(2026, 12, 29)
-    private val now = Instant.parse("2026-12-29T10:00:00Z")
     private val zone = ZoneOffset.UTC
     private val goal = Goal(20, setOf(java.time.DayOfWeek.TUESDAY))
     private val week = WeekStrip.of(emptyMap(), goal, today)
@@ -57,7 +53,7 @@ class HomeScreenTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale ?: density.fontScale)) {
                 FouleeTheme {
                     HomeScreen(
-                        result, today, now, zone,
+                        result, today, zone,
                         onRetry = { calls += "retry" },
                         onAsk = { calls += "ask" },
                         onAskWhole = { calls += "whole" },
@@ -78,8 +74,6 @@ class HomeScreenTest {
     private fun ready(streak: Streak, readableFrom: LocalDate? = null, minutes: Int = 12, canAskWhole: Boolean = false) =
         TodayResult.Ready(minutes, goal, streak, readableFrom, canAskWhole, week = week, lastOuting = null)
 
-    private fun date(d: LocalDate, locale: Locale = Locale.ENGLISH) =
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(d)
 
     @Test
     fun `null shows a loading indicator and no number`() {
@@ -119,7 +113,7 @@ class HomeScreenTest {
     fun `nothing recorded over the whole history says since the first day`() {
         val since = today.minusDays(378)
         show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
-        rule.onNodeWithText("Nothing since ${date(since)}", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Nothing since Dec 16, 2025", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("nothing recorded yet", substring = true, ignoreCase = true).assertDoesNotExist()
     }
 
@@ -127,7 +121,7 @@ class HomeScreenTest {
     fun `nothing recorded with a limited history says since the first readable day`() {
         val since = today.minusDays(29)
         show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
-        rule.onNodeWithText("Nothing since ${date(since)}", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Nothing since Nov 30, 2026", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -169,7 +163,7 @@ class HomeScreenTest {
     fun `nothing recorded is in French`() {
         val since = today.minusDays(29)
         show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
-        rule.onNodeWithText("Rien depuis le ${date(since, Locale.FRENCH)}", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Rien depuis le 30 nov. 2026", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -369,7 +363,7 @@ class HomeScreenTest {
         val since = today.minusDays(29)
         show(TodayResult.NothingRecorded(goal, since, canAskWhole = false, week = week))
         rule.onNodeWithText("LAST SESSION", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("Nothing since ${date(since)}", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Nothing since Nov 30, 2026", useUnmergedTree = true).assertExists()
     }
 
     @Test

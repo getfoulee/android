@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.eno33.foulee.R
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.Date
@@ -14,15 +15,17 @@ import java.util.Locale
 
 /**
  * The locale of the words on screen: [R.string.app_language] says which resources were picked (`en` or `fr`).
- * The device region is kept when the device language is that one (en-GB keeps its day-month order); the
+ * The device region is kept from the first device locale in that language (en-GB keeps its day-month order); the
  * calendar is always Gregorian.
  */
 @Composable
 internal fun appLocale(): Locale {
     val language = stringResource(R.string.app_language)
-    val device = LocalConfiguration.current.locales[0]
-    return remember(language, device) {
-        val base = if (device.language == language) device else Locale.forLanguageTag(language)
+    val devices = LocalConfiguration.current.locales
+    return remember(language, devices) {
+        // The first device language the app speaks, as Android picks the resources; none: the plain app language.
+        val device = (0 until devices.size()).map { devices[it] }.firstOrNull { it.language == language }
+        val base = device ?: Locale.forLanguageTag(language)
         Locale.Builder().setLocale(base).clearExtensions().setUnicodeLocaleKeyword("ca", "gregory").build()
     }
 }
@@ -38,4 +41,13 @@ internal fun formatDate(day: LocalDate, skeleton: String, locale: Locale, capita
     // android.icu takes the skeleton itself, so no pattern letter goes through java.time.
     val format = DateFormat.getInstanceForSkeleton(skeleton, locale).apply { timeZone = TimeZone.GMT_ZONE }
     return format.format(Date.from(day.atStartOfDay(ZoneOffset.UTC).toInstant())).let { if (capitalise) it.replaceFirstChar { c -> c.titlecase(locale) } else it }
+}
+
+internal enum class WeekdayStyle(val skeleton: String) { Narrow("EEEEE"), Short("EEE"), Full("EEEE") }
+
+/** The name of [day] in [locale]: the short form has no trailing dot ("Lun"). */
+internal fun weekdayName(day: DayOfWeek, style: WeekdayStyle, locale: Locale, capitalise: Boolean = true): String {
+    val monday = LocalDate.of(2024, 1, 1) // any Monday
+    val name = formatDate(monday.plusDays(day.ordinal.toLong()), style.skeleton, locale, capitalise)
+    return if (style == WeekdayStyle.Short) name.trimEnd('.') else name
 }

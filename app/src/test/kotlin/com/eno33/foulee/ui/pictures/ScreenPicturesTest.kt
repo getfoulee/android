@@ -64,7 +64,7 @@ class ScreenPicturesTest {
 
     @Composable
     private fun Home(result: TodayResult) = HomeScreen(
-        result, today, Instant.parse("2026-12-29T10:00:00Z"), ZoneOffset.UTC,
+        result, today, ZoneOffset.UTC,
         onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {}, onOpenGoal = {},
         canOpenSettings = true,
     )

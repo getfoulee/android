@@ -35,7 +35,6 @@ import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
 import java.time.DayOfWeek
-import java.time.format.TextStyle
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -133,9 +132,9 @@ fun GoalScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(space.dayChipGap)) {
                     DayOfWeek.entries.forEach { day ->
                         DayChip(
-                            label = day.getDisplayName(TextStyle.NARROW, locale),
+                            label = weekdayName(day, WeekdayStyle.Narrow, locale, capitalise = false),
                             style = if (day in goal.activeDays) DayChipStyle.Selected else DayChipStyle.Unselected,
-                            contentDescription = day.getDisplayName(TextStyle.FULL, locale),
+                            contentDescription = weekdayName(day, WeekdayStyle.Full, locale, capitalise = false),
                             onClick = { onToggle(day) },
                             modifier = Modifier.weight(1f),
                         )
