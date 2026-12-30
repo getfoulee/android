@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.eno33.foulee.FakeGoalStore
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.LastOuting
@@ -18,6 +19,7 @@ import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.WeekStrip
 import com.eno33.foulee.ui.AccessScreen
+import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.GoalScreen
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.ui.components.CardSection
@@ -92,6 +94,11 @@ class ScreenPicturesTest {
     @Test
     fun objectifSaveFailed() = picture("Objectif-saveFailed", 915) {
         GoalScreen(goal30, failure = 1, onBack = {}, onMinutes = {}, onToggle = {})
+    }
+
+    @Test
+    fun objectifReadFailed() = picture("Objectif-readFailed", 915) {
+        GoalRoute(FakeGoalStore().also { it.fail() }, onBack = {})
     }
 
     @Test

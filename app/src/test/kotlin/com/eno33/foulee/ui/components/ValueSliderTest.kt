@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.TextLayoutResult
+import com.eno33.foulee.setSliderProgress
+import com.eno33.foulee.sliderMatcher
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
@@ -44,13 +46,9 @@ class ValueSliderTest {
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
     private val calls = mutableListOf<Int>()
-    private val slider = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+    private val slider = sliderMatcher
 
-    private fun setProgress(target: Float) {
-        val action = rule.onNode(slider).fetchSemanticsNode().config[SemanticsActions.SetProgress].action
-        rule.runOnUiThread { action?.invoke(target) }
-        rule.waitForIdle()
-    }
+    private fun setProgress(target: Float) = rule.setSliderProgress(target)
 
     private fun show(value: Int, enabled: Boolean = true, applyChange: Boolean = true, choices: IntProgression = 10..60 step 5) {
         calls.clear()
@@ -157,7 +155,7 @@ class ValueSliderTest {
     @Test
     fun `a drag inside the same step calls nothing`() {
         show(30)
-        rule.onNode(slider).performTouchInput { down(Offset(151f, centerY)); moveBy(Offset(5f, 0f)); up() }
+        rule.onNode(slider).performTouchInput { down(Offset(width * 0.4f, centerY)); moveBy(Offset(5f, 0f)); up() }
         assertEquals(emptyList<Int>(), calls)
     }
 

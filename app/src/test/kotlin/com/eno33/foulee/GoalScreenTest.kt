@@ -75,16 +75,28 @@ class GoalScreenTest {
 
     private fun day(name: String) = rule.onNodeWithContentDescription(name)
 
-    private val slider = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+    private val slider = sliderMatcher
 
-    private fun moveTo(minutes: Float) {
-        val action = rule.onNode(slider).fetchSemanticsNode().config[SemanticsActions.SetProgress].action
-        rule.runOnUiThread { action?.invoke(minutes) }
-        rule.waitForIdle()
-    }
+    private fun moveTo(minutes: Float) = rule.setSliderProgress(minutes)
 
     private fun assertMinutes(minutes: Int) =
         assertEquals("$minutes minutes", rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+
+    @Test
+    fun `the English subtitle reads how much`() {
+        show(FakeGoalStore())
+        rule.onNodeWithText("The days you want to move, and how much.").assertExists()
+    }
+
+    @Test
+    fun `a failed read shows the back button and tapping it leaves`() {
+        var backs = 0
+        show(object : GoalStore by FakeGoalStore() {
+            override val goal: Flow<GoalRead> = flowOf(GoalRead.Failed)
+        }, onBack = { backs++ })
+        rule.onNodeWithContentDescription("Back").performClick()
+        assertEquals(1, backs)
+    }
 
     @Test
     fun `the subtitle uses the body style`() {
@@ -317,7 +329,7 @@ class GoalScreenTest {
     }
 
     @Test
-    fun `a read error shows a message and no control`() {
+    fun `a read error shows a message and no goal control`() {
         val store = FakeGoalStore().also { it.fail() }
         show(store)
         rule.onNodeWithText("Your goal could not be read", substring = true).assertExists()
