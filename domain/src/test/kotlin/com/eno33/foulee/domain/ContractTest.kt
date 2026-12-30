@@ -23,11 +23,14 @@ import org.junit.Test
 /** Runs every shared case of `contract/` against the Kotlin domain. */
 class ContractTest {
     @Test
-    fun streak() = eachCase("streak.json") { case ->
+    fun streak() = eachCase("streak.json") { case -> for (steps in StepsGoals) streakCase(case, steps) }
+
+    private fun streakCase(case: JsonObject, steps: Steps) {
         val history = case.dayValues("history")
         val goal = Goal(
             minutes = case.getValue("goalMinutes").jsonPrimitive.int,
             chosenDays = case.weekdays("activeDays"),
+            steps = steps,
         )
         val expected = case.getValue("expected").jsonObject
         assertEquals(
@@ -59,7 +62,9 @@ class ContractTest {
     }
 
     @Test
-    fun weekStrip() = eachCase("week-strip.json") { case ->
+    fun weekStrip() = eachCase("week-strip.json") { case -> for (steps in StepsGoals) weekStripCase(case, steps) }
+
+    private fun weekStripCase(case: JsonObject, steps: Steps) {
         val today = LocalDate.parse(case.text("today"))
         val expected = case.getValue("expected").jsonObject
         assertEquals(
@@ -73,7 +78,7 @@ class ContractTest {
             ),
             WeekStrip.of(
                 minutes = case.dayValues("minutes"),
-                goal = Goal(case.getValue("goalMinutes").jsonPrimitive.int, case.weekdays("activeDays")),
+                goal = Goal(case.getValue("goalMinutes").jsonPrimitive.int, case.weekdays("activeDays"), steps),
                 today = today,
             ),
         )
@@ -120,6 +125,9 @@ class ContractTest {
             ActiveMinutes.daily(emptyList(), monday, monday.plusDays(1), ZoneId.of("Europe/Paris")),
         )
     }
+
+    /** The steps goal never changes a kept day. */
+    private val StepsGoals = listOf(Steps(2_000), Steps(15_000))
 
     private fun eachCase(file: String, check: (JsonObject) -> Unit) {
         val folder = File("../contract")
