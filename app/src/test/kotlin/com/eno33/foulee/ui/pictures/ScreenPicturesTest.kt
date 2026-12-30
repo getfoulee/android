@@ -27,6 +27,7 @@ import com.eno33.foulee.ui.components.DayChip
 import com.eno33.foulee.ui.components.DayChipStyle
 import com.eno33.foulee.ui.components.DayHero
 import com.eno33.foulee.ui.components.HeroTrack
+import com.eno33.foulee.ui.components.BannerArt
 import com.eno33.foulee.ui.components.IllustrationBanner
 import com.eno33.foulee.ui.components.PrimaryPill
 import com.eno33.foulee.ui.components.RoundButton
@@ -170,11 +171,11 @@ class ScreenPicturesTest {
     @Test
     fun componentsBanner() = picture("Components-banner", 700) {
         Column(Modifier.fillMaxSize().background(FouleeTheme.colors.background).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            IllustrationBanner(R.drawable.sport_running, FouleeTheme.colors.heroCard, "Dernière sortie", "Course", "Ce matin · 2,9 km · 18 min", "Course")
-            IllustrationBanner(R.drawable.sport_walking, FouleeTheme.colors.heroCard, "Dernière sortie", "Marche", "Hier · 3,4 km · 40 min", "Marche")
-            IllustrationBanner(null, FouleeTheme.colors.neutralTint, "Dernière sortie", "Course", "Ce matin · 2,9 km · 18 min", "Course")
+            IllustrationBanner(BannerArt.Picture(R.drawable.sport_running), "Dernière sortie", "Course", "Ce matin · 2,9 km · 18 min", "Course")
+            IllustrationBanner(BannerArt.Picture(R.drawable.sport_walking), "Dernière sortie", "Marche", "Hier · 3,4 km · 40 min", "Marche")
+            IllustrationBanner(BannerArt.Tint(FouleeTheme.colors.neutralTint), "Dernière sortie", "Course", "Ce matin · 2,9 km · 18 min", "Course")
             IllustrationBanner(
-                R.drawable.sport_walking, FouleeTheme.colors.heroCard, "Dernière séance", "Ta première t’attend", null, "Ta première t’attend",
+                BannerArt.Picture(R.drawable.sport_walking), "Dernière séance", "Ta première t’attend", null, "Ta première t’attend",
                 titleStyle = FouleeTheme.type.title1, titleWidth = 220.dp,
             )
         }

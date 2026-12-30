@@ -20,3 +20,22 @@ fun durationText(minutes: Int, locale: Locale): String {
         else -> if (rest == 0) "$hours hr" else "$hours hr, $rest min"
     }
 }
+
+/** A duration as it is read aloud: the UI maps each case to plural resources, the digits are not read one by one. */
+sealed interface SpokenDuration {
+    data class Minutes(val minutes: Int) : SpokenDuration
+    data class Hours(val hours: Int) : SpokenDuration
+    data class HoursMinutes(val hours: Int, val minutes: Int) : SpokenDuration
+}
+
+/** The spoken counterpart of [durationText]: minutes under an hour, then whole hours, then both. */
+fun spokenDuration(minutes: Int): SpokenDuration {
+    val total = maxOf(minutes, 0)
+    val hours = total / 60
+    val rest = total % 60
+    return when {
+        hours == 0 -> SpokenDuration.Minutes(rest)
+        rest == 0 -> SpokenDuration.Hours(hours)
+        else -> SpokenDuration.HoursMinutes(hours, rest)
+    }
+}

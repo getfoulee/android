@@ -40,15 +40,20 @@ private const val RATIO_HEIGHT = 176f
 private const val WRAP_FROM_FONT_SCALE = 1.3f
 private const val MIN_TEXT_SCALE = 0.6f
 
+/** What the banner paints: a sport picture, or without one a tint. A picture has no tint to ignore. */
+sealed interface BannerArt {
+    data class Picture(@DrawableRes val id: Int) : BannerArt
+    data class Tint(val color: Color) : BannerArt
+}
+
 /**
- * The sport picture of `design/screens/Main.png` ("Dernière sortie"): [picture] cropped to a 432 x 176 card,
- * the panorama shade, then [eyebrow], [title] and [line] at the bottom left. A null [picture] shows [fallbackTint] as a 35 % to 80 % gradient.
+ * The sport picture of `design/screens/Main.png` ("Dernière sortie"): the [art] picture cropped to a 432 x 176 card,
+ * the panorama shade, then [eyebrow], [title] and [line] at the bottom left. A [BannerArt.Tint] shows its colour as a 35 % to 80 % gradient.
  * [titleStyle] and [titleWidth] draw the first-day card (28/34 title wrapping in 220 dp). It reads [contentDescription] only; the picture is decoration.
  */
 @Composable
 fun IllustrationBanner(
-    @DrawableRes picture: Int?,
-    fallbackTint: Color,
+    art: BannerArt,
     eyebrow: String,
     title: String,
     line: String?,
@@ -68,10 +73,11 @@ fun IllustrationBanner(
         arrayOf(0f to shade.copy(alpha = 0.85f), 0.4f to shade.copy(alpha = 0.75f), 0.8f to clear)
     }
     // No picture: iOS `SportPanorama.fallback`, the tint from 35 % to 80 % opacity, leading to trailing.
-    val fallback = if (picture != null) Modifier else {
-        val from = fallbackTint.copy(alpha = 0.35f)
-        val to = fallbackTint.copy(alpha = 0.8f)
-        Modifier.background(FouleeTheme.colors.background).background(Brush.horizontalGradient(if (rtl) listOf(to, from) else listOf(from, to)))
+    val fallback = if (art is BannerArt.Picture) Modifier else {
+        val tint = (art as BannerArt.Tint).color
+        val from = tint.copy(alpha = 0.35f)
+        val to = tint.copy(alpha = 0.8f)
+        Modifier.background(Brush.horizontalGradient(if (rtl) listOf(to, from) else listOf(from, to)))
     }
     BoxWithConstraints(
         modifier
@@ -81,8 +87,8 @@ fun IllustrationBanner(
             .clearAndSetSemantics { this.contentDescription = contentDescription },
     ) {
         Box(Modifier.fillMaxWidth().heightIn(min = maxWidth * (RATIO_HEIGHT / RATIO_WIDTH))) {
-            if (picture != null) {
-                Image(painterResource(picture), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            if (art is BannerArt.Picture) {
+                Image(painterResource(art.id), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
             }
             Box(
                 Modifier.matchParentSize().background(

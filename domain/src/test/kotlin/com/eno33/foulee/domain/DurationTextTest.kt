@@ -37,3 +37,27 @@ class DurationTextTest {
         assertEquals("0 min", fr(-5))
     }
 }
+
+class SpokenDurationTest {
+    @Test
+    fun `under an hour is minutes only`() {
+        assertEquals(SpokenDuration.Minutes(0), spokenDuration(0))
+        assertEquals(SpokenDuration.Minutes(59), spokenDuration(59))
+    }
+
+    @Test
+    fun `whole hours drop the minutes`() {
+        assertEquals(SpokenDuration.Hours(1), spokenDuration(60))
+        assertEquals(SpokenDuration.Hours(2), spokenDuration(120))
+    }
+
+    @Test
+    fun `hours and minutes keep both`() {
+        assertEquals(SpokenDuration.HoursMinutes(1, 8), spokenDuration(68))
+    }
+
+    @Test
+    fun `a negative duration is zero`() {
+        assertEquals(SpokenDuration.Minutes(0), spokenDuration(-5))
+    }
+}
