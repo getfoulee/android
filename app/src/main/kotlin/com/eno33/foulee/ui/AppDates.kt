@@ -22,12 +22,25 @@ import java.util.Locale
 internal fun appLocale(): Locale {
     val language = stringResource(R.string.app_language)
     val devices = LocalConfiguration.current.locales
-    return remember(language, devices) {
-        // The first device language the app speaks, as Android picks the resources; none: the plain app language.
-        val device = (0 until devices.size()).map { devices[it] }.firstOrNull { it.language == language }
-        val base = device ?: Locale.forLanguageTag(language)
-        Locale.Builder().setLocale(base).clearExtensions().setUnicodeLocaleKeyword("ca", "gregory").build()
+    return remember(language, devices) { appLocale(language, (0 until devices.size()).map { devices[it] }) }
+}
+
+/**
+ * The first device locale in [language], as Android picks the resources. None: the first device locale with its
+ * language swapped (region and `ms` unit choice kept, script dropped, as iOS `speaking(_:)`); no device locale at all:
+ * the plain [language]. Other extensions are cleared and the calendar is Gregorian.
+ */
+internal fun appLocale(language: String, devices: List<Locale>): Locale {
+    val device = devices.firstOrNull { it.language == language }
+    val source = device ?: devices.firstOrNull()
+    val base = when {
+        device != null -> device
+        source != null -> Locale.Builder().setLanguage(language).setRegion(source.country).build()
+        else -> Locale.forLanguageTag(language)
     }
+    val builder = Locale.Builder().setLocale(base).clearExtensions()
+    source?.getUnicodeLocaleType("ms")?.let { builder.setUnicodeLocaleKeyword("ms", it) }
+    return builder.setUnicodeLocaleKeyword("ca", "gregory").build()
 }
 
 /** [day] written with an ICU [skeleton] ("EEEEdMMMM") in [locale], first letter capitalised unless [capitalise] is false (inside a sentence). */

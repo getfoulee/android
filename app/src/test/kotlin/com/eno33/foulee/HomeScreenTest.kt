@@ -329,12 +329,12 @@ class HomeScreenTest {
 
     @Test
     @Config(qualifiers = "de-rDE")
-    fun `a German device gets English words and an English date`() {
+    fun `a German device gets English words and its own date order`() {
         show(readyWith(older))
         rule.onNodeWithText("Run", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("6. December · 30 min", useUnmergedTree = true).assertDoesNotExist()
-        rule.onNodeWithText("December 6 · 30 min", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("Tuesday, December 29", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("6 December · 30 min", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Tuesday, 29 December", useUnmergedTree = true).assertExists()
     }
 
     @Test
