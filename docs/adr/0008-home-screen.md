@@ -16,8 +16,9 @@ Issue #6 (home screen) was blocked on three questions:
 2. The story is far above the ~300 lines a story may be.
 3. `MainActivity.kt:66` uses a global mutable `accessCheckFactory` as a test seam. The home screen
    adds `HistoryLimit`, `SessionSource` and `GoalStore`, and ADR 0007 requires the goal DataStore to
-   be held once per process. The top-level `preferencesDataStore` delegate of `DataStoreGoalStore.kt`
-   already does that (ADR 0007), so the DataStore alone is not the reason for an application class;
+   be held once per process. `FouleeApplication.ports`, a `by lazy`,
+   does that (the first version used a top-level `preferencesDataStore` delegate, replaced in #233,
+   see the amendment at the end), so the DataStore alone is not the reason for an application class;
    the four ports and the clock are.
 
 Facts checked on 2026-12-29:
@@ -114,7 +115,8 @@ day of the grant, not `today` (`HealthConnectHistoryLimit.kt:78`, `TodayAndStrea
 
   `FouleeApplication` is an `open class` (a test subclass needs it) and exposes
   `open val ports: Ports`, built from `healthConnectAccessCheck`,
-  `healthConnectHistoryLimit`, `healthConnectSessions`, `DataStoreGoalStore(goalDataStore)` and
+  `healthConnectHistoryLimit`, `healthConnectSessions`,
+  `DataStoreGoalStore(goalDataStore { preferencesDataStoreFile("goal") })` and
   `{ Clock.systemDefaultZone() }`. A `Clock` keeps the zone it was built with (jshell, JDK 21: built
   under `Europe/Paris`, then `TimeZone.setDefault(America/New_York)`, `getZone()` still gave
   `Europe/Paris`), so a process that outlives a trip would give the wrong day to the screen, the
@@ -124,8 +126,9 @@ day of the grant, not `today` (`HealthConnectHistoryLimit.kt:78`, `TodayAndStrea
 - `MainActivity` reads `(application as FouleeApplication).ports`. `accessCheckFactory` and
   `FakeAccessRule` are removed. Tests run with `@Config(application = TestApplication::class)`,
   a subclass whose `ports` holds fakes. Tests never read the real `FouleeApplication.ports`:
-  `preferencesDataStore` is a delegate held per process, so a real DataStore could keep one test's
-  context in a reused sandbox (not verified). Only `TestApplication` fakes are used.
+  `ports` holds the one DataStore of the process, on the real `goal` file, which an instrumented
+  test would share and write to, and the real Health Connect adapters (ADR 0009 point 1). Only
+  `TestApplication` fakes are used.
 - No dependency injection library, no `ViewModel` for now: the activity already refreshes on every
   resume, so state lost on rotation is read again at once.
 
@@ -155,3 +158,13 @@ stories are linked to #6.
 - The widget (#10) and the background work (#11) will read the same `Ports`. Who writes the history
   anchor when both run (ADR 0005) is still to be decided there.
 - Nothing here was seen on an emulator or a phone.
+
+## Amendment (2026-12-30, issue #234)
+
+PR #233 removed the `Context.goalDataStore` delegate (decision on #87). The goal DataStore is built
+by `goalDataStore(scope, produceFile)` in `adapter/storage/DataStoreGoalStore.kt` and held once per
+process by `FouleeApplication.ports` (`by lazy`), with
+`goalDataStore { preferencesDataStoreFile("goal") }`: same file as before. Any sentence above that
+names the delegate describes the first version. "Once per process" is now a convention, not
+enforced: a story that needs the goal store (#10, #11) reads `Ports` and builds no second
+`goalDataStore` on `goal`.
