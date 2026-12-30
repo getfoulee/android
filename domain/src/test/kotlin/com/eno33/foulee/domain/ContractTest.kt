@@ -68,8 +68,8 @@ class ContractTest {
                     val date = LocalDate.parse(day.text("date"))
                     WeekDay(date, WeekDayState.entries.first { it.name.lowercase() == day.text("state") }, date == today)
                 },
-                keptDays = expected.getValue("keptDays").jsonPrimitive.int,
-                plannedDays = expected.getValue("plannedDays").jsonPrimitive.int,
+                keptDays = KeptDays(expected.getValue("keptDays").jsonPrimitive.int),
+                plannedDays = PlannedDays(expected.getValue("plannedDays").jsonPrimitive.int),
             ),
             WeekStrip.of(
                 minutes = case.dayValues("minutes"),
