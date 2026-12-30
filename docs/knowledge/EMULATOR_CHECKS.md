@@ -49,7 +49,7 @@ adb shell am instrument -w -e class $RG#step2AnchorIsNew -e since $SINCE $R
 ```
 
 Step 2 writes the anchor in the same call it checks, so it is weak alone. The path "permissions removed and
-granted again while the app is not running" (known gap of ADR 0005) is not covered. The app clears the anchor when it opens with every permission removed (#120): see the check below.
+granted again before the app is opened again" (known gap of ADR 0005) is not covered. The app clears the anchor when it opens with every permission removed (#120): see the check below.
 
 Other checks to do in the same emulator session (from the triage of #51):
 
@@ -70,11 +70,28 @@ Debug build installed, an anchor stored (grant `READ_EXERCISE`, open the app onc
 ```sh
 P=com.eno33.foulee
 adb shell pm revoke $P android.permission.health.READ_EXERCISE   # and every other Foulee health permission
-adb shell am start -n $P/.MainActivity
+adb shell am force-stop $P   # a surviving process would resume the old home screen
+adb shell am start -W -n $P/.MainActivity
+# The anchor is cleared in a coroutine after the activity is resumed: wait for the Missing access screen
+# (row "Exercise sessions", used by no other screen; English locale) before reading the file.
+# The dump goes to the host, so no stale file on the device can match.
+ok=
+for i in $(seq 10); do
+  adb exec-out uiautomator dump /dev/tty | grep -q "Exercise sessions" && ok=1 && break
+  sleep 1
+done
+[ -n "$ok" ] || echo "Missing access screen not seen after 10 tries: do not report a code bug, check the screen"
 adb shell run-as $P cat shared_prefs/history_anchor.xml          # must not contain anchor_epoch_ms
 ```
 
-Not verified on an emulator or a phone.
+`am start -W` returns once the activity is launched, not once the anchor is cleared, hence the loop. A missing
+file means the anchor is gone too, so `cat` failing with "No such file" also passes.
+
+`pm revoke` of a health permission: the Android versions where it works are not verified (no AOSP or Android
+developer source found). If it is refused, remove the access in the Health Connect settings and say so.
+
+Not verified on an emulator or a phone: `am start -W`, `uiautomator dump /dev/tty` through `exec-out` and the
+text match were not run on any image.
 
 ## Recents thumbnail hides health data (#216)
 
