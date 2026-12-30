@@ -68,13 +68,18 @@ val testPictures = tasks.register<Test>("testPictures") {
     group = "verification"
     description = "Renders the screens to PNG in build/pictures (ADR 0010)."
     val unitTests = tasks.named<Test>("testDebugUnitTest")
-    testClassesDirs = files(unitTests.map { it.testClassesDirs })
-    classpath = files(unitTests.map { it.classpath })
+    // provider { } rather than Provider.map: map would carry testDebugUnitTest as a producer and run the whole suite first.
+    testClassesDirs = files(provider { unitTests.get().testClassesDirs })
+    classpath = files(provider { unitTests.get().classpath })
     // Merged resources, unit-test APK and manifest: a resource change alone must rerun the pictures.
     // The classpath and classes are already inputs of this task, so they are left out.
-    inputs.files(unitTests.map { it.inputs.files - it.classpath - it.testClassesDirs })
+    inputs.files(provider { unitTests.get().let { it.inputs.files - it.classpath - it.testClassesDirs } })
         .withPropertyName("unitTestInputs")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // Same JVM settings as testDebugUnitTest (AGP's --add-opens, java.awt.headless): pictures render as the tests do.
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        unitTests.get().let { it.jvmArgs.orEmpty() + it.systemProperties.map { (k, v) -> "-D$k=$v" } }
+    })
     filter.includeTestsMatching("com.eno33.foulee.ui.pictures.*")
     // Relative to the module, like robolectric.dependency.dir. Only this task sets it: testDebugUnitTest writes no PNG.
     systemProperty("pictures.dir", "build/pictures")

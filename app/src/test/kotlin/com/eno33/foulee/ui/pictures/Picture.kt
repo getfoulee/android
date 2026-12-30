@@ -24,7 +24,7 @@ const val PICTURES_DIR_PROPERTY = "pictures.dir"
  * A composable that throws while drawn fails the calling test.
  */
 fun picture(name: String, heightDp: Int, content: @Composable () -> Unit) {
-    val dir = System.getProperty(PICTURES_DIR_PROPERTY)?.let(::File)?.also { it.mkdirs() }
+    val dir = System.getProperty(PICTURES_DIR_PROPERTY)?.takeIf { it.isNotBlank() }?.let(::File)?.also { it.mkdirs() }
     for ((suffix, night) in listOf("light" to "notnight", "dark" to "night")) {
         // The locale must come first in the qualifier string.
         RuntimeEnvironment.setQualifiers("fr-w${PICTURE_WIDTH_DP}dp-h${heightDp}dp-$night-mdpi")

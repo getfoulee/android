@@ -216,11 +216,12 @@ class ScreenPicturesTest {
 
     @Test
     fun writesNothingWithoutAPicturesDir() {
-        val before = File("build/pictures").list().orEmpty().toSet()
+        val dir = File("build/pictures")
+        val before = dir.list().orEmpty().toSet()
         withPicturesDir(null) {
             picture("Nowhere", 640) { AccessScreen(AccessState.Missing, {}, {}, {}, true) }
         }
-        assertEquals(before, File("build/pictures").list().orEmpty().toSet())
+        assertEquals(before, dir.list().orEmpty().toSet())
     }
 
     private fun withPicturesDir(path: String?, block: () -> Unit) {
