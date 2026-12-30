@@ -51,22 +51,24 @@ fun stepsTrackText(steps: Steps, goal: Steps, locale: Locale): String {
 
 /** A distance in the region's unit with one decimal: "4,1 km", "2.5 mi". A bad value reads as zero. */
 fun distanceText(distance: Distance, locale: Locale): String {
-    val system = UnitSystem.of(locale)
-    val metres = distance.metres.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+    val (divisor, symbol) = when (UnitSystem.of(locale)) {
+        UnitSystem.Metric -> 1_000.0 to "km"
+        UnitSystem.Us, UnitSystem.Uk -> METRES_PER_MILE to "mi"
+    }
     val format = NumberFormat.getNumberInstance(locale).apply {
         minimumFractionDigits = 1
         maximumFractionDigits = 1
     }
-    val unit = if (system == UnitSystem.Metric) "km" else "mi"
-    return "${format.format(metres / if (system == UnitSystem.Metric) 1_000.0 else METRES_PER_MILE)} $unit"
+    return "${format.format(positive(distance.metres) / divisor)} $symbol"
 }
 
 /** The active energy, truncated to whole kilocalories like iOS `Int(activeCalories)`: "286 kcal". */
-fun energyText(energy: Energy, locale: Locale): String {
-    val kcal = energy.kilocalories.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
-    return "${grouped(kcal.toLong(), locale)} kcal"
-}
+fun energyText(energy: Energy, locale: Locale): String =
+    "${grouped(positive(energy.kilocalories).toLong(), locale)} kcal"
 
 private const val METRES_PER_MILE = 1_609.344
+
+/** NaN, infinities and negatives from a bad record read as zero. */
+private fun positive(value: Double): Double = value.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
 
 private fun grouped(value: Long, locale: Locale): String = NumberFormat.getIntegerInstance(locale).format(value)
