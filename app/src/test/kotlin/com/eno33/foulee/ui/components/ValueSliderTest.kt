@@ -23,6 +23,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.TextLayoutResult
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
@@ -74,6 +77,32 @@ class ValueSliderTest {
         rule.onNodeWithText("minutes").assertIsDisplayed()
         rule.onNodeWithText("10 min").assertIsDisplayed()
         rule.onNodeWithText("60 min").assertIsDisplayed()
+    }
+
+    private fun textLayout(text: String): TextLayoutResult {
+        val results = ArrayList<TextLayoutResult>()
+        rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results).let { assertEquals(true, it) }
+        return results.single()
+    }
+
+    @Test
+    fun `the figure and the unit share their first baseline`() {
+        show(30)
+        val figure = rule.onNodeWithText("30", useUnmergedTree = true).fetchSemanticsNode()
+        val unit = rule.onNodeWithText("minutes", useUnmergedTree = true).fetchSemanticsNode()
+        val figureBaseline = figure.positionInRoot.y + textLayout("30").firstBaseline
+        val unitBaseline = unit.positionInRoot.y + textLayout("minutes").firstBaseline
+        assertEquals(figureBaseline, unitBaseline, 0.5f)
+    }
+
+    @Test
+    fun `the end labels use the caption style`() {
+        show(30)
+        for (text in listOf("10 min", "60 min")) {
+            val style = textLayout(text).layoutInput.style
+            assertEquals(12.sp, style.fontSize)
+            assertEquals(16.sp, style.lineHeight)
+        }
     }
 
     @Test

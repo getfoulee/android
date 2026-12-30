@@ -20,10 +20,10 @@ private fun style(size: TextUnit, line: TextUnit, weight: FontWeight) =
 /** The styles of `design/TOKENS.md`, "Type". The clock of the running session comes with M8. */
 @Immutable
 data class FouleeType(
-    // TOKENS says "40 to 58" for a hero figure: this is the smallest, a hero asks for a larger size with `copy`.
+    // TOKENS says "40 to 58" for a hero figure: this is the smallest. The goal figure has its own role, `displayGoal`; another hero asks for a larger size with `copy`.
     val display: TextStyle = style(40.sp, 48.sp, FontWeight.Bold),
-    /** The figure of the goal card: iOS `scaledNumericFont(size: 44)`. */
-    val displayGoal: TextStyle = style(44.sp, 52.sp, FontWeight.Bold),
+    /** The figure of the goal card: iOS `scaledNumericFont(size: 44)`, with tabular figures so it does not move while dragged. */
+    val displayGoal: TextStyle = style(44.sp, 52.sp, FontWeight.Bold).copy(fontFeatureSettings = "tnum"),
     val largeTitle: TextStyle = style(34.sp, 41.sp, FontWeight.Bold),
     val title1: TextStyle = style(28.sp, 34.sp, FontWeight.Bold),
     val title2: TextStyle = style(22.sp, 28.sp, FontWeight.Bold),

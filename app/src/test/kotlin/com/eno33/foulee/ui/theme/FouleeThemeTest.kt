@@ -96,6 +96,8 @@ class FouleeThemeTest {
         assertEquals(1.2.sp, t.eyebrow.letterSpacing)
         assertEquals(DmSans, t.displayGoal.fontFamily)
         assertEquals(44.sp, t.displayGoal.fontSize)
+        assertEquals(52.sp, t.displayGoal.lineHeight)
+        assertEquals("tnum", t.displayGoal.fontFeatureSettings)
         assertEquals(FontWeight.Bold, t.displayGoal.fontWeight)
     }
 
