@@ -16,15 +16,19 @@
     <string name="access_failed_title">Lecture impossible</string>
     <string name="access_failed_body">Foulée n’a pas pu vérifier son accès à Santé Connect. Réessaie.</string>
     <string name="access_retry">Réessayer</string>
-    <string name="goal_title">Ton objectif du jour</string>
     <plurals name="goal_minutes_value">
         <item quantity="one">%1$d minute</item>
         <item quantity="many">%1$d minutes</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
-    <string name="goal_minutes_less">Moins de minutes</string>
-    <string name="goal_minutes_more">Plus de minutes</string>
-    <string name="goal_days_title">Jours actifs</string>
+    <string name="goal_title">Ton objectif</string>
+    <string name="goal_subtitle">Les jours où tu veux bouger, et combien.</string>
+    <string name="goal_back">Retour</string>
+    <string name="goal_days_title">Jours</string>
+    <string name="goal_days_note">Au moins un jour. Un jour non coché ne casse jamais tes jours d’affilée.</string>
+    <string name="goal_activity_title">Objectif d’activité</string>
+    <string name="goal_slider_label">Objectif quotidien</string>
+    <string name="goal_minutes_unit">minutes</string>
     <string name="goal_save_failed">Ton choix n’a pas été enregistré. L’objectif précédent est conservé.</string>
     <string name="goal_read_failed">Ton objectif n’a pas pu être lu, donc il ne peut pas être modifié pour le moment. Ferme cet écran et rouvre-le.</string>
     <string name="app_language">fr</string>

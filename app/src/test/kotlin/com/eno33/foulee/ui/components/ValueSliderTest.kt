@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -54,7 +56,7 @@ class ValueSliderTest {
                     Box(Modifier.width(372.dp)) {
                         ValueSlider(
                             value = shown, choices = 10..60 step 5, valueText = "$shown", unitText = "minutes",
-                            minLabel = "10 min", maxLabel = "60 min", color = Color.Red,
+                            label = "Objectif", minLabel = "10 min", maxLabel = "60 min", color = Color.Red,
                             onChange = { calls += it; if (applyChange) shown = it }, enabled = enabled,
                         )
                     }
@@ -78,6 +80,17 @@ class ValueSliderTest {
         val node = rule.onNode(slider).fetchSemanticsNode()
         assertEquals(ProgressBarRangeInfo(30f, 10f..60f, 9), node.config[SemanticsProperties.ProgressBarRangeInfo])
         assertEquals("30 minutes", node.config[SemanticsProperties.StateDescription])
+    }
+
+    @Test
+    fun `the slider is named and the figure and end labels are left to it`() {
+        show(30)
+        val node = rule.onNode(slider).fetchSemanticsNode()
+        assertEquals(listOf("Objectif"), node.config[SemanticsProperties.ContentDescription])
+        for (text in listOf("30", "minutes", "10 min", "60 min")) {
+            rule.onNode(hasText(text) and hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)), useUnmergedTree = true)
+                .assertExists()
+        }
     }
 
     @Test

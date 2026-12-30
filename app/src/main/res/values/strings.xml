@@ -17,14 +17,18 @@
     <string name="access_failed_title">Reading failed</string>
     <string name="access_failed_body">Foulée could not check its access to Health Connect. Try again.</string>
     <string name="access_retry">Try again</string>
-    <string name="goal_title">Your daily goal</string>
     <plurals name="goal_minutes_value">
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
-    <string name="goal_minutes_less">Fewer minutes</string>
-    <string name="goal_minutes_more">More minutes</string>
-    <string name="goal_days_title">Active days</string>
+    <string name="goal_title">Your goal</string>
+    <string name="goal_subtitle">The days you want to move, and for how long.</string>
+    <string name="goal_back">Back</string>
+    <string name="goal_days_title">Days</string>
+    <string name="goal_days_note">At least one day. A day you leave unchecked never breaks your streak.</string>
+    <string name="goal_activity_title">Activity goal</string>
+    <string name="goal_slider_label">Daily goal</string>
+    <string name="goal_minutes_unit">minutes</string>
     <string name="goal_save_failed">Your choice could not be saved. The previous goal is kept.</string>
     <string name="goal_read_failed">Your goal could not be read, so it cannot be changed now. Close this screen and open it again.</string>
     <string name="home_loading">Loading</string>

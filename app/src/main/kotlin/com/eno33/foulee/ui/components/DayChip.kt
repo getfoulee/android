@@ -86,7 +86,7 @@ private fun FouleeColors.look(style: DayChipStyle, space: FouleeSpace, type: Fou
  * Round day marker, 44 dp (48 dp on the goal screen). The circle shrinks below that when the row is short, and the label
  * shrinks down to 60 %, so that seven chips fit one row at large font scales. [DayChipStyle.Kept] draws a
  * check and ignores [label]. [contentDescription] is what TalkBack reads instead of [label]. Without
- * [onClick] it has no action; otherwise the touch target is 48 dp at least. In a row, give each chip `Modifier.weight(1f)`:
+ * [onClick] it has no action; otherwise the touch target is 48 dp at least. A disabled chip ignores taps and says so to TalkBack. In a row, give each chip `Modifier.weight(1f)`:
  * the slots are then equal and the chip shrinks to its slot; without it the last chip gets what is left. Do not clip the row, or
  * the 48 dp hit area is cut.
  */
@@ -97,14 +97,15 @@ fun DayChip(
     contentDescription: String,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val look = FouleeTheme.colors.look(style, FouleeTheme.space, FouleeTheme.type)
     val selected = style == DayChipStyle.Selected
     val shape = FouleeTheme.shapes.full
     val action = when {
         onClick == null -> Modifier
-        look.toggle -> Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
-        else -> Modifier.clickable(role = Role.Button, onClick = onClick)
+        look.toggle -> Modifier.toggleable(value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
+        else -> Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     }
     Box(
         modifier = modifier
