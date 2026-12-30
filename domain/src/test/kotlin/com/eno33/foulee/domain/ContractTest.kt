@@ -10,6 +10,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -90,6 +91,28 @@ class ContractTest {
     }
 
     @Test
+    fun outingRows() = eachCase("outing-rows.json") { case ->
+        val sessions = case.sessions("sessions")
+        val expected = case.sessions("expected")
+        assertEquals(expected, OutingRows.of(sessions))
+        assertEquals("sessions reversed", expected, OutingRows.of(sessions.reversed()))
+    }
+
+    @Test
+    fun lastOuting() = eachCase("last-outing.json") { case ->
+        val sessions = case.sessions("sessions")
+        val expected = case.getValue("expected").takeIf { it !is JsonNull }?.jsonObject?.let {
+            LastOuting(it.sport(), Instant.parse(it.text("start")), it.getValue("activeMinutes").jsonPrimitive.int)
+        }
+        val readableFrom = case.getValue("readableFrom").takeIf { it !is JsonNull }
+            ?.let { LocalDate.parse(it.jsonPrimitive.content) } ?: LocalDate.MIN
+        val today = LocalDate.parse(case.text("today"))
+        val zone = ZoneId.of(case.text("zone"))
+        assertEquals(expected, LastOuting.of(sessions, readableFrom, today, zone))
+        assertEquals("sessions reversed", expected, LastOuting.of(sessions.reversed(), readableFrom, today, zone))
+    }
+
+    @Test
     fun `the daily series fills the days without a session`() {
         val monday = LocalDate.parse("2026-12-28")
         assertEquals(
@@ -107,6 +130,15 @@ class ContractTest {
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
+
+    private fun JsonObject.sessions(key: String): List<Session> = getValue(key).jsonArray.map { it.jsonObject }.map {
+        val start = Instant.parse(it.text("start"))
+        val active = Duration.ofSeconds(it.getValue("activeSeconds").jsonPrimitive.long)
+        val end = it["end"]?.let { end -> Instant.parse(end.jsonPrimitive.content) } ?: start.plus(active)
+        Session(start, active, end, it.sport())
+    }
+
+    private fun JsonObject.sport(): Sport? = getValue("sport").jsonPrimitive.contentOrNull?.let(Sport::valueOf)
 
     private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
 

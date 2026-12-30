@@ -8,6 +8,8 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
 | `active-minutes.json` | Minutes per day from sessions | 14 |
 | `week-strip.json` | State of each day of the week, kept days out of planned days | 5 |
 | `day-toggle.json` | Choosing the active days, with or without keeping at least one | 6 |
+| `outing-rows.json` | Overlapping sessions shown as one row, newest first | 11 |
+| `last-outing.json` | The last outing of the home, from those rows | 15 |
 | [`garmin/`](garmin/README.md) | The messages of the Garmin watch app, for M11, with their own format | 109 |
 
 ## Format
@@ -20,8 +22,18 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
   ticked.
 - In `week-strip.json`, `minutes` holds the days already lived, and `state` is `kept`, `today`,
   `missed`, `rest` or `upcoming`. The week runs from Monday to Sunday and there is no pause.
+- In `outing-rows.json` and `last-outing.json`, `sport` is a name of the Android `Sport`, `null` for a
+  sport Foulée cannot name. `end` is given only when a pause makes it later than `start` plus
+  `activeSeconds`. The order of `sessions` never changes `expected`, itself `null` without an outing.
 - `readableFrom` is the first day the system lets the app read, `null` with the whole history.
 - A day without a session is absent from `expected` in `active-minutes.json`.
+
+## Known differences with iOS
+
+- A session that rounds to 0 minutes is never the last outing on Android (ADR 0002). iOS
+  (`RecapStore.latestOuting`, 4e8c9d2) has no such filter and would show it.
+- iOS prefers its own recording in a merged row (#1221). Android records nothing yet, so no case
+  covers it.
 
 ## Changing a rule
 
