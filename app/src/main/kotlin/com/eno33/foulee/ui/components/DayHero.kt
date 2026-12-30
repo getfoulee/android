@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -57,7 +58,12 @@ private val LABEL_CLEARANCE = 12.dp
 /** Least space between the stroke of a track and the label of the next row. */
 private val ROW_GAP = 4.dp
 
-/** Where every track starts: below the bottom of the area, hidden by its clipping. */
+internal const val TRACKS_TAG = "heroTracks"
+
+/** Least space between the stroke of the last track and the bottom of the area. */
+private val AREA_MARGIN = 4.dp
+
+/** Where every track starts in an area of the design height. */
 private val TRACK_START_Y = 185.dp
 private val TRACK_END_INSET = 30.5.dp
 
@@ -93,6 +99,19 @@ internal fun placeRows(labelHeights: List<Dp>): List<RowPlace> {
     return places
 }
 
+/** Height of the track area: the design height, grown when a moved row would put its stroke below it. */
+internal fun trackAreaHeight(places: List<RowPlace>): Dp =
+    maxOf(TRACK_AREA_HEIGHT, (places.lastOrNull()?.level ?: 0.dp) + TRACK_WIDTH / 2 + AREA_MARGIN)
+
+/** Where every track starts: below the bottom of an area of [areaHeight], hidden by its clipping. */
+internal fun trackStartY(areaHeight: Dp): Dp = maxOf(TRACK_START_Y, areaHeight + 15.dp)
+
+/** Where the straight rise of row [index] ends once the row sits at [level]: it moves down with the row, so the path never rises above [level] and comes back down, and it stays above [startY]. */
+internal fun kneeY(index: Int, level: Dp, startY: Dp): Dp {
+    val shape = ROWS[index]
+    return minOf(shape.kneeY + maxOf(0.dp, level - shape.level), startY - TRACK_WIDTH / 2)
+}
+
 // The card is dark in both themes, so its text is the dark theme ink, not the current one.
 private val HERO_INK = DarkColors.ink
 private val HERO_SECONDARY = DarkColors.secondaryText
@@ -114,7 +133,8 @@ fun DayHero(
     val colors = FouleeTheme.colors
     val density = LocalDensity.current
     var labelHeights by remember(tracks.size) { mutableStateOf(List(tracks.size) { 0.dp }) }
-    val places = placeRows(labelHeights)
+    val places = remember(labelHeights) { placeRows(labelHeights) }
+    val areaHeight = trackAreaHeight(places)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -131,7 +151,7 @@ fun DayHero(
             Spacer(Modifier.height(4.dp))
             Text(line, style = FouleeTheme.type.subheadline, color = HERO_SECONDARY)
         }
-        Box(Modifier.fillMaxWidth().height(TRACK_AREA_HEIGHT).clipToBounds()) {
+        Box(Modifier.fillMaxWidth().height(areaHeight).clipToBounds().testTag(TRACKS_TAG)) {
             tracks.forEachIndexed { index, track ->
                 Text(
                     track.label,
@@ -157,8 +177,12 @@ fun DayHero(
             Box(
                 Modifier.matchParentSize().drawWithCache {
                     val stroke = Stroke(width = TRACK_WIDTH.toPx(), cap = StrokeCap.Round)
+                    val startY = trackStartY(areaHeight)
                     val endX = size.width - TRACK_END_INSET.toPx()
-                    val built = tracks.mapIndexed { index, track -> buildTrack(ROWS[index], places[index].level.toPx(), endX, track, this) }
+                    val built = tracks.mapIndexed { index, track ->
+                        val level = places[index].level
+                        buildTrack(ROWS[index], level, startY, kneeY(index, level, startY), endX, track, this)
+                    }
                     onDrawBehind {
                         for (track in built) {
                             drawPath(track.full, colors.heroTrack, style = stroke)
@@ -175,12 +199,12 @@ fun DayHero(
 
 private class BuiltTrack(val full: Path, val filled: Path, val color: Color, val dot: Offset, val isFull: Boolean)
 
-private fun buildTrack(shape: RowShape, level: Float, endX: Float, track: HeroTrack, density: Density): BuiltTrack = with(density) {
+private fun buildTrack(shape: RowShape, level: Dp, startY: Dp, kneeY: Dp, endX: Float, track: HeroTrack, density: Density): BuiltTrack = with(density) {
     val full = Path().apply {
-        moveTo(shape.startX.toPx(), TRACK_START_Y.toPx())
-        lineTo(shape.kneeX.toPx(), shape.kneeY.toPx())
-        quadraticTo(shape.controlX.toPx(), level, shape.topX.toPx(), level)
-        lineTo(endX, level)
+        moveTo(shape.startX.toPx(), startY.toPx())
+        lineTo(shape.kneeX.toPx(), kneeY.toPx())
+        quadraticTo(shape.controlX.toPx(), level.toPx(), shape.topX.toPx(), level.toPx())
+        lineTo(endX, level.toPx())
     }
     val measure = PathMeasure().apply { setPath(full, false) }
     val length = filledLength(track.progress, measure.length)

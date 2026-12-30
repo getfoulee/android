@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
@@ -55,16 +56,7 @@ class DayHeroTest {
 
     private val tracks = listOf(HeroTrack("18 / 30 min", 0.6f, Color.Red, "Minutes", "18 minutes sur 30"))
 
-    private fun show(fontScale: Float, title: String = "Encore 12 min") {
-        rule.runOnUiThread {
-            rule.activity.setContent {
-                val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                    FouleeTheme { DayHero(title, "pour atteindre ton objectif", tracks, "18 minutes sur 30", Modifier.width(372.dp)) }
-                }
-            }
-        }
-    }
+    private fun show(fontScale: Float, title: String = "Encore 12 min") = showTracks(tracks, fontScale, title = title)
 
     @Test
     fun `it is a heading only when the caller asks`() {
@@ -131,12 +123,12 @@ class DayHeroTest {
 
     private val twoTracks = tracks + HeroTrack("4 200 / 8 000 pas", 0.5f, Color.Green, "Pas", "4 200 pas sur 8 000")
 
-    private fun showTracks(shown: List<HeroTrack>, fontScale: Float = 1f, modifier: Modifier = Modifier.width(372.dp)) {
+    private fun showTracks(shown: List<HeroTrack>, fontScale: Float = 1f, modifier: Modifier = Modifier.width(372.dp), title: String = "Encore 12 min") {
         rule.runOnUiThread {
             rule.activity.setContent {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                    FouleeTheme { DayHero("Encore 12 min", "pour atteindre ton objectif", shown, "d", modifier) }
+                    FouleeTheme { DayHero(title, "pour atteindre ton objectif", shown, "18 minutes sur 30", modifier) }
                 }
             }
         }
@@ -150,11 +142,23 @@ class DayHeroTest {
     }
 
     @Test
-    fun `at font scale 2 each track level clears its label and each label clears the track above`() {
-        val labelHeight = 44.dp
-        val places = placeRows(listOf(labelHeight, labelHeight))
-        places.forEach { assertTrue(it.level - (it.labelTop + labelHeight) >= 12.dp) }
-        assertTrue(places[1].labelTop >= places[0].level + 7.5.dp)
+    fun `at font scale 2 each level clears its measured label, the knee stays below the level and the area holds both tracks`() {
+        showTracks(twoTracks, fontScale = 2f)
+        val density = rule.activity.resources.displayMetrics.density
+        val area = rule.onNodeWithTag(TRACKS_TAG).fetchSemanticsNode().boundsInRoot
+        val labels = twoTracks.map { track ->
+            rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(track.spokenName))).fetchSemanticsNode().boundsInRoot
+        }
+        val heights = labels.map { (it.height / density).dp }
+        val places = placeRows(heights)
+        assertEquals(trackAreaHeight(places).value, area.height / density, 0.6f)
+        places.forEachIndexed { index, place ->
+            val labelBottom = (labels[index].bottom - area.top) / density
+            assertTrue("level $index clears its label", place.level.value - labelBottom >= 11.5f)
+            assertTrue("stroke $index inside the area", place.level.value + 7.5f <= area.height / density)
+            assertTrue("knee $index not above its level", kneeY(index, place.level, trackStartY(trackAreaHeight(places))) >= place.level)
+        }
+        assertTrue("label 1 clears track 0", (labels[1].top - area.top) / density >= places[0].level.value + 11.5f - 0.6f)
     }
 
     @Test
@@ -162,26 +166,31 @@ class DayHeroTest {
         val places = placeRows(listOf(22.dp, 22.dp))
         assertEquals(listOf(54.dp, 114.dp), places.map { it.level })
         assertEquals(listOf(14.dp, 74.dp), places.map { it.labelTop })
+        assertEquals(170.dp, trackAreaHeight(places))
+        assertEquals(listOf(116.9.dp, 148.1.dp), places.mapIndexed { i, p -> kneeY(i, p.level, trackStartY(trackAreaHeight(places))) })
     }
 
     @Test
-    fun `a long label stays right of the curve and nothing is cut`() {
+    fun `a long label stays right of the curve, ends at the right edge and nothing is cut`() {
         showTracks(listOf(HeroTrack("18 minutes / 30 minutes aujourd'hui", 0.6f, Color.Red, "Minutes", "x")), fontScale = 2f)
         assertNothingCut()
         val label = rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Minutes"))).fetchSemanticsNode()
         val density = rule.activity.resources.displayMetrics.density
         assertTrue(label.boundsInRoot.left >= 124.1f * density - 1f)
+        val layout = layoutOf(label)
+        assertTrue(layout.lineCount > 1)
+        // End aligned: every line stops at the right edge of the label, whatever its length.
+        for (line in 0 until layout.lineCount) assertEquals(layout.size.width.toFloat(), layout.getLineRight(line), 1f)
     }
 
     @Test
     fun `the track start stays hidden in a card taller than its area`() {
         showTracks(tracks, modifier = Modifier.width(372.dp).height(500.dp))
         val density = rule.activity.resources.displayMetrics.density
-        val label = rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Minutes"))).fetchSemanticsNode()
-        val areaBottom = label.boundsInRoot.top - 14f * density + 170f * density
+        val area = rule.onNodeWithTag(TRACKS_TAG).fetchSemanticsNode().boundsInRoot
         val image = rule.onRoot().captureToImage().toPixelMap()
         // Just under the area, where the start of the track (y 185 dp, x 10 dp) would show.
-        val pixel = image[(13f * density).toInt(), (areaBottom + 8f * density).toInt()]
+        val pixel = image[(13f * density).toInt(), (area.bottom + 8f * density).toInt()]
         assertEquals(LightColors.heroCard, pixel)
     }
 }
