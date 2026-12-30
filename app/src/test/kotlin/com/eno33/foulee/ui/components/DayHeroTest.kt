@@ -11,8 +11,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -47,7 +45,7 @@ class DayHeroTest {
     @get:Rule
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
-    private val tracks = listOf(HeroTrack("18 / 30 min", 0.6f, Color.Red))
+    private val tracks = listOf(HeroTrack("18 / 30 min", 0.6f, Color.Red, "Minutes", "18 minutes sur 30"))
 
     private fun show(fontScale: Float, title: String = "Encore 12 min") {
         rule.runOnUiThread {
@@ -66,19 +64,23 @@ class DayHeroTest {
         rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).assertCountEquals(0)
         rule.runOnUiThread {
             rule.activity.setContent {
-                FouleeTheme { DayHero("t", "l", tracks, "d", Modifier.semantics { heading() }) }
+                FouleeTheme { DayHero("t", "l", tracks, "d", isHeading = true) }
             }
         }
         rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).assertCountEquals(1)
     }
 
     @Test
-    fun `card reads its description once and hides its children`() {
+    fun `the header reads its description once and each track is its own element`() {
         show(1f)
-        val roots = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).fetchSemanticsNodes()
-        assertEquals(listOf("18 minutes sur 30"), roots.map { it.config[SemanticsProperties.ContentDescription].single() })
-        val unmerged = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = false)
-        assertTrue(unmerged.fetchSemanticsNodes().isEmpty())
+        val described = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).fetchSemanticsNodes()
+        assertEquals(listOf("18 minutes sur 30", "Minutes"), described.map { it.config[SemanticsProperties.ContentDescription].single() })
+        val track = described.single { it.config[SemanticsProperties.ContentDescription].single() == "Minutes" }
+        assertEquals("18 minutes sur 30", track.config[SemanticsProperties.StateDescription])
+        assertFalse(track.config.contains(SemanticsActions.OnClick))
+        // The title and line are hidden under the header description: only the track text stays in the tree.
+        val texts = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = false).fetchSemanticsNodes()
+        assertEquals(listOf(track.id), texts.map { it.id })
     }
 
     private fun titleLayout(): TextLayoutResult {

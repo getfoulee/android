@@ -154,7 +154,7 @@ class ScreenPicturesTest {
             for ((progress, label) in listOf(0f to "0 / 30 min", 0.6f to "18 / 30 min", 1.3f to "39 / 30 min")) {
                 DayHero(
                     "Encore 12 min", "pour atteindre ton objectif",
-                    listOf(HeroTrack(label, progress, FouleeTheme.colors.heroMinutes)), label,
+                    listOf(HeroTrack(label, progress, FouleeTheme.colors.heroMinutes, "Minutes", label)), label,
                 )
             }
         }
