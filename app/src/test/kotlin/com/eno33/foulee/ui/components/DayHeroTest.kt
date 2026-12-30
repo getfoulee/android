@@ -7,6 +7,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.assertNoTextCut
@@ -114,11 +117,11 @@ class DayHeroTest {
 
     private val twoTracks = tracks + HeroTrack("4 200 / 8 000 pas", 0.5f, Color.Green, "Pas", "4 200 pas sur 8 000")
 
-    private fun showTracks(shown: List<HeroTrack>, fontScale: Float = 1f, modifier: Modifier = Modifier.width(372.dp), title: String = "Encore 12 min") {
+    private fun showTracks(shown: List<HeroTrack>, fontScale: Float = 1f, modifier: Modifier = Modifier.width(372.dp), title: String = "Encore 12 min", direction: LayoutDirection = LayoutDirection.Ltr) {
         rule.runOnUiThread {
             rule.activity.setContent {
                 val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale), LocalLayoutDirection provides direction) {
                     FouleeTheme { DayHero(title, "pour atteindre ton objectif", shown, "18 minutes sur 30", modifier) }
                 }
             }
@@ -183,5 +186,45 @@ class DayHeroTest {
         // Just under the area, where the start of the track (y 185 dp, x 10 dp) would show.
         val pixel = image[(13f * density).toInt(), (area.bottom + 8f * density).toInt()]
         assertEquals(LightColors.heroCard, pixel)
+    }
+
+    private fun trackPixels(shown: List<HeroTrack>, direction: LayoutDirection): PixelMap {
+        showTracks(shown, direction = direction)
+        return rule.onNodeWithTag(TRACKS_TAG).captureToImage().toPixelMap()
+    }
+
+    private fun assertMirrored(shown: List<HeroTrack>) {
+        val ltr = trackPixels(shown, LayoutDirection.Ltr)
+        val rtl = trackPixels(shown, LayoutDirection.Rtl)
+        assertEquals(ltr.width, rtl.width)
+        var differing = 0
+        var asymmetric = 0
+        for (y in 0 until ltr.height) for (x in 0 until ltr.width) {
+            val a = ltr[x, y]
+            if (a.differsFrom(rtl[ltr.width - 1 - x, y])) differing++
+            if (a.differsFrom(ltr[ltr.width - 1 - x, y])) asymmetric++
+        }
+        assertTrue("the drawing is not symmetric by itself ($asymmetric)", asymmetric > 500)
+        assertTrue("$differing pixels differ from the flipped LTR capture", differing <= 20)
+    }
+
+    private fun Color.differsFrom(other: Color) = maxOf(kotlin.math.abs(red - other.red), kotlin.math.abs(green - other.green), kotlin.math.abs(blue - other.blue)) > 0.12f
+
+    @Test
+    fun `in a right to left layout one track is the left to right drawing flipped`() =
+        assertMirrored(listOf(HeroTrack("", 0.6f, Color.Red, "Minutes", "x")))
+
+    @Test
+    fun `in a right to left layout both tracks are mirrored`() =
+        assertMirrored(listOf(HeroTrack("", 0.6f, Color.Red, "Minutes", "x"), HeroTrack("", 0.5f, Color.Green, "Pas", "y")))
+
+    @Test
+    fun `in a right to left layout a long label stays left of the curve, starts at the left edge and nothing is cut`() {
+        showTracks(listOf(HeroTrack("18 minutes / 30 minutes aujourd'hui", 0.6f, Color.Red, "Minutes", "x")), fontScale = 2f, direction = LayoutDirection.Rtl)
+        assertNothingCut()
+        val label = rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Minutes"))).fetchSemanticsNode()
+        val density = rule.activity.resources.displayMetrics.density
+        assertTrue(label.boundsInRoot.right <= (372f - 124.1f) * density + 1f)
+        assertEquals(23f * density, label.boundsInRoot.left, 1f)
     }
 }

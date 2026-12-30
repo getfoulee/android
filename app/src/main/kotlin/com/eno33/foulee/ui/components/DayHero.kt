@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -183,12 +185,16 @@ fun DayHero(
                         val level = places[index].level
                         buildTrack(ROWS[index], level, startY, kneeY(index, level, startY), endX, track, this)
                     }
+                    val mirrored = layoutDirection == LayoutDirection.Rtl
                     onDrawBehind {
-                        for (track in built) {
-                            drawPath(track.full, colors.heroTrack, style = stroke)
-                            drawPath(track.filled, track.color, style = stroke)
-                            // Full: a dark centre inside the colour reads as a ring; otherwise the highlight dot.
-                            drawCircle(if (track.isFull) colors.heroCard else colors.highlight, DOT_RADIUS.toPx(), track.dot)
+                        // In RTL the whole drawing flips around the centre, so it follows its labels.
+                        scale(if (mirrored) -1f else 1f, 1f, pivot = center) {
+                            for (track in built) {
+                                drawPath(track.full, colors.heroTrack, style = stroke)
+                                drawPath(track.filled, track.color, style = stroke)
+                                // Full: a dark centre inside the colour reads as a ring; otherwise the highlight dot.
+                                drawCircle(if (track.isFull) colors.heroCard else colors.highlight, DOT_RADIUS.toPx(), track.dot)
+                            }
                         }
                     }
                 },
