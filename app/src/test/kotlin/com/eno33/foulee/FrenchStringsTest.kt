@@ -1,6 +1,7 @@
 package com.eno33.foulee
 
 import java.io.File
+import java.io.InputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,8 +14,7 @@ object FrenchRules {
     private val formalPronoun = Regex("\\b(vous|votre|vos)\\b", RegexOption.IGNORE_CASE)
     private val imperativeEz = Regex("\\p{L}+ez(?![\\p{L}])", RegexOption.IGNORE_CASE)
     private val notImperative = setOf("chez", "assez", "nez")
-    private val bannedVocabulary = Regex("minutes bougées|série|Health Connect", RegexOption.IGNORE_CASE)
-    private const val NBSP = ' '
+    private val bannedVocabulary = Regex("minutes bougées|\\bséries?\\b|Health Connect", RegexOption.IGNORE_CASE)
     private val noSpaceBefore = Regex("(?<=[\\p{L}\\p{N}»”’\"')\\]])[:;?!]")
     private val normalSpaceBefore = Regex(" [:;?!]")
 
@@ -31,8 +31,16 @@ object FrenchRules {
     /** Rule 4: `: ; ? !` need a no-break space before them, not a normal space and not nothing. */
     fun badHighPunctuation(s: String): Boolean =
         normalSpaceBefore.containsMatchIn(s) || noSpaceBefore.containsMatchIn(s)
+}
 
-    fun nbsp(s: String) = s.replace("&#160;", NBSP.toString())
+/** Every `<string>` and each `<item>`, keyed by name, `parent/quantity` or `parent/position` in its parent. */
+fun parseStrings(xml: InputStream): Map<String, String> {
+    val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml)
+    fun elements(tag: String) = doc.getElementsByTagName(tag).let { n -> (0 until n.length).map { n.item(it) as Element } }
+    val items = elements("item").groupBy { it.parentNode as Element }.flatMap { (parent, list) ->
+        list.mapIndexed { i, e -> "${parent.getAttribute("name")}/${e.getAttribute("quantity").ifEmpty { "$i" }}" to e.textContent }
+    }
+    return elements("string").map { it.getAttribute("name") to it.textContent }.plus(items).toMap()
 }
 
 class FrenchRulesTest {
@@ -63,34 +71,38 @@ class FrenchRulesTest {
     @Test
     fun `no-break space before punctuation passes`() {
         assertFalse(FrenchRules.badHighPunctuation("Prêt ?"))
-        assertFalse(FrenchRules.badHighPunctuation(FrenchRules.nbsp("Total&#160;: 3")))
+        assertFalse(FrenchRules.badHighPunctuation("Total : 3"))
         assertFalse(FrenchRules.badHighPunctuation("Bonjour. Ça va"))
     }
 
     @Test
-    fun `serie is banned anywhere`() {
+    fun `serie is banned as a word`() {
         assertTrue(FrenchRules.bannedWording("Une série"))
         assertTrue(FrenchRules.bannedWording("Health Connect"))
         assertFalse(FrenchRules.bannedWording("jours d’affilée"))
+        assertFalse(FrenchRules.bannedWording("C’est sérieux"))
     }
 }
 
-class FrenchStringsTest {
-    private val strings: Map<String, String> =
-        DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/values-fr/strings.xml"))
-            .let { doc ->
-                listOf("string", "item").flatMap { tag ->
-                    doc.getElementsByTagName(tag).let { nodes -> (0 until nodes.length).map { nodes.item(it) as Element } }
-                }
-            }
-            .let { all -> all.mapIndexed { i, e -> key(e, i) to e.textContent }.toMap() }
+class ParseStringsTest {
+    private fun parse(body: String) = parseStrings("<resources>$body</resources>".byteInputStream())
 
-    private fun key(e: Element, index: Int) =
-        if (e.tagName == "item") {
-            "${(e.parentNode as Element).getAttribute("name")}/${e.getAttribute("quantity").ifEmpty { "$index" }}"
-        } else {
-            e.getAttribute("name")
-        }
+    @Test
+    fun `array and plurals items are checked with a key each`() {
+        val offenders = parse(
+            """<string-array name="tips"><item>Réessaie</item><item>Réessayez</item></string-array>
+               <plurals name="days"><item quantity="one">Un jour</item><item quantity="other">Votre jour</item></plurals>""",
+        ).filterValues(FrenchRules::formalAddress).keys
+        assertEquals(setOf("tips/1", "days/other"), offenders)
+    }
+
+    @Test
+    fun `character reference becomes a no-break space`() =
+        assertEquals("Total : 3", parse("""<string name="a">Total&#160;: 3</string>""")["a"])
+}
+
+class FrenchStringsTest {
+    private val strings = parseStrings(File("src/main/res/values-fr/strings.xml").inputStream())
 
     private fun offenders(rule: (String) -> Boolean): List<String> =
         strings.filterValues(rule).keys.toList()

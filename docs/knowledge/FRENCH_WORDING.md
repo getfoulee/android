@@ -6,7 +6,7 @@ Board decision of 2026-12-28 (issue #56). It applies to every string in
 1. Informal address ("tu"), short sentences, as on iOS (`docs/adr/0036-un-mot-par-idee.md` in
    getfoulee/foulee). Never "vous", "votre" or "vos", and never a formal imperative
    (a verb in "-ez" such as "Réessayez"; "chez", "assez", "nez" and "rendez-vous" are fine).
-2. "minutes d’activité", never "minutes bougées". "jours d’affilée". The word "série" is banned everywhere.
+2. "minutes d’activité", never "minutes bougées". "jours d’affilée". The word "série" (or "séries") is banned everywhere; "sérieux" is fine.
 3. Health Connect is called "Santé Connect" in French.
 4. A no-break space (`&#160;`, U+00A0) goes before `:` `;` `?` `!`, never a normal space and never nothing.
 
