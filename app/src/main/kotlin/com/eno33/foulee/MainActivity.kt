@@ -19,6 +19,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.GoalActivity
+import com.eno33.foulee.ui.HomeLoading
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.CurrentAccess
@@ -27,7 +28,6 @@ import com.eno33.foulee.usecase.LocalDay
 import com.eno33.foulee.usecase.localDays
 import com.eno33.foulee.usecase.TodayAndStreak
 import com.eno33.foulee.usecase.TodayResult
-import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -72,23 +72,26 @@ class MainActivity : ComponentActivity() {
                 }
                 when (val access = state) {
                     null, AccessState.Granted -> {
+                        // Today and the zone come from the LocalDay of the figures: while loading there is none.
                         val shown = home
-                        // The date is not read while loading. Today and the zone come from one LocalDay.
-                        val day = shown?.day ?: ports.clock().let { LocalDay(LocalDate.now(it), it.zone) }
-                        HomeScreen(
-                            result = shown?.result,
-                            today = day.date,
-                            zone = day.zone,
-                            onRetry = { retries.value++ },
-                            onAsk = onAsk,
-                            onAskWhole = onAskWhole,
-                            onOpenSettings = onOpenSettings,
-                            onOpenGoal = onOpenGoal,
-                            canOpenSettings = canOpenSettings,
-                        )
+                        if (shown == null) {
+                            HomeLoading()
+                        } else {
+                            HomeScreen(
+                                result = shown.result,
+                                today = shown.day.date,
+                                zone = shown.day.zone,
+                                onRetry = { retries.value++ },
+                                onAsk = onAsk,
+                                onAskWhole = onAskWhole,
+                                onOpenSettings = onOpenSettings,
+                                onOpenGoal = onOpenGoal,
+                                canOpenSettings = canOpenSettings,
+                            )
+                        }
                     }
                     AccessState.Missing, AccessState.Unavailable, AccessState.Failed ->
-                        AccessScreen(access, onAsk, onOpenSettings, { retries.value++ }, canOpenSettings)
+                        AccessScreen(access, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = { retries.value++ }, canOpenSettings = canOpenSettings)
                 }
             }
         }

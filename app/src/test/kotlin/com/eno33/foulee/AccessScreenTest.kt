@@ -44,7 +44,7 @@ class AccessScreenTest {
     private val calls = mutableListOf<String>()
 
     // Any host activity does: the screen replaces its content.
-    private fun show(state: AccessState?, canOpenSettings: Boolean = true) = rule.runOnUiThread {
+    private fun show(state: AccessState, canOpenSettings: Boolean = true) = rule.runOnUiThread {
         rule.activity.setContent {
             FouleeTheme {
                 AccessScreen(
@@ -169,9 +169,8 @@ class AccessScreenTest {
     }
 
     @Test
-    fun `granted shows the placeholder content`() {
+    fun `granted draws nothing to ask`() {
         show(AccessState.Granted)
-        rule.onNodeWithText("Foulée").assertExists()
         rule.onNodeWithText("Allow access").assertDoesNotExist()
     }
 
