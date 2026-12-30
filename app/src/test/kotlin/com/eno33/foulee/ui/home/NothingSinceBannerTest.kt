@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
@@ -34,17 +35,10 @@ class NothingSinceBannerTest {
         rule.runOnUiThread {
             rule.activity.setContent { FouleeTheme { Box(Modifier.width(288.dp)) { NothingSinceBanner(title) } } }
         }
-        val layouts = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .map { node ->
-                val results = mutableListOf<TextLayoutResult>()
-                assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
-                results.single()
-            }
+        val layouts = rule.assertNoTextCut()
         val layout = layouts.first { it.layoutInput.text.text == title }
         assertEquals(34f, layout.layoutInput.style.lineHeight.value, 0.01f)
         assertTrue("title not wrapped", layout.lineCount >= 2)
-        assertTrue("title cut", !layout.didOverflowWidth && !layout.didOverflowHeight)
         assertTrue("title wider than its column", layout.size.width <= 220)
     }
 }

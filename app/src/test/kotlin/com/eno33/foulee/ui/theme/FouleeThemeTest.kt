@@ -3,6 +3,8 @@ package com.eno33.foulee.ui.theme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.font.FontWeight
@@ -113,7 +115,7 @@ class FouleeThemeTest {
 
     @Test
     fun `material shapes and the provided tokens come from the theme`() {
-        var shapes: androidx.compose.material3.Shapes? = null
+        var shapes: Shapes? = null
         var space: FouleeSpace? = null
         var radii: FouleeShapes? = null
         var onTertiary: Color? = null
@@ -133,6 +135,24 @@ class FouleeThemeTest {
         assertEquals(FouleeSpace(), space)
         assertEquals(FouleeShapes(), radii)
         assertEquals(LightColors.pillText, onTertiary)
+    }
+
+    @Test
+    fun `the theme provides its own shapes and space over any outer value`() {
+        var space: FouleeSpace? = null
+        var radii: FouleeShapes? = null
+        rule.runOnUiThread { rule.activity.setContent {
+            // Non-default values from outside: they leak through unless FouleeTheme provides its own.
+            CompositionLocalProvider(LocalShapes provides FouleeShapes(card = RoundedCornerShape(1.dp)), LocalSpace provides FouleeSpace(gutter = 1.dp)) {
+                FouleeTheme {
+                    space = FouleeTheme.space
+                    radii = FouleeTheme.shapes
+                }
+            }
+        } }
+        rule.waitForIdle()
+        assertEquals(FouleeSpace(), space)
+        assertEquals(FouleeShapes(), radii)
     }
 
     @Test
