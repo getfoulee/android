@@ -22,6 +22,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -37,6 +38,7 @@ import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
 import java.time.DayOfWeek
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -177,16 +179,66 @@ class GoalScreenTest {
     }
 
     @Test
-    fun `chips and slider are disabled during a save and enabled after it`() {
+    fun `the thumb and the chips show the goal being saved, and a failure brings the stored goal back`() {
+        val release = CompletableDeferred<Unit>()
+        show(CountingStore(FakeGoalStore(), GoalSave.Failed, gate = release))
+        moveTo(25f)
+        assertMinutes(25)
+        release.complete(Unit)
+        rule.waitForIdle()
+        assertMinutes(20)
+        rule.onNodeWithText("could not be saved", substring = true).assertExists()
+    }
+
+    @Test
+    fun `a ticked day shows its new state during the save`() {
+        val release = CompletableDeferred<Unit>()
+        show(CountingStore(FakeGoalStore(), gate = release))
+        day("Saturday").performClick()
+        day("Saturday").assertIsOn()
+        release.complete(Unit)
+    }
+
+    @Test
+    fun `the controls stay enabled during a save`() {
         val release = CompletableDeferred<Unit>()
         show(CountingStore(FakeGoalStore(), gate = release))
         moveTo(25f)
-        rule.onNode(slider).assertIsNotEnabled()
-        day("Tuesday").assertIsNotEnabled()
-        release.complete(Unit)
-        rule.waitForIdle()
         rule.onNode(slider).assertIsEnabled()
         day("Tuesday").assertIsEnabled()
+        release.complete(Unit)
+    }
+
+    @Test
+    fun `two failures in a row are two announcements and the old message is gone during the retry`() {
+        val release = CompletableDeferred<Unit>()
+        var gate: CompletableDeferred<Unit>? = null
+        show(object : GoalStore by FakeGoalStore() {
+            override suspend fun save(goal: Goal): GoalSave {
+                gate?.await()
+                return GoalSave.Failed
+            }
+        })
+        val failure = hasText("could not be saved", substring = true)
+        moveTo(25f)
+        val first = rule.onNode(failure).fetchSemanticsNode().id
+        gate = release
+        moveTo(25f)
+        rule.onNode(failure).assertDoesNotExist()
+        release.complete(Unit)
+        rule.waitForIdle()
+        assertTrue(first != rule.onNode(failure).fetchSemanticsNode().id)
+    }
+
+    @Test
+    fun `a change reaching the route during a save is ignored`() {
+        val release = CompletableDeferred<Unit>()
+        val store = CountingStore(FakeGoalStore(), gate = release)
+        show(store)
+        moveTo(25f)
+        moveTo(30f)
+        assertEquals(listOf(25), store.saved.map { it.minutes })
+        release.complete(Unit)
     }
 
     @Test

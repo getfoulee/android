@@ -32,24 +32,23 @@ private val TRACK_HEIGHT = 6.dp
 private val THUMB_SIZE = 18.dp
 
 /**
- * Big [valueText] with its [unitText], then a slider that snaps to [choices], then the labels of both ends,
+ * The value under the thumb, big, with its [unitText], then a slider that snaps to [choices], then the labels of both ends,
  * as the activity card of `design/screens/Objectif.png`. [label] names the slider for TalkBack; the figure and the end labels are hidden from it, the slider says them. [onChange] gets a value of [choices] only, once when the thumb is released (or a step is taken), and only
- * when it differs from [value]. Keyboard and TalkBack step by one choice and read `valueText unitText`.
- * [value] must be one of [choices], and [choices] ascending with two values or more.
+ * when it differs from [value]. Keyboard and TalkBack step by one choice and read `figure unitText`.
+ * [choices] must be ascending with two values or more and [value] one of them (checked).
  */
 @Composable
 fun ValueSlider(
     value: Int,
     choices: IntProgression,
     label: String,
-    valueText: String,
     unitText: String,
     minLabel: String,
     maxLabel: String,
     color: Color,
     onChange: (Int) -> Unit,
-    enabled: Boolean,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = FouleeTheme.colors
     val sliderColors = SliderDefaults.colors(
@@ -61,12 +60,15 @@ fun ValueSlider(
         disabledInactiveTrackColor = colors.track,
     )
     require(choices.step > 0 && choices.first < choices.last) { "choices must be ascending with at least two values" }
+    require(value in choices) { "value $value must be one of the choices $choices" }
     val steps = (choices.last - choices.first) / choices.step
     // New state whenever the parent applies a value; a dropped change is undone on release below.
     val state = remember(choices, value) { SliderState(value.toFloat(), steps - 1, choices.first.toFloat()..choices.last.toFloat()) }
+    fun snap(raw: Float) = choices.first + ((raw - choices.first) / choices.step).roundToInt() * choices.step
+    val figure = snap(state.value)
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.align(Alignment.CenterHorizontally).semantics { hideFromAccessibility() }.padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(valueText, style = FouleeTheme.type.display, color = colors.ink, maxLines = 1)
+            Text("$figure", style = FouleeTheme.type.display, color = colors.ink, maxLines = 1)
             Text(
                 unitText,
                 style = FouleeTheme.type.title3.copy(fontWeight = FontWeight.Normal),
@@ -79,13 +81,13 @@ fun ValueSlider(
             state = state,
             onValueChange = { state.value = it },
             onValueChangeFinished = {
-                val next = choices.first + ((state.value - choices.first) / choices.step).roundToInt() * choices.step
+                val next = snap(state.value)
                 state.value = value.toFloat()
                 if (next != value) onChange(next)
             },
             modifier = Modifier.fillMaxWidth().semantics {
                 contentDescription = label
-                stateDescription = "$valueText $unitText"
+                stateDescription = "$figure $unitText"
             },
             enabled = enabled,
             colors = sliderColors,

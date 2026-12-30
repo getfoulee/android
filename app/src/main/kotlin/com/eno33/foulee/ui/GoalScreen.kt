@@ -9,6 +9,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,27 +40,39 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** What the route is doing with the store. [Failed.attempt] counts failures, so each one is a new live region. */
+private sealed interface SaveState {
+    data object Idle : SaveState
+
+    data class Saving(val next: Goal) : SaveState
+
+    data class Failed(val attempt: Int) : SaveState
+}
+
 /**
- * Owns the goal shown and applies the events to [store]. Nothing is shown until the store has answered, and
- * an event during a save is ignored, so every change builds on the goal shown. Accepted gaps: ADR 0009, point 3.
+ * Owns the goal shown and applies the events to [store]. Nothing is shown until the store has answered. The screen shows the goal being saved until the save ends
+ * (a failure brings the stored goal back), and an event during a save is ignored, so every change builds on the goal shown. Accepted gaps: ADR 0009, point 3.
  */
 @Composable
 fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
     var shown by remember { mutableStateOf<GoalRead?>(null) }
-    var save by remember { mutableStateOf<GoalSave?>(null) }
-    var saving by remember { mutableStateOf(false) }
+    var save by remember { mutableStateOf<SaveState>(SaveState.Idle) }
+    var failures by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(store) { store.goal.collect { shown = it } }
 
     fun change(next: Goal) {
         val current = (shown as? GoalRead.Read)?.goal ?: return
-        if (saving || (next.minutes == current.minutes && next.activeDays == current.activeDays)) return
-        saving = true
+        if (save is SaveState.Saving || (next.minutes == current.minutes && next.activeDays == current.activeDays)) return
+        save = SaveState.Saving(next)
         scope.launch {
             val result = withContext(NonCancellable) { store.save(next) }
-            if (result == GoalSave.Saved) shown = GoalRead.Read(next)
-            save = result
-            saving = false
+            if (result == GoalSave.Saved) {
+                shown = GoalRead.Read(next)
+                save = SaveState.Idle
+            } else {
+                save = SaveState.Failed(++failures)
+            }
         }
     }
 
@@ -66,11 +80,10 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
         null -> Unit
         GoalRead.Failed -> GoalReadFailed()
         is GoalRead.Read -> {
-            val goal = read.goal
+            val goal = (save as? SaveState.Saving)?.next ?: read.goal
             GoalScreen(
                 goal,
-                save,
-                saving,
+                (save as? SaveState.Failed)?.attempt,
                 onBack = onBack,
                 onMinutes = { change(Goal(it, goal.activeDays)) },
                 onToggle = { change(Goal(goal.minutes, goal.activeDays.toggling(it, keepingOne = true))) },
@@ -93,8 +106,7 @@ private fun GoalReadFailed() {
 @Composable
 fun GoalScreen(
     goal: Goal,
-    save: GoalSave?,
-    saving: Boolean,
+    failure: Int?,
     onBack: () -> Unit,
     onMinutes: (Int) -> Unit,
     onToggle: (DayOfWeek) -> Unit,
@@ -126,7 +138,6 @@ fun GoalScreen(
                             contentDescription = day.getDisplayName(TextStyle.FULL, locale),
                             onClick = { onToggle(day) },
                             modifier = Modifier.weight(1f),
-                            enabled = !saving,
                         )
                     }
                 }
@@ -137,22 +148,22 @@ fun GoalScreen(
                     value = goal.minutes,
                     choices = Goal.MinuteChoices,
                     label = stringResource(R.string.goal_slider_label),
-                    valueText = "${goal.minutes}",
                     unitText = stringResource(R.string.goal_minutes_unit),
                     minLabel = stringResource(R.string.home_duration_minutes, Goal.MinuteChoices.first),
                     maxLabel = stringResource(R.string.home_duration_minutes, Goal.MinuteChoices.last),
                     color = colors.minutes,
                     onChange = onMinutes,
-                    enabled = !saving,
                 )
             }
-            if (save == GoalSave.Failed) {
-                Text(
-                    stringResource(R.string.goal_save_failed),
-                    style = FouleeTheme.type.body,
-                    color = colors.danger,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
+            if (failure != null) {
+                key(failure) {
+                    Text(
+                        stringResource(R.string.goal_save_failed),
+                        style = FouleeTheme.type.body,
+                        color = colors.danger,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
             }
         }
     }

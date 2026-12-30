@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,7 +49,7 @@ class ValueSliderTest {
         rule.waitForIdle()
     }
 
-    private fun show(value: Int, enabled: Boolean = true, applyChange: Boolean = true) {
+    private fun show(value: Int, enabled: Boolean = true, applyChange: Boolean = true, choices: IntProgression = 10..60 step 5) {
         calls.clear()
         rule.runOnUiThread {
             rule.activity.setContent {
@@ -55,7 +57,7 @@ class ValueSliderTest {
                     var shown by remember { mutableIntStateOf(value) }
                     Box(Modifier.width(372.dp)) {
                         ValueSlider(
-                            value = shown, choices = 10..60 step 5, valueText = "$shown", unitText = "minutes",
+                            value = shown, choices = choices, unitText = "minutes",
                             label = "Objectif", minLabel = "10 min", maxLabel = "60 min", color = Color.Red,
                             onChange = { calls += it; if (applyChange) shown = it }, enabled = enabled,
                         )
@@ -143,5 +145,32 @@ class ValueSliderTest {
         show(30, enabled = false)
         rule.onNode(slider).performTouchInput { swipeRight() }
         assertEquals(emptyList<Int>(), calls)
+    }
+
+    @Test
+    fun `the figure and the spoken value follow the thumb before the release`() {
+        show(30)
+        rule.onNode(slider).performTouchInput { down(Offset(centerX, centerY)); moveTo(Offset(right - 1f, centerY)) }
+        rule.onNodeWithText("60").assertIsDisplayed()
+        assertEquals("60 minutes", rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        assertEquals(emptyList<Int>(), calls)
+        rule.onNode(slider).performTouchInput { up() }
+        assertEquals(listOf(60), calls)
+    }
+
+    @Test
+    fun `a value that is not a choice fails with a clear message`() {
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            show(33)
+            rule.waitForIdle()
+        }
+        assertTrue(error.message.orEmpty().contains("choices"))
+    }
+
+    @Test
+    fun `two choices snap to the nearest one`() {
+        show(10, choices = 10..20 step 10)
+        rule.onNode(slider).performTouchInput { swipeRight() }
+        assertEquals(listOf(20), calls)
     }
 }
