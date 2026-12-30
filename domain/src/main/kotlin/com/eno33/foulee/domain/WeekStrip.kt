@@ -41,11 +41,11 @@ data class WeekStrip(val days: List<WeekDay>, val keptDays: KeptDays, val planne
                 }
                 active to WeekDay(date, state, isToday = date == today)
             }.toList()
-            val days = week.map { it.second }
+            val (active, days) = week.unzip()
             return WeekStrip(
                 days,
                 KeptDays(days.count { it.state == WeekDayState.Kept }),
-                PlannedDays(week.count { it.first }),
+                PlannedDays(active.count { it }),
             )
         }
     }
