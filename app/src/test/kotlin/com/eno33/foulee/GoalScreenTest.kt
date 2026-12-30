@@ -329,7 +329,7 @@ class GoalScreenTest {
     }
 
     @Test
-    fun `a read error shows a message and no control`() {
+    fun `a read error shows a message and no goal control`() {
         val store = FakeGoalStore().also { it.fail() }
         show(store)
         rule.onNodeWithText("Your goal could not be read", substring = true).assertExists()
