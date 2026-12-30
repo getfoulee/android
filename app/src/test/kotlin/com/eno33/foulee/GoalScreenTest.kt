@@ -57,7 +57,6 @@ class GoalScreenTest {
 
     private class CountingStore(
         private val inner: FakeGoalStore,
-        private val result: GoalSave = GoalSave.Saved,
         private val gate: CompletableDeferred<Unit>? = null,
     ) :
         GoalStore by inner {
@@ -66,7 +65,7 @@ class GoalScreenTest {
         override suspend fun save(goal: Goal): GoalSave {
             saved += goal
             gate?.await()
-            return if (result == GoalSave.Saved) inner.save(goal) else result
+            return inner.save(goal)
         }
     }
 
@@ -168,8 +167,7 @@ class GoalScreenTest {
         val store = CountingStore(FakeGoalStore(tenThousand))
         show(store)
         day("Wednesday").performClick()
-        assertEquals(Steps(10_000), store.saved.single().steps)
-        assertEquals(tenThousand.activeDays - DayOfWeek.WEDNESDAY, store.saved.single().activeDays)
+        assertEquals(tenThousand.copy(chosenDays = tenThousand.activeDays - DayOfWeek.WEDNESDAY), store.saved.single())
     }
 
     @Test
@@ -192,7 +190,7 @@ class GoalScreenTest {
 
     @Test
     fun `a failed save says so and keeps the previous goal`() {
-        val store = CountingStore(FakeGoalStore(), GoalSave.Failed)
+        val store = CountingStore(FakeGoalStore().apply { failSaves() })
         show(store)
         rule.onNodeWithText("could not be saved", substring = true).assertDoesNotExist()
         moveTo(25f)
@@ -203,7 +201,7 @@ class GoalScreenTest {
     @Test
     @Config(qualifiers = "fr")
     fun `failure and days are in French`() {
-        val store = CountingStore(FakeGoalStore(), GoalSave.Failed)
+        val store = CountingStore(FakeGoalStore().apply { failSaves() })
         show(store)
         day("lundi").assertIsOn()
         moveTo(25f)
@@ -238,7 +236,7 @@ class GoalScreenTest {
     @Test
     fun `the thumb and the chips show the goal being saved, and a failure brings the stored goal back`() {
         val release = CompletableDeferred<Unit>()
-        show(CountingStore(FakeGoalStore(), GoalSave.Failed, gate = release))
+        show(CountingStore(FakeGoalStore().apply { failSaves() }, gate = release))
         moveTo(25f)
         assertMinutes(25)
         release.complete(Unit)
@@ -335,7 +333,7 @@ class GoalScreenTest {
 
     @Test
     fun `the save failure is a polite live region`() {
-        show(CountingStore(FakeGoalStore(), GoalSave.Failed))
+        show(CountingStore(FakeGoalStore().apply { failSaves() }))
         moveTo(25f)
         rule.onNodeWithText("could not be saved", substring = true)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))

@@ -93,10 +93,13 @@ class GoalScreenLayoutTest {
     }
 
     private fun assertInsideRoot(node: SemanticsNodeInteraction) {
-        val bounds = node.fetchSemanticsNode().boundsInRoot
-        val rootHeight = rule.onRoot().fetchSemanticsNode().boundsInRoot.height
-        assertTrue("message top ${bounds.top} above the root", bounds.top >= 0f)
-        assertTrue("message bottom ${bounds.bottom} below the root ($rootHeight)", bounds.bottom <= rootHeight)
+        // Unclipped bounds: boundsInRoot is clipped by the scroll parent and can never fail.
+        val n = node.fetchSemanticsNode()
+        val top = n.positionInRoot.y
+        val bottom = top + n.size.height
+        val rootHeight = rule.onRoot().fetchSemanticsNode().size.height
+        assertTrue("message top $top above the root", top >= 0f)
+        assertTrue("message bottom $bottom below the root ($rootHeight)", bottom <= rootHeight)
     }
 
     @Test

@@ -33,13 +33,9 @@ class FakeGoalStore(initial: Goal = Goal.Default) : GoalStore {
         failing = false
     }
 
-    /** Every write fails and stores nothing, until [recoverSaves]. */
+    /** Every write fails and stores nothing. */
     fun failSaves() {
         failingSaves = true
-    }
-
-    fun recoverSaves() {
-        failingSaves = false
     }
 
     override suspend fun save(goal: Goal): GoalSave {
