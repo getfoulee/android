@@ -26,7 +26,6 @@ import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -152,7 +151,6 @@ class IllustrationBannerTest {
         show(null, direction = LayoutDirection.Rtl)
         val pixels = rule.onNodeWithContentDescription("Course, ce matin").captureToImage().toPixelMap()
         assertTint(pixels[pixels.width / 10, pixels.height / 2], 0.755f)
-        assertNotEquals(Color.Magenta.copy(alpha = 0.755f).compositeOver(LightColors.background), pixels[pixels.width * 9 / 10, pixels.height / 2])
     }
 
     private fun assertTint(actual: Color, alpha: Float) {

@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -69,17 +68,16 @@ fun IllustrationBanner(
         arrayOf(0f to shade.copy(alpha = 0.85f), 0.4f to shade.copy(alpha = 0.75f), 0.8f to clear)
     }
     // No picture: iOS `SportPanorama.fallback`, the tint from 35 % to 80 % opacity, leading to trailing.
-    val tintBrush = if (picture != null) SolidColor(fallbackTint) else {
+    val fallback = if (picture != null) Modifier else {
         val from = fallbackTint.copy(alpha = 0.35f)
         val to = fallbackTint.copy(alpha = 0.8f)
-        Brush.horizontalGradient(if (rtl) listOf(to, from) else listOf(from, to))
+        Modifier.background(FouleeTheme.colors.background).background(Brush.horizontalGradient(if (rtl) listOf(to, from) else listOf(from, to)))
     }
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .clip(FouleeTheme.shapes.card)
-            .background(FouleeTheme.colors.background)
-            .background(tintBrush)
+            .then(fallback)
             .clearAndSetSemantics { this.contentDescription = contentDescription },
     ) {
         Box(Modifier.fillMaxWidth().heightIn(min = maxWidth * (RATIO_HEIGHT / RATIO_WIDTH))) {

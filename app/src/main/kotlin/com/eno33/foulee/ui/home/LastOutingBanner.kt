@@ -59,20 +59,8 @@ internal fun NothingSinceBanner(title: String) {
 
 @Composable
 private fun momentText(moment: OutingMoment, locale: Locale, spoken: Boolean = false): String = when (moment) {
-    is OutingMoment.Today -> stringResource(
-        when (moment.part) {
-            DayPart.Morning -> if (spoken) R.string.outing_spoken_today_morning else R.string.outing_today_morning
-            DayPart.Afternoon -> if (spoken) R.string.outing_spoken_today_afternoon else R.string.outing_today_afternoon
-            DayPart.Evening -> if (spoken) R.string.outing_spoken_today_evening else R.string.outing_today_evening
-        },
-    )
-    is OutingMoment.Yesterday -> stringResource(
-        when (moment.part) {
-            DayPart.Morning -> if (spoken) R.string.outing_spoken_yesterday_morning else R.string.outing_yesterday_morning
-            DayPart.Afternoon -> if (spoken) R.string.outing_spoken_yesterday_afternoon else R.string.outing_yesterday_afternoon
-            DayPart.Evening -> if (spoken) R.string.outing_spoken_yesterday_evening else R.string.outing_yesterday_evening
-        },
-    )
+    is OutingMoment.Today -> stringResource(todayText(moment.part, spoken))
+    is OutingMoment.Yesterday -> stringResource(yesterdayText(moment.part, spoken))
     is OutingMoment.ThisWeek -> moment.day.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) }
     is OutingMoment.Earlier ->
         formatDate(moment.date, "dMMMM", locale)
@@ -132,3 +120,17 @@ private val Sport.picture: Int
         Sport.CrossCountrySkiing -> R.drawable.sport_cross_country_skiing
         Sport.Snowboarding -> R.drawable.sport_snowboarding
     }
+
+@StringRes
+private fun todayText(part: DayPart, spoken: Boolean): Int = when (part) {
+    DayPart.Morning -> if (spoken) R.string.outing_spoken_today_morning else R.string.outing_today_morning
+    DayPart.Afternoon -> if (spoken) R.string.outing_spoken_today_afternoon else R.string.outing_today_afternoon
+    DayPart.Evening -> if (spoken) R.string.outing_spoken_today_evening else R.string.outing_today_evening
+}
+
+@StringRes
+private fun yesterdayText(part: DayPart, spoken: Boolean): Int = when (part) {
+    DayPart.Morning -> if (spoken) R.string.outing_spoken_yesterday_morning else R.string.outing_yesterday_morning
+    DayPart.Afternoon -> if (spoken) R.string.outing_spoken_yesterday_afternoon else R.string.outing_yesterday_afternoon
+    DayPart.Evening -> if (spoken) R.string.outing_spoken_yesterday_evening else R.string.outing_yesterday_evening
+}
