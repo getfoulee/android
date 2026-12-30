@@ -51,7 +51,11 @@ no Health Connect Toolbox. Items marked "not verified" need one.
    types with one refused fails whole or returns the granted one: not verified; the sources do not
    say. Decision: one `aggregate` call per type, so a refusal can only fail its own figure. The
    adapter turns `SecurityException` into a refused result (it is an adapter, `catch` allowed
-   there). `RemoteException` and `IOException` become a failed result.
+   there). The rest of the mapping is the one of ADR 0004 (`HealthConnectHistoryLimit`):
+   `CancellationException` is rethrown first (it is an `IllegalStateException`), then
+   `RemoteException`, `IOException`, `IllegalStateException` (service unavailable, rate limit) and
+   `IllegalArgumentException` become a failed result. Three calls per refresh make a rate limit
+   more likely, so this mapping is not optional.
 6. **What the user sees.** iOS cannot tell refusal from absence and shows 0 from a zero sum. In
    `GoalTracks.swift` (4e8c9d2) `GoalTrack.steps(_ value: Int?, goal:)` has an unknown state:
    text "— / 8 000 pas", fill `nil`, spoken value "indisponible". Correction of the lead on #244:
@@ -73,14 +77,20 @@ no Health Connect Toolbox. Items marked "not verified" need one.
    Minutes, streak and the other figure are never changed by one state. NoData is shown as 0
    because the permission is held and Health Connect holds nothing: that is a fact, and what iOS
    shows. Risk: on a phone with no step source it reads "0 pas" all day (answer 1).
-   Failed does not keep the previous figure: no cache exists, and a stale figure is also invented.
+   Failed does not keep the previous figure (iOS does, `TodayStore.refresh`): no cache exists, and
+   a stale figure is also invented. The story that implements it adds this difference to
+   `contract/README.md` "Known differences", with the distance one. `Unavailable` is almost
+   unreachable per figure (the home routes `AccessState.Unavailable` to the access screen first);
+   the variant stays so the result is total.
 7. **When the permissions are asked.** iOS asks every read type in one sheet
    (`OnboardingPermissions.askRemaining`, `requestSetupAuthorization`). Decision: the access
    screen of the stories that follow asks `READ_EXERCISE`, `READ_STEPS`, `READ_DISTANCE` and
    `READ_ACTIVE_CALORIES_BURNED` in one Health Connect request, with the "Pas" row of `Acces.png`
    and no own row for distance and calories. A permission enters the manifest with the story that
    reads it (VISION.md principle 3). After a refusal the home offers one action, "Open Health
-   Connect settings", never a request loop. Whether Android stops showing the dialog after
+   Connect settings", never a request loop. Limit: `HealthConnectAccessCheck` returns Granted on
+   `READ_EXERCISE` alone, so a user who granted M2 is never asked the M3 types and Refused also
+   covers "never asked"; the permissions story extends the check or offers the request once. Whether Android stops showing the dialog after
    repeated refusals: not verified, so the settings link is the safe path. The privacy rationale
    (`PrivacyActivity`) must name steps, distance and active calories, because Health Connect opens
    it from the permission screen for exactly the types asked; the story that adds the permissions
@@ -94,7 +104,13 @@ no Health Connect Toolbox. Items marked "not verified" need one.
      (`Energy.inKilocalories`).
    - With no record contributing, the metric is absent: `get` returns `null`, never zero
      (`AggregationResult.kt` KDoc). `null` is therefore NoData, and the adapter maps it to 0.
-   - Today is `TimeRangeFilter.between(startOfDay, now)` with local `LocalDateTime`.
+   - Today is `TimeRangeFilter.between(Instant, Instant)` from `LocalDay`: `date.atStartOfDay(zone)`
+     to now, as ADR 0004 (the `LocalDateTime` overload uses each record's own offset, so steps and
+     minutes could read two different days after a zone change) and as iOS, which uses the
+     absolute instant `Calendar.current.startOfDay(for: .now)`. ADR 0004 read the AOSP source: the
+     aggregate path matches by overlap, so a record crossing midnight is counted, whereas iOS
+     uses `.strictStartDate` (`HealthKitTodaySums.swift:47`). Not observed on a device: needs a
+     phone check, and a line in `contract/README.md` if confirmed.
      `result.dataOrigins` lists the contributing apps; the app does not use it.
 
 ## Decisions for the next stories
