@@ -54,12 +54,12 @@ Facts checked on 2026-12-29, on `main` at 0d5caca:
   not by a diff.
 - A test helper in `app/src/test/kotlin/com/eno33/foulee/ui/pictures/` renders a composable in
   `PrivacyActivity` (or any activity of the app, the composable replaces its content), inside
-  `FouleeTheme`, and writes `app/build/pictures/<Name>-<light|dark>.png`. Qualifiers: `fr`, `mdpi`,
+  `FouleeTheme`, and, when the `pictures.dir` system property is set (only by `testPictures`), writes `<Name>-<light|dark>.png` there. Qualifiers: `fr`, `mdpi`,
   `w412dp`, and a height equal to the target picture, so a scrolling screen is captured whole and
   1 px = 1 dp as in `design/screens/`.
 - The picture tests are ordinary unit tests: `./gradlew test` runs them, so a screen that crashes
   when drawn fails the gate. They assert nothing about pixels.
-- `./gradlew :app:recordPictures` runs those tests and copies `app/build/pictures/` to
+- `./gradlew :app:recordPictures` runs those tests (into `app/build/pictures/`) and mirrors that directory with a `Sync` into
   `app/pictures/`, which is committed. A PR that changes a screen commits its new pictures there;
   the reviewer opens `app/pictures/<Name>-light.png` next to `design/screens/<Target>.png`.
 - One picture per target state, named after the target where there is one (`Main`, `AccueilSombre`,

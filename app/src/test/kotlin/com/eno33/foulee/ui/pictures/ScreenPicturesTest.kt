@@ -47,7 +47,9 @@ import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -57,6 +59,9 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class ScreenPicturesTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val today = LocalDate.of(2026, 12, 29)
     private val weekdays = setOf(
         DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
@@ -195,19 +200,37 @@ class ScreenPicturesTest {
     }
 
     @Test
-    fun writesPngsOfTheAskedSize() {
-        val files = listOf("light", "dark").map { File(PICTURES_DIR, "Size-$it.png") }
-        try {
+    fun writesPngsOfTheAskedSizeToThePicturesDir() {
+        val dir = folder.newFolder()
+        withPicturesDir(dir.path) {
             picture("Size", 640) { AccessScreen(AccessState.Missing, {}, {}, {}, true) }
-            for (file in files) {
-                assertTrue(file.exists())
-                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(file.path, options)
-                assertEquals(PICTURE_WIDTH_DP, options.outWidth)
-                assertEquals(640, options.outHeight)
-            }
+        }
+        assertEquals(setOf("Size-light.png", "Size-dark.png"), dir.list().orEmpty().toSet())
+        for (file in dir.listFiles().orEmpty()) {
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, options)
+            assertEquals(PICTURE_WIDTH_DP, options.outWidth)
+            assertEquals(640, options.outHeight)
+        }
+    }
+
+    @Test
+    fun writesNothingWithoutAPicturesDir() {
+        val dir = File("build/pictures")
+        val before = dir.list().orEmpty().toSet()
+        withPicturesDir(null) {
+            picture("Nowhere", 640) { AccessScreen(AccessState.Missing, {}, {}, {}, true) }
+        }
+        assertEquals(before, dir.list().orEmpty().toSet())
+    }
+
+    private fun withPicturesDir(path: String?, block: () -> Unit) {
+        val previous = System.getProperty(PICTURES_DIR_PROPERTY)
+        if (path == null) System.clearProperty(PICTURES_DIR_PROPERTY) else System.setProperty(PICTURES_DIR_PROPERTY, path)
+        try {
+            block()
         } finally {
-            files.forEach { it.delete() }
+            if (previous == null) System.clearProperty(PICTURES_DIR_PROPERTY) else System.setProperty(PICTURES_DIR_PROPERTY, previous)
         }
     }
 
