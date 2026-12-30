@@ -96,14 +96,25 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
 private fun GoalReadFailed(onBack: () -> Unit) {
     Surface(modifier = Modifier.fillMaxSize()) {
         ScreenColumn(title = null, spacing = FouleeTheme.space.sectionGap) {
-            RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
+            GoalHeader(onBack, subtitle = null)
+            Text(stringResource(R.string.goal_read_failed), style = FouleeTheme.type.body, color = FouleeTheme.colors.danger)
+        }
+    }
+}
+
+/** The back button and the title, then the [subtitle] when there is one. */
+@Composable
+private fun GoalHeader(onBack: () -> Unit, subtitle: String?) {
+    Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.sectionGap)) {
+        RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
+        Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.tightGap)) {
             Text(
                 stringResource(R.string.goal_title),
                 style = FouleeTheme.type.largeTitle,
                 color = FouleeTheme.colors.ink,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(stringResource(R.string.goal_read_failed), style = FouleeTheme.type.body, color = FouleeTheme.colors.danger)
+            if (subtitle != null) Text(subtitle, style = FouleeTheme.type.body, color = FouleeTheme.colors.secondaryText)
         }
     }
 }
@@ -122,18 +133,7 @@ fun GoalScreen(
     val space = FouleeTheme.space
     Surface(modifier = Modifier.fillMaxSize()) {
         ScreenColumn(title = null, spacing = space.blockGap) {
-            Column(verticalArrangement = Arrangement.spacedBy(space.sectionGap)) {
-                RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
-                Column(verticalArrangement = Arrangement.spacedBy(space.tightGap)) {
-                    Text(
-                        stringResource(R.string.goal_title),
-                        style = FouleeTheme.type.largeTitle,
-                        color = colors.ink,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(stringResource(R.string.goal_subtitle), style = FouleeTheme.type.body, color = colors.secondaryText)
-                }
-            }
+            GoalHeader(onBack, stringResource(R.string.goal_subtitle))
             Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) {
                 SectionEyebrow(stringResource(R.string.goal_days_title))
                 Row(horizontalArrangement = Arrangement.spacedBy(space.dayChipGap)) {
@@ -155,8 +155,8 @@ fun GoalScreen(
                     choices = Goal.MinuteChoices,
                     label = stringResource(R.string.goal_slider_label),
                     unitText = stringResource(R.string.goal_minutes_unit),
-                    minLabel = stringResource(R.string.home_duration_minutes, Goal.MinuteChoices.first),
-                    maxLabel = stringResource(R.string.home_duration_minutes, Goal.MinuteChoices.last),
+                    minLabel = stringResource(R.string.goal_slider_min, Goal.MinuteChoices.first),
+                    maxLabel = stringResource(R.string.goal_slider_max, Goal.MinuteChoices.last),
                     color = colors.minutes,
                     onChange = onMinutes,
                 )

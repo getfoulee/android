@@ -19,6 +19,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeLeft
@@ -142,6 +146,17 @@ class ValueSliderTest {
         setProgress(35f)
         setProgress(30f)
         assertEquals(listOf(35), calls)
+    }
+
+    @Test
+    fun `the arrow keys step by one choice`() {
+        show(30, applyChange = false)
+        rule.onNode(slider).performSemanticsAction(SemanticsActions.RequestFocus)
+        rule.onNode(slider).performKeyInput { pressKey(Key.DirectionRight) }
+        assertEquals(listOf(35), calls)
+        calls.clear()
+        rule.onNode(slider).performKeyInput { pressKey(Key.DirectionLeft) }
+        assertEquals(listOf(25), calls)
     }
 
     @Test

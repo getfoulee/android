@@ -32,6 +32,8 @@
     <string name="goal_activity_title">Objectif d’activité</string>
     <string name="goal_slider_label">Objectif quotidien</string>
     <string name="goal_minutes_unit">minutes</string>
+    <string name="goal_slider_min">%1$d min</string>
+    <string name="goal_slider_max">%1$d min</string>
     <string name="goal_save_failed">Ton choix n’a pas été enregistré. L’objectif précédent est conservé.</string>
     <string name="goal_read_failed">Ton objectif n’a pas pu être lu, donc il ne peut pas être modifié pour le moment. Ferme cet écran et rouvre-le.</string>
     <string name="app_language">fr</string>
@@ -65,7 +67,6 @@
     <string name="home_nothing_since">Rien depuis le %1$s</string>
     <string name="home_last_outing_eyebrow_outing">Dernière sortie</string>
     <string name="home_last_outing_eyebrow_session">Dernière séance</string>
-    <string name="home_duration_minutes">%1$d min</string>
     <string name="home_spoken_hours_minutes">%1$s et %2$s</string>
     <plurals name="home_spoken_hours">
         <item quantity="one">%1$d heure</item>
