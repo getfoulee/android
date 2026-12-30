@@ -95,7 +95,7 @@ private fun Hero(minutes: Int, goal: Goal, today: LocalDate) {
         reached -> {
             title = stringResource(R.string.home_hero_reached)
             line = stringResource(R.string.home_hero_reached_line, minutes)
-            spoken = stringResource(R.string.home_spoken_pair, title, stringResource(R.string.home_spoken_reached_line, spokenDuration(minutes)))
+            spoken = stringResource(R.string.home_spoken_pair, title, stringResource(R.string.home_spoken_reached_line, spokenDurationText(minutes)))
         }
         !goal.isActive(today) -> {
             title = stringResource(R.string.home_hero_rest)
@@ -105,7 +105,7 @@ private fun Hero(minutes: Int, goal: Goal, today: LocalDate) {
         else -> {
             title = stringResource(R.string.home_hero_left, goal.minutes - minutes)
             line = stringResource(R.string.home_hero_left_line)
-            spoken = stringResource(R.string.home_spoken_left, spokenDuration(goal.minutes - minutes))
+            spoken = stringResource(R.string.home_spoken_left, spokenDurationText(goal.minutes - minutes))
         }
     }
     val track = HeroTrack(

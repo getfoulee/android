@@ -1,6 +1,8 @@
 package com.eno33.foulee.ui.components
 
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.ui.PrivacyActivity
+import com.eno33.foulee.ui.assertColorNear
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,6 +50,7 @@ class IllustrationBannerTest {
         title: String = "Course",
         direction: LayoutDirection = LayoutDirection.Ltr,
         firstDay: Boolean = false,
+        surface: Color? = null,
     ) {
         rule.runOnUiThread {
             rule.activity.setContent {
@@ -56,12 +60,14 @@ class IllustrationBannerTest {
                     LocalLayoutDirection provides direction,
                 ) {
                     FouleeTheme {
-                        IllustrationBanner(
-                            picture, Color.Magenta, "Dernière sortie", title, "Ce matin · 2,9 km · 18 min",
-                            "Course, ce matin", Modifier.width(372.dp),
-                            titleStyle = if (firstDay) FouleeTheme.type.title1 else FouleeTheme.type.largeTitle,
-                            titleWidth = if (firstDay) 220.dp else Dp.Unspecified,
-                        )
+                        Box(Modifier.background(surface ?: FouleeTheme.colors.background)) {
+                            IllustrationBanner(
+                                if (picture == null) BannerArt.Tint(Color.Magenta) else BannerArt.Picture(picture), "Dernière sortie", title, "Ce matin · 2,9 km · 18 min",
+                                "Course, ce matin", Modifier.width(372.dp),
+                                titleStyle = if (firstDay) FouleeTheme.type.title1 else FouleeTheme.type.largeTitle,
+                                titleWidth = if (firstDay) 220.dp else Dp.Unspecified,
+                            )
+                        }
                     }
                 }
             }
@@ -147,18 +153,21 @@ class IllustrationBannerTest {
     }
 
     @Test
+    fun `the tint gradient has no opaque layer under it`() {
+        show(null, surface = Color.Red)
+        val pixels = rule.onNodeWithContentDescription("Course, ce matin").captureToImage().toPixelMap()
+        assertColorNear(Color.Magenta.copy(alpha = 0.755f).compositeOver(Color.Red), pixels[pixels.width * 9 / 10, pixels.height / 2])
+    }
+
+    @Test
     fun `in a right to left layout the gradient and the shade mirror`() {
         show(null, direction = LayoutDirection.Rtl)
         val pixels = rule.onNodeWithContentDescription("Course, ce matin").captureToImage().toPixelMap()
         assertTint(pixels[pixels.width / 10, pixels.height / 2], 0.755f)
     }
 
-    private fun assertTint(actual: Color, alpha: Float) {
-        val expected = Color.Magenta.copy(alpha = alpha).compositeOver(LightColors.background)
-        assertEquals(expected.red, actual.red, 0.03f)
-        assertEquals(expected.green, actual.green, 0.03f)
-        assertEquals(expected.blue, actual.blue, 0.03f)
-    }
+    private fun assertTint(actual: Color, alpha: Float) =
+        assertColorNear(Color.Magenta.copy(alpha = alpha).compositeOver(LightColors.background), actual)
 
     private companion object {
         const val LONG_TITLE = "Course à pied en montagne"

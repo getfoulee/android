@@ -10,8 +10,11 @@ import com.eno33.foulee.R
 import com.eno33.foulee.domain.DayPart
 import com.eno33.foulee.domain.LastOuting
 import com.eno33.foulee.domain.OutingMoment
+import com.eno33.foulee.domain.SpokenDuration
 import com.eno33.foulee.domain.durationText
+import com.eno33.foulee.domain.spokenDuration
 import com.eno33.foulee.domain.Sport
+import com.eno33.foulee.ui.components.BannerArt
 import com.eno33.foulee.ui.components.IllustrationBanner
 import com.eno33.foulee.ui.appLocale
 import com.eno33.foulee.ui.WeekdayStyle
@@ -34,12 +37,11 @@ internal fun LastOutingBanner(outing: LastOuting, today: LocalDate, zone: ZoneId
     val spokenMoment = momentText(outingMoment, locale, spoken = true)
     val minutes = outing.activeMinutes
     IllustrationBanner(
-        picture = sport?.picture,
-        fallbackTint = FouleeTheme.colors.neutralTint,
+        art = sport?.let { BannerArt.Picture(it.picture) } ?: BannerArt.Tint(FouleeTheme.colors.neutralTint),
         eyebrow = eyebrow,
         title = label,
         line = stringResource(R.string.home_last_outing_line, moment, durationText(minutes, locale)),
-        contentDescription = stringResource(R.string.home_last_outing_spoken, eyebrow, label, spokenMoment, spokenDuration(minutes)),
+        contentDescription = stringResource(R.string.home_last_outing_spoken, eyebrow, label, spokenMoment, spokenDurationText(minutes)),
     )
 }
 
@@ -48,8 +50,7 @@ internal fun LastOutingBanner(outing: LastOuting, today: LocalDate, zone: ZoneId
 internal fun NothingSinceBanner(title: String) {
     val eyebrow = stringResource(R.string.home_last_outing_eyebrow_session)
     IllustrationBanner(
-        picture = R.drawable.sport_walking,
-        fallbackTint = FouleeTheme.colors.heroCard,
+        art = BannerArt.Picture(R.drawable.sport_walking),
         eyebrow = eyebrow,
         title = title,
         line = null,
@@ -61,21 +62,23 @@ internal fun NothingSinceBanner(title: String) {
 
 @Composable
 private fun momentText(moment: OutingMoment, locale: Locale, spoken: Boolean = false): String = when (moment) {
-    is OutingMoment.Today -> stringResource(todayText(moment.part, spoken))
-    is OutingMoment.Yesterday -> stringResource(yesterdayText(moment.part, spoken))
+    is OutingMoment.Today -> stringResource(todayText(moment.part).spokenIf(spoken))
+    is OutingMoment.Yesterday -> stringResource(yesterdayText(moment.part).spokenIf(spoken))
+    // The weekday and the date keep their written case for TalkBack: it reads them the same either way.
     is OutingMoment.ThisWeek -> remember(moment.day, locale) { weekdayName(moment.day, WeekdayStyle.Full, locale) }
     is OutingMoment.Earlier -> appDate(moment.date, "dMMMM")
 }
 
 /** "18 minutes", "1 hour and 8 minutes": the written forms are read digit by digit. */
 @Composable
-internal fun spokenDuration(minutes: Int): String {
-    val hours = minutes / 60
-    val rest = minutes % 60
-    val restText = pluralStringResource(R.plurals.goal_minutes_value, rest, rest)
-    if (hours == 0) return restText
-    val hoursText = pluralStringResource(R.plurals.home_spoken_hours, hours, hours)
-    return if (rest == 0) hoursText else stringResource(R.string.home_spoken_hours_minutes, hoursText, restText)
+internal fun spokenDurationText(minutes: Int): String = when (val spoken = spokenDuration(minutes)) {
+    is SpokenDuration.Minutes -> pluralStringResource(R.plurals.goal_minutes_value, spoken.minutes, spoken.minutes)
+    is SpokenDuration.Hours -> pluralStringResource(R.plurals.home_spoken_hours, spoken.hours, spoken.hours)
+    is SpokenDuration.HoursMinutes -> stringResource(
+        R.string.home_spoken_hours_minutes,
+        pluralStringResource(R.plurals.home_spoken_hours, spoken.hours, spoken.hours),
+        pluralStringResource(R.plurals.goal_minutes_value, spoken.minutes, spoken.minutes),
+    )
 }
 
 private val Sport.label: Int
@@ -122,16 +125,20 @@ private val Sport.picture: Int
         Sport.Snowboarding -> R.drawable.sport_snowboarding
     }
 
-@StringRes
-private fun todayText(part: DayPart, spoken: Boolean): Int = when (part) {
-    DayPart.Morning -> if (spoken) R.string.outing_spoken_today_morning else R.string.outing_today_morning
-    DayPart.Afternoon -> if (spoken) R.string.outing_spoken_today_afternoon else R.string.outing_today_afternoon
-    DayPart.Evening -> if (spoken) R.string.outing_spoken_today_evening else R.string.outing_today_evening
+/** A moment's written string and its spoken variant. */
+private data class MomentText(@StringRes val written: Int, @StringRes val spoken: Int) {
+    @StringRes
+    fun spokenIf(spoken: Boolean): Int = if (spoken) this.spoken else written
 }
 
-@StringRes
-private fun yesterdayText(part: DayPart, spoken: Boolean): Int = when (part) {
-    DayPart.Morning -> if (spoken) R.string.outing_spoken_yesterday_morning else R.string.outing_yesterday_morning
-    DayPart.Afternoon -> if (spoken) R.string.outing_spoken_yesterday_afternoon else R.string.outing_yesterday_afternoon
-    DayPart.Evening -> if (spoken) R.string.outing_spoken_yesterday_evening else R.string.outing_yesterday_evening
+private fun todayText(part: DayPart): MomentText = when (part) {
+    DayPart.Morning -> MomentText(R.string.outing_today_morning, R.string.outing_spoken_today_morning)
+    DayPart.Afternoon -> MomentText(R.string.outing_today_afternoon, R.string.outing_spoken_today_afternoon)
+    DayPart.Evening -> MomentText(R.string.outing_today_evening, R.string.outing_spoken_today_evening)
+}
+
+private fun yesterdayText(part: DayPart): MomentText = when (part) {
+    DayPart.Morning -> MomentText(R.string.outing_yesterday_morning, R.string.outing_spoken_yesterday_morning)
+    DayPart.Afternoon -> MomentText(R.string.outing_yesterday_afternoon, R.string.outing_spoken_yesterday_afternoon)
+    DayPart.Evening -> MomentText(R.string.outing_yesterday_evening, R.string.outing_spoken_yesterday_evening)
 }
