@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.theme.DarkColors
 import com.eno33.foulee.ui.theme.LightColors
@@ -146,6 +147,29 @@ class GoalScreenTest {
         moveTo(25f)
         assertEquals(listOf(25), store.saved.map { it.minutes })
         assertMinutes(25)
+    }
+
+    private val tenThousand = Goal(
+        30,
+        setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
+        Steps(10_000),
+    )
+
+    @Test
+    fun `changing the minutes keeps the steps goal`() {
+        val store = CountingStore(FakeGoalStore(tenThousand))
+        show(store)
+        moveTo(40f)
+        assertEquals(tenThousand.copy(minutes = 40), store.saved.single())
+    }
+
+    @Test
+    fun `toggling a day keeps the steps goal`() {
+        val store = CountingStore(FakeGoalStore(tenThousand))
+        show(store)
+        day("Wednesday").performClick()
+        assertEquals(Steps(10_000), store.saved.single().steps)
+        assertEquals(tenThousand.activeDays - DayOfWeek.WEDNESDAY, store.saved.single().activeDays)
     }
 
     @Test

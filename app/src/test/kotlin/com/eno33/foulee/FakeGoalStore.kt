@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.flow
 class FakeGoalStore(initial: Goal = Goal.Default) : GoalStore {
     private val state = MutableStateFlow<GoalRead>(GoalRead.Read(initial))
     private var failing = false
+    private var failingSaves = false
 
     /** Number of times the goal flow was subscribed to. */
     var reads = 0
@@ -32,7 +33,17 @@ class FakeGoalStore(initial: Goal = Goal.Default) : GoalStore {
         failing = false
     }
 
+    /** Every write fails and stores nothing, until [recoverSaves]. */
+    fun failSaves() {
+        failingSaves = true
+    }
+
+    fun recoverSaves() {
+        failingSaves = false
+    }
+
     override suspend fun save(goal: Goal): GoalSave {
+        if (failingSaves) return GoalSave.Failed
         state.value = GoalRead.Read(goal)
         return GoalSave.Saved
     }
