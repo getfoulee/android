@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.compose.ui.test.onNodeWithContentDescription
 import com.eno33.foulee.R
+import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
@@ -84,14 +85,11 @@ class ComponentsTest {
     }
 
     @Test
-    fun `primary pill grows and shows the whole text at font scale 2`() {
+    fun `primary pill grows around its text at font scale 2`() {
         show(fontScale = 2f) { PrimaryPill("Autoriser l'accès", onClick = {}) }
         val node = rule.onNodeWithText("Autoriser l'accès").assertHeightIsAtLeast(56.dp)
-        val results = ArrayList<TextLayoutResult>()
-        assertEquals(true, node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results))
-        assertFalse(results.single().didOverflowHeight)
-        assertTrue(node.fetchSemanticsNode().size.height >= results.single().size.height + 24)
-        assertEquals(1, results.single().lineCount)
+        val layout = rule.assertNoTextCut(expected = 1).single()
+        assertTrue(node.fetchSemanticsNode().size.height >= layout.size.height + 24)
     }
 
     @Test
@@ -172,10 +170,18 @@ class ComponentsTest {
 
     @Test
     fun `components hold no colour sp or radius literal`() {
-        val dir = java.io.File("src/main/kotlin/com/eno33/foulee/ui/components")
-        val banned = Regex("""Color\(0x|\d\.?\d*\.sp\b|RoundedCornerShape\(\d""")
-        val hits = dir.listFiles().orEmpty().filter { banned.containsMatchIn(it.readText()) }.map { it.name }
-        assertTrue(dir.listFiles().orEmpty().isNotEmpty())
-        assertEquals(emptyList<String>(), hits)
+        val files = componentsDir().listFiles { f -> f.extension == "kt" }.orEmpty()
+        assertTrue("no component file found", files.isNotEmpty())
+        val colors = "White|Black|Red|Green|Blue|Yellow|Cyan|Magenta|Gray|LightGray|DarkGray"
+        val banned = Regex("""Color\(\s*(0x|red\s*=)|Color\.($colors)\b|\d\.?\d*\.sp\b|RoundedCornerShape\(\s*\d""")
+        assertEquals(emptyList<String>(), files.filter { banned.containsMatchIn(it.readText()) }.map { it.name })
+    }
+
+    /** Walks up from the compiled test classes, so the working directory does not matter. */
+    private fun componentsDir(): java.io.File {
+        val start = java.io.File(checkNotNull(ComponentsTest::class.java.getResource("ComponentsTest.class")).toURI())
+        return generateSequence(start) { it.parentFile }
+            .map { java.io.File(it, "src/main/kotlin/com/eno33/foulee/ui/components") }
+            .first { it.isDirectory }
     }
 }

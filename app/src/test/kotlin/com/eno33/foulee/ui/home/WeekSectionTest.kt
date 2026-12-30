@@ -20,6 +20,7 @@ import com.eno33.foulee.domain.PlannedDays
 import com.eno33.foulee.domain.WeekDay
 import com.eno33.foulee.domain.WeekDayState
 import com.eno33.foulee.domain.WeekStrip
+import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.components.DayChipStyle
 import com.eno33.foulee.ui.theme.FouleeTheme
@@ -152,18 +153,7 @@ class WeekSectionTest {
     @Test
     fun `at 320 dp and font scale 2 the chips share one width within a pixel and nothing is cut`() {
         show(keptMonday, fontScale = 2f)
-        val labels = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-        assertTrue(labels.isNotEmpty())
-        for (node in labels) {
-            val results = mutableListOf<TextLayoutResult>()
-            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
-            val layout = results.single()
-            // didOverflowWidth compares with the layout width, not the node: check the lines against the node itself.
-            val widest = (0 until layout.lineCount).maxOf { layout.getLineRight(it) }
-            assertTrue("${layout.layoutInput.text} cut in width: $widest > ${node.size.width}", widest <= node.size.width + 1)
-            assertFalse("${layout.layoutInput.text} cut in height", layout.didOverflowHeight)
-        }
+        rule.assertNoTextCut()
         val chipWidths = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription), useUnmergedTree = true)
             .fetchSemanticsNodes()
             .filter { it.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()?.let { d -> Regex("""\p{L}+ \d+""").matches(d) } == true }

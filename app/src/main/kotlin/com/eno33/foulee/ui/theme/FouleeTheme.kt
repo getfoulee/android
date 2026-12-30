@@ -14,9 +14,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 private val LocalColors = staticCompositionLocalOf { LightColors }
 private val LocalType = staticCompositionLocalOf { FouleeType() }
-private val LocalShapes = staticCompositionLocalOf { FouleeShapes() }
-private val LocalSpace = staticCompositionLocalOf { FouleeSpace() }
+internal val LocalShapes = staticCompositionLocalOf { FouleeShapes() }
+internal val LocalSpace = staticCompositionLocalOf { FouleeSpace() }
 
+/**
+ * Foulée tokens. Stock Material `Card` reads `shapes.medium`, which is the `inner` radius here (16 dp), not the `card` radius
+ * (22 dp), and `extraSmall` stays at the Material default of 4 dp: screens must use [FouleeTheme.shapes], not these.
+ * Checked in the material3 1.5.0 sources (`Card.kt`, `FilledCardTokens.kt`, `Shapes.kt`).
+ */
 object FouleeTheme {
     val colors: FouleeColors @Composable @ReadOnlyComposable get() = LocalColors.current
     val type: FouleeType @Composable @ReadOnlyComposable get() = LocalType.current

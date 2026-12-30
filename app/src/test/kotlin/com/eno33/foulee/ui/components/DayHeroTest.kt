@@ -20,6 +20,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.dp
+import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.theme.LightColors
@@ -84,17 +85,7 @@ class DayHeroTest {
     }
 
     private fun assertNothingCut() {
-        val texts = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-        assertEquals(3, texts.size)
-        for (node in texts) {
-            val layout = layoutOf(node)
-            // size is coerced into the constraints, so only the right edge of each line can show a cut in width.
-            for (line in 0 until layout.lineCount) {
-                assertTrue("${layout.layoutInput.text} line $line cut in width", layout.getLineRight(line) <= layout.size.width)
-            }
-            assertFalse("${layout.layoutInput.text} cut in height", layout.didOverflowHeight)
-        }
+        rule.assertNoTextCut(expected = 3)
     }
 
     private fun titleLayout(): TextLayoutResult {
