@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.KeptDays
+import com.eno33.foulee.domain.PlannedDays
 import com.eno33.foulee.domain.WeekDay
 import com.eno33.foulee.domain.WeekDayState
 import com.eno33.foulee.domain.WeekStrip
@@ -87,7 +89,7 @@ class WeekSectionTest {
     @Test
     fun `no planned day hides the count`() {
         // An empty chosen set means every day, so a week with no planned day is built by hand.
-        val none = keptMonday.copy(keptDays = 0, plannedDays = 0)
+        val none = keptMonday.copy(keptDays = KeptDays(0), plannedDays = PlannedDays(0))
         show(none)
         rule.onNodeWithText("Ta semaine", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("0/0 jours tenus", useUnmergedTree = true).assertDoesNotExist()

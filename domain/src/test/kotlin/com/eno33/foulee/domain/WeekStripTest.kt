@@ -25,8 +25,8 @@ class WeekStripTest {
             states(strip),
         )
         assertEquals(listOf(false, true), strip.days.take(2).map { it.isToday })
-        assertEquals(1, strip.keptDays)
-        assertEquals(5, strip.plannedDays)
+        assertEquals(KeptDays(1), strip.keptDays)
+        assertEquals(PlannedDays(5), strip.plannedDays)
     }
 
     @Test
@@ -43,24 +43,27 @@ class WeekStripTest {
     }
 
     @Test
-    fun `rest day is neither kept nor planned`() {
+    fun `rest day above goal is neither kept nor planned`() {
         val goal = Goal(30, setOf(DayOfWeek.MONDAY))
         val sunday = monday.plusDays(6)
         val strip = WeekStrip.of(mapOf(monday.plusDays(5) to 90), goal, sunday)
         assertEquals(WeekDayState.Rest, strip.days[5].state)
-        assertEquals(1, strip.plannedDays)
-        assertEquals(0, strip.keptDays)
+        assertEquals(PlannedDays(1), strip.plannedDays)
+        assertEquals(KeptDays(0), strip.keptDays)
+    }
+
+    @Test
+    fun `rest day at 0 minutes is rest, not missed, and not planned`() {
+        val goal = Goal(30, setOf(DayOfWeek.MONDAY))
+        val strip = WeekStrip.of(emptyMap(), goal, monday.plusDays(6))
+        assertEquals(WeekDayState.Rest, strip.days[5].state)
+        assertEquals(PlannedDays(1), strip.plannedDays)
     }
 
     @Test
     fun `zero goal keeps nothing`() {
         val strip = WeekStrip.of(mapOf(monday to 50), Goal(0, Goal.Default.activeDays), tuesday)
         assertFalse(strip.days.any { it.state == WeekDayState.Kept })
-    }
-
-    @Test
-    fun `no chosen day means every day is planned`() {
-        assertEquals(7, WeekStrip.of(emptyMap(), Goal(30, emptySet()), tuesday).plannedDays)
     }
 
     private val allDays = DayOfWeek.entries.toSet()
@@ -86,8 +89,8 @@ class WeekStripTest {
         assertEquals(listOf(false, false, false, false, true, false, false), strip.days.map { it.isToday })
         assertEquals(day(14), strip.days.first().date)
         assertEquals(day(20), strip.days.last().date)
-        assertEquals(4, strip.keptDays)
-        assertEquals(7, strip.plannedDays)
+        assertEquals(KeptDays(4), strip.keptDays)
+        assertEquals(PlannedDays(7), strip.plannedDays)
     }
 
     // iOS: WeekStripTests.swift missedAndRest
@@ -100,8 +103,8 @@ class WeekStripTest {
             states(strip),
         )
         assertTrue(strip.days[3].isToday)
-        assertEquals(3, strip.keptDays)
-        assertEquals(5, strip.plannedDays)
+        assertEquals(KeptDays(3), strip.keptDays)
+        assertEquals(PlannedDays(5), strip.plannedDays)
     }
 
     // iOS: WeekStripTests.swift restDay
@@ -110,8 +113,8 @@ class WeekStripTest {
         val strip = WeekStrip.of(week(30, 30, 30, 30, 30, 50, 0), Goal(30, workWeek), day(20))
         val kept = WeekDayState.Kept
         assertEquals(listOf(kept, kept, kept, kept, kept, WeekDayState.Rest, WeekDayState.Today), states(strip))
-        assertEquals(5, strip.keptDays)
-        assertEquals(5, strip.plannedDays)
+        assertEquals(KeptDays(5), strip.keptDays)
+        assertEquals(PlannedDays(5), strip.plannedDays)
     }
 
     // iOS: WeekStripTests.swift mondayKept
@@ -121,19 +124,19 @@ class WeekStripTest {
         assertEquals(7, strip.days.size)
         assertEquals(WeekDayState.Kept, strip.days.first().state)
         assertTrue(strip.days.first().isToday)
-        assertEquals(1, strip.keptDays)
+        assertEquals(KeptDays(1), strip.keptDays)
     }
 
     // iOS: WeekStripTests.swift noActiveDays
     @Test
-    fun `no active day set means every day with minutes lived`() {
+    fun `no active day set means every day is planned`() {
         val strip = WeekStrip.of(week(0, 0, 0), Goal(30, emptySet()), day(16))
         val upcoming = WeekDayState.Upcoming
         assertEquals(
             listOf(WeekDayState.Missed, WeekDayState.Missed, WeekDayState.Today, upcoming, upcoming, upcoming, upcoming),
             states(strip),
         )
-        assertEquals(7, strip.plannedDays)
+        assertEquals(PlannedDays(7), strip.plannedDays)
     }
 
     @Test

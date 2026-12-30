@@ -20,6 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.KeptDays
+import com.eno33.foulee.domain.PlannedDays
 import com.eno33.foulee.domain.WeekDay
 import com.eno33.foulee.domain.WeekDayState
 import com.eno33.foulee.domain.WeekStrip
@@ -56,8 +58,8 @@ internal fun WeekSection(week: WeekStrip, goal: Goal) {
     val locale = appLocale()
     val title = stringResource(R.string.home_week_title)
     // As iOS: no count to read when no day is planned.
-    val spoken = if (week.plannedDays > 0) {
-        pluralStringResource(R.plurals.home_week_spoken, week.keptDays, week.keptDays, week.plannedDays)
+    val spoken = if (week.plannedDays.value > 0) {
+        pluralStringResource(R.plurals.home_week_spoken, week.keptDays.value, week.keptDays.value, week.plannedDays.value)
     } else {
         title
     }
@@ -70,9 +72,9 @@ internal fun WeekSection(week: WeekStrip, goal: Goal) {
         ) {
             val header: @Composable (Modifier) -> Unit = { baseline ->
                 Text(title, style = FouleeTheme.type.title2, color = FouleeTheme.colors.ink, modifier = baseline)
-                if (week.plannedDays > 0) {
+                if (week.plannedDays.value > 0) {
                     Text(
-                        pluralStringResource(R.plurals.home_week_count, week.plannedDays, week.keptDays, week.plannedDays),
+                        pluralStringResource(R.plurals.home_week_count, week.plannedDays.value, week.keptDays.value, week.plannedDays.value),
                         style = FouleeTheme.type.callout,
                         color = FouleeTheme.colors.secondaryText,
                         modifier = baseline,

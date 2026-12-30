@@ -1,6 +1,8 @@
 package com.eno33.foulee.usecase
 
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.KeptDays
+import com.eno33.foulee.domain.PlannedDays
 import com.eno33.foulee.domain.LastOuting
 import com.eno33.foulee.domain.Session
 import com.eno33.foulee.domain.Sport
@@ -331,14 +333,14 @@ class TodayAndStreakTest {
         val result = run(source, HistoryAccess.Whole, Goal(30, weekdays), tuesday) as TodayResult.Ready
         assertEquals(WeekDayState.Kept, result.week.days[0].state)
         assertEquals(WeekDayState.Today, result.week.days[1].state)
-        assertEquals(1, result.week.keptDays)
-        assertEquals(5, result.week.plannedDays)
+        assertEquals(KeptDays(1), result.week.keptDays)
+        assertEquals(PlannedDays(5), result.week.plannedDays)
     }
 
     @Test
     fun `nothing recorded has a week without kept day and today is today`() {
         val result = run(FakeSource(SessionRead.Read(emptyList())), HistoryAccess.Whole) as TodayResult.NothingRecorded
-        assertEquals(0, result.week.keptDays)
+        assertEquals(KeptDays(0), result.week.keptDays)
         assertEquals(WeekDayState.Today, result.week.days.single { it.isToday }.state)
     }
 
