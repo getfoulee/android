@@ -65,3 +65,19 @@ were not diffed).
   metadata, POMs and AARs.
 - iOS keeps the last active day in the domain (`toggling(_:keepingOne:)`) and limits the goal to 10
   to 60 minutes in the screen only. Source: `getfoulee/foulee` at 08536c3.
+
+## 2026-12-30 (reading the day, #244)
+
+- `connect-client` 1.1.0 is still the latest stable (Google Maven group index); 1.2.0 is alpha.
+  `HealthConnectFeatures` has six flags and none is about steps. Source: 1.1.0 sources jar.
+- `aggregate` removes duplicates between apps by the user's priority list; steps and distance are
+  the page's examples. Source: developer.android.com, Health Connect, "Aggregate data".
+- `AggregationResult.get` returns null when no record contributes, not zero. `aggregate` declares
+  `SecurityException` for unpermitted access. Source: connect-client 1.1.0 sources.
+- `DistanceRecord` has no activity type. Source: 1.1.0 sources.
+- iOS `GoalTrack.steps(_:goal:)` has an unknown state, but the home never passes `nil`; only
+  `DesignSystemGallery` does. A failed metrics read keeps the last counters or zero. Source:
+  `getfoulee/foulee` at 4e8c9d2 (`GoalTracks.swift`, `TodayGoalMessage.swift`, `TodayStore.swift`).
+- Not verified: which Android versions write phone steps to Health Connect; which calories types
+  common sources write; what a two-type `aggregate` does with one refused permission. No emulator
+  in this environment.
