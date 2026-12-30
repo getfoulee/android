@@ -1,5 +1,6 @@
 package com.eno33.foulee.domain
 
+import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -49,7 +50,10 @@ fun stepsTrackText(steps: Steps, goal: Steps, locale: Locale): String {
     return "${stepsText(steps, locale)} / ${stepsText(goal, locale)} $word"
 }
 
-/** A distance in the region's unit with one decimal: "4,1 km", "2.5 mi". A bad value reads as zero. */
+/**
+ * A distance in the region's unit with one decimal: "4,1 km", "2.5 mi". A bad value reads as zero.
+ * Rounds the shortest decimal of the value, half to even, as ICU does on a device and on iOS: the JDK would round the exact binary value.
+ */
 fun distanceText(distance: Distance, locale: Locale): String {
     val (divisor, symbol) = when (UnitSystem.of(locale)) {
         UnitSystem.Metric -> 1_000.0 to "km"
@@ -59,7 +63,7 @@ fun distanceText(distance: Distance, locale: Locale): String {
         minimumFractionDigits = 1
         maximumFractionDigits = 1
     }
-    return "${format.format(positive(distance.metres) / divisor)} $symbol"
+    return "${format.format(BigDecimal((positive(distance.metres) / divisor).toString()))} $symbol"
 }
 
 /** The active energy, truncated to whole kilocalories like iOS `Int(activeCalories)`: "286 kcal". */
