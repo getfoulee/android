@@ -12,13 +12,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -62,18 +64,29 @@ class GoalScreenTest {
         }
     }
 
-    private fun show(store: GoalStore) = rule.runOnUiThread {
-        rule.activity.setContent { FouleeTheme { GoalRoute(store) } }
+    private fun show(store: GoalStore, onBack: () -> Unit = {}) = rule.runOnUiThread {
+        rule.activity.setContent { FouleeTheme { GoalRoute(store, onBack) } }
     }
 
     private fun day(name: String) = rule.onNodeWithContentDescription(name)
 
+    private val slider = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+
+    private fun moveTo(minutes: Float) {
+        val action = rule.onNode(slider).fetchSemanticsNode().config[SemanticsActions.SetProgress].action
+        rule.runOnUiThread { action?.invoke(minutes) }
+        rule.waitForIdle()
+    }
+
+    private fun assertMinutes(minutes: Int) =
+        assertEquals("$minutes minutes", rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+
     @Test
     fun `fresh install shows 20 minutes and Monday to Friday`() {
         show(FakeGoalStore())
-        rule.onNodeWithText("20 minutes").assertExists()
-        listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday").forEach { day(it).assertIsSelected() }
-        listOf("Saturday", "Sunday").forEach { day(it).assertIsNotSelected() }
+        assertMinutes(20)
+        listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday").forEach { day(it).assertIsOn() }
+        listOf("Saturday", "Sunday").forEach { day(it).assertIsOff() }
     }
 
     @Test
@@ -92,26 +105,12 @@ class GoalScreenTest {
     }
 
     @Test
-    fun `decrease is disabled at 10`() {
-        show(FakeGoalStore(Goal(10, setOf(DayOfWeek.MONDAY))))
-        rule.onNodeWithContentDescription("Fewer minutes").assertIsNotEnabled()
-        rule.onNodeWithContentDescription("More minutes").assertIsEnabled()
-    }
-
-    @Test
-    fun `increase is disabled at 60`() {
-        show(FakeGoalStore(Goal(60, setOf(DayOfWeek.MONDAY))))
-        rule.onNodeWithContentDescription("More minutes").assertIsNotEnabled()
-        rule.onNodeWithContentDescription("Fewer minutes").assertIsEnabled()
-    }
-
-    @Test
-    fun `increase steps by 5 and saves`() {
+    fun `moving the slider by 5 saves`() {
         val store = CountingStore(FakeGoalStore())
         show(store)
-        rule.onNodeWithContentDescription("More minutes").performClick()
+        moveTo(25f)
         assertEquals(listOf(25), store.saved.map { it.minutes })
-        rule.onNodeWithText("25 minutes").assertExists()
+        assertMinutes(25)
     }
 
     @Test
@@ -119,7 +118,7 @@ class GoalScreenTest {
         val store = CountingStore(FakeGoalStore(Goal(20, setOf(DayOfWeek.WEDNESDAY))))
         show(store)
         day("Wednesday").performClick()
-        day("Wednesday").assertIsSelected()
+        day("Wednesday").assertIsOn()
         assertEquals(emptyList<Goal>(), store.saved)
     }
 
@@ -129,7 +128,7 @@ class GoalScreenTest {
         show(store)
         day("Saturday").performClick()
         assertEquals(setOf(DayOfWeek.SATURDAY), store.saved.single().activeDays - Goal.Default.activeDays)
-        day("Saturday").assertIsSelected()
+        day("Saturday").assertIsOn()
     }
 
     @Test
@@ -137,9 +136,9 @@ class GoalScreenTest {
         val store = CountingStore(FakeGoalStore(), GoalSave.Failed)
         show(store)
         rule.onNodeWithText("could not be saved", substring = true).assertDoesNotExist()
-        rule.onNodeWithContentDescription("More minutes").performClick()
+        moveTo(25f)
         rule.onNodeWithText("could not be saved", substring = true).assertExists()
-        rule.onNodeWithText("20 minutes").assertExists()
+        assertMinutes(20)
     }
 
     @Test
@@ -147,8 +146,8 @@ class GoalScreenTest {
     fun `failure and days are in French`() {
         val store = CountingStore(FakeGoalStore(), GoalSave.Failed)
         show(store)
-        day("lundi").assertIsSelected()
-        rule.onNodeWithContentDescription("Plus de minutes").performClick()
+        day("lundi").assertIsOn()
+        moveTo(25f)
         rule.onNodeWithText("n’a pas été enregistré", substring = true).assertExists()
     }
 
@@ -158,7 +157,7 @@ class GoalScreenTest {
         show(object : GoalStore by store {
             override val goal: Flow<GoalRead> = flow { awaitCancellation() }
         })
-        rule.onNodeWithContentDescription("More minutes").assertDoesNotExist()
+        rule.onNode(slider).assertDoesNotExist()
         day("Saturday").assertDoesNotExist()
         assertEquals(emptyList<Goal>(), store.saved)
     }
@@ -168,38 +167,46 @@ class GoalScreenTest {
         val release = CompletableDeferred<Unit>()
         val store = CountingStore(FakeGoalStore(), gate = release)
         show(store)
-        rule.onNodeWithContentDescription("More minutes").performClick()
-        rule.onNodeWithContentDescription("More minutes").performClick()
+        moveTo(25f)
+        moveTo(30f)
         release.complete(Unit)
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("More minutes").performClick()
+        moveTo(30f)
         rule.waitForIdle()
         assertEquals(listOf(25, 30), store.saved.map { it.minutes })
     }
 
     @Test
-    fun `controls are disabled during a save and follow the bounds after it`() {
+    fun `chips and slider are disabled during a save and enabled after it`() {
         val release = CompletableDeferred<Unit>()
-        show(CountingStore(FakeGoalStore(Goal(10, setOf(DayOfWeek.MONDAY))), gate = release))
-        rule.onNodeWithContentDescription("More minutes").performClick()
-        rule.onNodeWithContentDescription("More minutes").assertIsNotEnabled()
-        rule.onNodeWithContentDescription("Fewer minutes").assertIsNotEnabled()
+        show(CountingStore(FakeGoalStore(), gate = release))
+        moveTo(25f)
+        rule.onNode(slider).assertIsNotEnabled()
         day("Tuesday").assertIsNotEnabled()
         release.complete(Unit)
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("More minutes").assertIsEnabled()
-        rule.onNodeWithContentDescription("Fewer minutes").assertIsEnabled()
+        rule.onNode(slider).assertIsEnabled()
         day("Tuesday").assertIsEnabled()
     }
 
     @Test
-    fun `the lowest choice stays disabled after a save`() {
-        val release = CompletableDeferred<Unit>()
-        show(CountingStore(FakeGoalStore(Goal(10, setOf(DayOfWeek.MONDAY))), gate = release))
-        day("Tuesday").performClick()
-        release.complete(Unit)
-        rule.waitForIdle()
-        rule.onNodeWithContentDescription("Fewer minutes").assertIsNotEnabled()
+    fun `the back button calls onBack and is a labelled button`() {
+        var backs = 0
+        show(FakeGoalStore(), onBack = { backs++ })
+        rule.onNodeWithContentDescription("Back")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performClick()
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun `the slider is named and the heading, callout and note are shown`() {
+        show(FakeGoalStore())
+        assertEquals(listOf("Daily goal"), rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.ContentDescription])
+        rule.onNodeWithText("Your goal").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        rule.onNodeWithText("At least one day.", substring = true).assertExists()
+        rule.onNodeWithText("DAYS").assertExists()
+        rule.onNodeWithText("ACTIVITY GOAL").assertExists()
     }
 
     @Test
@@ -207,20 +214,20 @@ class GoalScreenTest {
         val gate = CompletableDeferred<Unit>()
         val store = CountingStore(FakeGoalStore(), gate = gate)
         var open by mutableStateOf(true)
-        rule.runOnUiThread { rule.activity.setContent { FouleeTheme { if (open) GoalRoute(store) } } }
-        rule.onNodeWithContentDescription("More minutes").performClick()
+        rule.runOnUiThread { rule.activity.setContent { FouleeTheme { if (open) GoalRoute(store, onBack = {}) } } }
+        moveTo(25f)
         rule.runOnUiThread { open = false }
         rule.waitForIdle()
         gate.complete(Unit)
         rule.waitForIdle()
         rule.runOnUiThread { open = true }
-        rule.onNodeWithText("25 minutes").assertExists()
+        assertMinutes(25)
     }
 
     @Test
     fun `the save failure is a polite live region`() {
         show(CountingStore(FakeGoalStore(), GoalSave.Failed))
-        rule.onNodeWithContentDescription("More minutes").performClick()
+        moveTo(25f)
         rule.onNodeWithText("could not be saved", substring = true)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
     }
@@ -232,8 +239,8 @@ class GoalScreenTest {
 
             override suspend fun save(goal: Goal) = GoalSave.Saved
         })
-        rule.onNodeWithContentDescription("More minutes").performClick()
-        rule.onNodeWithText("25 minutes").assertExists()
+        moveTo(25f)
+        assertMinutes(25)
     }
 
     @Test
@@ -241,7 +248,7 @@ class GoalScreenTest {
         val store = FakeGoalStore().also { it.fail() }
         show(store)
         rule.onNodeWithText("Your goal could not be read", substring = true).assertExists()
-        rule.onNodeWithContentDescription("More minutes").assertDoesNotExist()
+        rule.onNode(slider).assertDoesNotExist()
         day("Saturday").assertDoesNotExist()
     }
 
@@ -253,11 +260,11 @@ class GoalScreenTest {
             rule.activity.setContent {
                 FouleeTheme {
                     surface = MaterialTheme.colorScheme.surface
-                    GoalRoute(FakeGoalStore())
+                    GoalRoute(FakeGoalStore(), onBack = {})
                 }
             }
         }
-        rule.onNodeWithText("20 minutes").assertExists()
+        assertMinutes(20)
         assertEquals(DarkColors.background, surface)
     }
 }

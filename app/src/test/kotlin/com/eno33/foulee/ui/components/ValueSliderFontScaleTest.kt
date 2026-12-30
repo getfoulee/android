@@ -43,7 +43,7 @@ class ValueSliderFontScaleTest {
                         Box(Modifier.width(372.dp)) {
                             ValueSlider(
                                 value = 30, choices = 10..60 step 5, valueText = "30", unitText = "minutes",
-                                minLabel = "10 min", maxLabel = "60 min", color = Color.Red, onChange = {}, enabled = true,
+                                label = "Objectif", minLabel = "10 min", maxLabel = "60 min", color = Color.Red, onChange = {}, enabled = true,
                             )
                         }
                     }

@@ -1,12 +1,9 @@
 package com.eno33.foulee.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,20 +13,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.toggling
+import com.eno33.foulee.ui.components.CardSection
+import com.eno33.foulee.ui.components.DayChip
+import com.eno33.foulee.ui.components.DayChipStyle
+import com.eno33.foulee.ui.components.RoundButton
+import com.eno33.foulee.ui.components.SectionEyebrow
+import com.eno33.foulee.ui.components.ValueSlider
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
@@ -44,7 +43,7 @@ import kotlinx.coroutines.withContext
  * an event during a save is ignored, so every change builds on the goal shown. Accepted gaps: ADR 0009, point 3.
  */
 @Composable
-fun GoalRoute(store: GoalStore) {
+fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
     var shown by remember { mutableStateOf<GoalRead?>(null) }
     var save by remember { mutableStateOf<GoalSave?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -72,6 +71,7 @@ fun GoalRoute(store: GoalStore) {
                 goal,
                 save,
                 saving,
+                onBack = onBack,
                 onMinutes = { change(Goal(it, goal.activeDays)) },
                 onToggle = { change(Goal(goal.minutes, goal.activeDays.toggling(it, keepingOne = true))) },
             )
@@ -84,59 +84,73 @@ fun GoalRoute(store: GoalStore) {
 private fun GoalReadFailed() {
     Surface(modifier = Modifier.fillMaxSize()) {
         ScreenColumn(R.string.goal_title) {
-            Text(stringResource(R.string.goal_read_failed), color = MaterialTheme.colorScheme.error)
+            Text(stringResource(R.string.goal_read_failed), style = FouleeTheme.type.body, color = FouleeTheme.colors.danger)
         }
     }
 }
 
-/** Stateless. The days are ticked from [Goal.activeDays]. */
+/** Stateless, as `design/screens/Objectif.png` without the steps blocks. The days are ticked from [Goal.activeDays]. */
 @Composable
-fun GoalScreen(goal: Goal, save: GoalSave?, saving: Boolean, onMinutes: (Int) -> Unit, onToggle: (DayOfWeek) -> Unit) {
+fun GoalScreen(
+    goal: Goal,
+    save: GoalSave?,
+    saving: Boolean,
+    onBack: () -> Unit,
+    onMinutes: (Int) -> Unit,
+    onToggle: (DayOfWeek) -> Unit,
+) {
     val locale = appLocale()
-    val less = Goal.MinuteChoices.lastOrNull { it < goal.minutes }
-    val more = Goal.MinuteChoices.firstOrNull { it > goal.minutes }
-    val minutesText = pluralStringResource(R.plurals.goal_minutes_value, goal.minutes, goal.minutes)
+    val colors = FouleeTheme.colors
+    val space = FouleeTheme.space
     Surface(modifier = Modifier.fillMaxSize()) {
-        ScreenColumn(R.string.goal_title) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.cardGap)) {
-                val lessLabel = stringResource(R.string.goal_minutes_less)
-                FilledTonalIconButton(
-                    onClick = { less?.let(onMinutes) },
-                    enabled = !saving && less != null,
-                    modifier = Modifier.semantics { contentDescription = lessLabel },
-                ) { Text("−", style = MaterialTheme.typography.titleLarge) }
-                Text(
-                    minutesText,
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                val moreLabel = stringResource(R.string.goal_minutes_more)
-                FilledTonalIconButton(
-                    onClick = { more?.let(onMinutes) },
-                    enabled = !saving && more != null,
-                    modifier = Modifier.semantics { contentDescription = moreLabel },
-                ) { Text("+", style = MaterialTheme.typography.titleLarge) }
-            }
-            Text(
-                stringResource(R.string.goal_days_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DayOfWeek.entries.forEach { day ->
-                    val full = day.getDisplayName(TextStyle.FULL, locale)
-                    FilterChip(
-                        selected = day in goal.activeDays,
-                        enabled = !saving,
-                        onClick = { onToggle(day) },
-                        label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
-                        modifier = Modifier.semantics { contentDescription = full },
+        ScreenColumn(title = null, spacing = space.blockGap) {
+            Column(verticalArrangement = Arrangement.spacedBy(space.sectionGap)) {
+                RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
+                Column(verticalArrangement = Arrangement.spacedBy(space.tightGap)) {
+                    Text(
+                        stringResource(R.string.goal_title),
+                        style = FouleeTheme.type.largeTitle,
+                        color = colors.ink,
+                        modifier = Modifier.semantics { heading() },
                     )
+                    Text(stringResource(R.string.goal_subtitle), style = FouleeTheme.type.callout, color = colors.secondaryText)
                 }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) {
+                SectionEyebrow(stringResource(R.string.goal_days_title))
+                Row(horizontalArrangement = Arrangement.spacedBy(space.dayChipGap)) {
+                    DayOfWeek.entries.forEach { day ->
+                        DayChip(
+                            label = day.getDisplayName(TextStyle.NARROW, locale),
+                            style = if (day in goal.activeDays) DayChipStyle.Selected else DayChipStyle.Unselected,
+                            contentDescription = day.getDisplayName(TextStyle.FULL, locale),
+                            onClick = { onToggle(day) },
+                            modifier = Modifier.weight(1f),
+                            enabled = !saving,
+                        )
+                    }
+                }
+                Text(stringResource(R.string.goal_days_note), style = FouleeTheme.type.footnote, color = colors.secondaryText)
+            }
+            CardSection(title = stringResource(R.string.goal_activity_title), footer = null) {
+                ValueSlider(
+                    value = goal.minutes,
+                    choices = Goal.MinuteChoices,
+                    label = stringResource(R.string.goal_slider_label),
+                    valueText = "${goal.minutes}",
+                    unitText = stringResource(R.string.goal_minutes_unit),
+                    minLabel = stringResource(R.string.home_duration_minutes, Goal.MinuteChoices.first),
+                    maxLabel = stringResource(R.string.home_duration_minutes, Goal.MinuteChoices.last),
+                    color = colors.minutes,
+                    onChange = onMinutes,
+                    enabled = !saving,
+                )
             }
             if (save == GoalSave.Failed) {
                 Text(
                     stringResource(R.string.goal_save_failed),
-                    color = MaterialTheme.colorScheme.error,
+                    style = FouleeTheme.type.body,
+                    color = colors.danger,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }

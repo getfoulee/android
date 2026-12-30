@@ -33,6 +33,7 @@ import com.eno33.foulee.ui.components.StreakBadge
 import com.eno33.foulee.ui.components.ValueSlider
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
+import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.TodayResult
 import java.io.File
 import java.time.DayOfWeek
@@ -85,7 +86,12 @@ class ScreenPicturesTest {
 
     @Test
     fun objectif() = picture("Objectif", 915) {
-        GoalScreen(goal30, save = null, saving = false, onMinutes = {}, onToggle = {})
+        GoalScreen(goal30, save = null, saving = false, onBack = {}, onMinutes = {}, onToggle = {})
+    }
+
+    @Test
+    fun objectifSaveFailed() = picture("Objectif-saveFailed", 915) {
+        GoalScreen(goal30, save = GoalSave.Failed, saving = false, onBack = {}, onMinutes = {}, onToggle = {})
     }
 
     @Test
@@ -163,7 +169,7 @@ class ScreenPicturesTest {
             CardSection(title = null, footer = null) {
                 ValueSlider(
                     value = 30, choices = Goal.MinuteChoices, valueText = "30", unitText = "minutes",
-                    minLabel = "10 min", maxLabel = "60 min", color = FouleeTheme.colors.minutes, onChange = {}, enabled = true,
+                    label = "Objectif quotidien", minLabel = "10 min", maxLabel = "60 min", color = FouleeTheme.colors.minutes, onChange = {}, enabled = true,
                 )
             }
         }

@@ -13,6 +13,6 @@ class GoalActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val store = (application as FouleeApplication).ports.goals
-        setContent { FouleeTheme { GoalRoute(store) } }
+        setContent { FouleeTheme { GoalRoute(store, onBack = ::finish) } }
     }
 }

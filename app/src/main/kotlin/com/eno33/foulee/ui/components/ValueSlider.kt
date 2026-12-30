@@ -19,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -31,7 +33,7 @@ private val THUMB_SIZE = 18.dp
 
 /**
  * Big [valueText] with its [unitText], then a slider that snaps to [choices], then the labels of both ends,
- * as the activity card of `design/screens/Objectif.png`. [onChange] gets a value of [choices] only, once when the thumb is released (or a step is taken), and only
+ * as the activity card of `design/screens/Objectif.png`. [label] names the slider for TalkBack; the figure and the end labels are hidden from it, the slider says them. [onChange] gets a value of [choices] only, once when the thumb is released (or a step is taken), and only
  * when it differs from [value]. Keyboard and TalkBack step by one choice and read `valueText unitText`.
  * [value] must be one of [choices], and [choices] ascending with two values or more.
  */
@@ -39,6 +41,7 @@ private val THUMB_SIZE = 18.dp
 fun ValueSlider(
     value: Int,
     choices: IntProgression,
+    label: String,
     valueText: String,
     unitText: String,
     minLabel: String,
@@ -62,7 +65,7 @@ fun ValueSlider(
     // New state whenever the parent applies a value; a dropped change is undone on release below.
     val state = remember(choices, value) { SliderState(value.toFloat(), steps - 1, choices.first.toFloat()..choices.last.toFloat()) }
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.align(Alignment.CenterHorizontally).semantics { hideFromAccessibility() }.padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(valueText, style = FouleeTheme.type.display, color = colors.ink, maxLines = 1)
             Text(
                 unitText,
@@ -80,7 +83,10 @@ fun ValueSlider(
                 state.value = value.toFloat()
                 if (next != value) onChange(next)
             },
-            modifier = Modifier.fillMaxWidth().semantics { stateDescription = "$valueText $unitText" },
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = label
+                stateDescription = "$valueText $unitText"
+            },
             enabled = enabled,
             colors = sliderColors,
             thumb = {
@@ -99,7 +105,7 @@ fun ValueSlider(
                 )
             },
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().semantics { hideFromAccessibility() }, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(minLabel, style = FouleeTheme.type.footnote, color = colors.secondaryText)
             Text(maxLabel, style = FouleeTheme.type.footnote, color = colors.secondaryText)
         }

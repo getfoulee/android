@@ -121,7 +121,7 @@ class FouleeThemeTest {
         assertEquals(RoundedCornerShape(28.dp), shapes?.extraLarge)
         assertEquals(FouleeSpace(), space)
         assertEquals(FouleeShapes(), radii)
-        assertEquals(LightColors.ink, onTertiary)
+        assertEquals(LightColors.pillText, onTertiary)
     }
 
     @Test
@@ -159,7 +159,7 @@ class FouleeThemeTest {
         rule.waitForIdle()
         assertEquals(DarkColors, colors)
         assertEquals(DarkColors.background, background)
-        assertEquals(DarkColors.background, onTertiary)
+        assertEquals(DarkColors.pillText, onTertiary)
     }
 
     @Test

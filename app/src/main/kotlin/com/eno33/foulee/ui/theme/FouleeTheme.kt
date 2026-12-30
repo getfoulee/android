@@ -37,7 +37,7 @@ internal fun FouleeColors.toMaterial(dark: Boolean): ColorScheme {
         secondaryContainer = quietControl,
         onSecondaryContainer = ink,
         tertiary = minutes,
-        onTertiary = if (dark) onAccent else ink,
+        onTertiary = pillText,
         background = background,
         onBackground = ink,
         surface = background,
