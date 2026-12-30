@@ -1,7 +1,13 @@
 package com.eno33.foulee.ui.theme
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
 
 /** One field per role of `design/TOKENS.md`, "Colours". The `hero*` roles and the pill are the same in both themes. */
 @Immutable
@@ -94,3 +100,18 @@ val DarkColors = LightColors.copy(
     outline = Color(0xFF6B5F76),
     goalOutline = Color(0x408E8E93),
 )
+
+/** The gradient of the primary pill, shared with the selected day chip: CSS `linear-gradient(135deg, ...)` of the drawings. */
+val FouleeColors.pillGradient: Brush get() = Css135Gradient(pillStart, pillEnd)
+
+/** Runs toward the bottom right at 45 degrees, its length reaching both corners, as CSS does for 135deg whatever the box. */
+private data class Css135Gradient(val start: Color, val end: Color) : ShaderBrush() {
+    override fun createShader(size: Size): Shader {
+        val half = (size.width + size.height) * SQRT_HALF / 2
+        val axis = Offset(SQRT_HALF, SQRT_HALF) * half
+        val center = Offset(size.width / 2, size.height / 2)
+        return LinearGradientShader(center - axis, center + axis, listOf(start, end))
+    }
+}
+
+private const val SQRT_HALF = 0.70710678f

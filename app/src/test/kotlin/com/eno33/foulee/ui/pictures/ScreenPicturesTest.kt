@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.FakeGoalStore
@@ -124,9 +125,9 @@ class ScreenPicturesTest {
                 RoundButton(R.drawable.ic_back, "Retour", onClick = {})
                 RoundButton(R.drawable.ic_settings, "Réglages", onClick = {}, size = 58.dp)
             }
-            PrimaryPill("Autoriser l’accès", onClick = {})
-            SecondaryPill("Ouvrir Santé Connect", onClick = {})
-            PrimaryPill("Désactivé", onClick = {}, enabled = false)
+            PrimaryPill("Autoriser l’accès", onClick = {}, modifier = Modifier.fillMaxWidth())
+            SecondaryPill("Ouvrir Santé Connect", onClick = {}, modifier = Modifier.fillMaxWidth())
+            PrimaryPill("Désactivé", onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth())
             CardSection("Objectif d’activité", "Au moins un jour.") { Text("30 minutes", color = FouleeTheme.colors.ink) }
         }
     }

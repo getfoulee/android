@@ -12,8 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import com.eno33.foulee.ui.theme.FouleeTheme
@@ -33,10 +31,9 @@ fun RoundButton(
             .size(size)
             .clip(FouleeTheme.shapes.full)
             .background(FouleeTheme.colors.quietControl)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = FouleeTheme.colors.ink)
+        Icon(painterResource(icon), contentDescription = contentDescription, tint = FouleeTheme.colors.ink)
     }
 }

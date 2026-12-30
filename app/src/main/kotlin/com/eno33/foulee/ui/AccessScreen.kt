@@ -58,15 +58,15 @@ fun AccessScreen(
                 PermissionRow(R.drawable.ic_heart, FouleeTheme.colors.danger, R.string.access_row_sessions, R.string.access_missing_read)
                 PermissionRow(R.drawable.ic_lock, FouleeTheme.colors.accent, R.string.access_row_privacy, R.string.privacy_local, iconColor = FouleeTheme.colors.accentText)
             }) {
-                PrimaryPill(stringResource(R.string.access_allow), onClick = onAsk)
-                if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open), onClick = onOpenSettings)
+                PrimaryPill(stringResource(R.string.access_allow), onClick = onAsk, modifier = Modifier.fillMaxWidth())
+                if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open), onClick = onOpenSettings, modifier = Modifier.fillMaxWidth())
             }
             // iOS has no screen for these two states: they reuse the layout of the picture with their own texts.
             AccessState.Unavailable -> AccessPage(R.string.access_unavailable_title, R.string.access_unavailable_body) {
-                if (canOpenSettings) PrimaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings)
+                if (canOpenSettings) PrimaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings, modifier = Modifier.fillMaxWidth())
             }
             AccessState.Failed -> AccessPage(R.string.access_failed_title, R.string.access_failed_body) {
-                PrimaryPill(stringResource(R.string.access_retry), onClick = onRetry)
+                PrimaryPill(stringResource(R.string.access_retry), onClick = onRetry, modifier = Modifier.fillMaxWidth())
             }
         }
     }

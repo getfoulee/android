@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,43 +46,44 @@ import com.eno33.foulee.ui.theme.FouleeColors
 import com.eno33.foulee.ui.theme.FouleeSpace
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.theme.FouleeType
+import com.eno33.foulee.ui.theme.pillGradient
 
 /** One look per drawing: the week strip of the home screen, then the day choice of the goal screen. */
 enum class DayChipStyle { Kept, KeptToday, Today, Missed, Rest, Upcoming, Selected, Unselected }
 
-private val GOAL_SIZE = 48.dp
 private val OUTLINE_WIDTH = 1.5.dp
 private val GOAL_OUTLINE_WIDTH = 1.dp
 private val DASH = 3.dp
 private const val MIN_LABEL_SCALE = 0.6f
 
+/** What the week strip chips share, and what the goal chips share. */
+private class ChipFamily(val size: Dp, val textStyle: TextStyle, val toggle: Boolean)
+
 private class ChipLook(
+    val family: ChipFamily,
     val fill: Brush?,
     val text: Color,
     val outline: Color?,
-    val size: Dp,
-    val textStyle: TextStyle,
-    val toggle: Boolean,
     val check: Boolean,
+    val selected: Boolean = false,
     val dashed: Boolean = false,
     val outlineWidth: Dp = OUTLINE_WIDTH,
     val ring: Color? = null,
 )
 
 private fun FouleeColors.look(style: DayChipStyle, space: FouleeSpace, type: FouleeType): ChipLook {
-    val week = space.dayChip
-    val weekText = type.headline
-    val goalText = type.callout.copy(fontWeight = FontWeight.Bold)
+    val week = ChipFamily(space.dayChip, type.headline, toggle = false)
+    val goal = ChipFamily(space.goalDayChip, type.callout.copy(fontWeight = FontWeight.Bold), toggle = true)
     return when (style) {
-        DayChipStyle.Kept -> ChipLook(SolidColor(ink), background, null, week, weekText, toggle = false, check = true)
-        DayChipStyle.KeptToday -> ChipLook(SolidColor(ink), background, null, week, weekText, toggle = false, check = true, ring = pillStart)
-        DayChipStyle.Today -> ChipLook(SolidColor(pillStart), pillText, null, week, weekText, toggle = false, check = false)
-        DayChipStyle.Missed -> ChipLook(SolidColor(quietControl), secondaryText, null, week, weekText, toggle = false, check = false)
-        DayChipStyle.Rest -> ChipLook(null, secondaryText, outline, week, weekText, toggle = false, check = false, dashed = true)
-        DayChipStyle.Upcoming -> ChipLook(null, ink, outline, week, weekText, toggle = false, check = false)
-        DayChipStyle.Selected -> ChipLook(pillGradient, pillText, null, GOAL_SIZE, goalText, toggle = true, check = false)
+        DayChipStyle.Kept -> ChipLook(week, SolidColor(ink), background, null, check = true)
+        DayChipStyle.KeptToday -> ChipLook(week, SolidColor(ink), background, null, check = true, ring = pillStart)
+        DayChipStyle.Today -> ChipLook(week, SolidColor(pillStart), pillText, null, check = false)
+        DayChipStyle.Missed -> ChipLook(week, SolidColor(quietControl), secondaryText, null, check = false)
+        DayChipStyle.Rest -> ChipLook(week, null, secondaryText, outline, check = false, dashed = true)
+        DayChipStyle.Upcoming -> ChipLook(week, null, ink, outline, check = false)
+        DayChipStyle.Selected -> ChipLook(goal, pillGradient, pillText, null, check = false, selected = true)
         DayChipStyle.Unselected ->
-            ChipLook(null, ink, goalOutline, GOAL_SIZE, goalText, toggle = true, check = false, outlineWidth = GOAL_OUTLINE_WIDTH)
+            ChipLook(goal, null, ink, goalOutline, check = false, outlineWidth = GOAL_OUTLINE_WIDTH)
     }
 }
 
@@ -103,18 +105,17 @@ fun DayChip(
     enabled: Boolean = true,
 ) {
     val look = FouleeTheme.colors.look(style, FouleeTheme.space, FouleeTheme.type)
-    val selected = style == DayChipStyle.Selected
     val shape = FouleeTheme.shapes.full
     val action = when {
         onClick == null -> Modifier
-        look.toggle -> Modifier.toggleable(value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
+        look.family.toggle -> Modifier.toggleable(value = look.selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
         else -> Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     }
     Box(
         modifier = modifier
             // Ignores the min of a weighted slot so the size stays capped; shrinks when the row is short. Compose widens the hit area to 48 dp anyway.
             .wrapContentSize()
-            .sizeIn(maxWidth = look.size, maxHeight = look.size)
+            .sizeIn(maxWidth = look.family.size, maxHeight = look.family.size)
             .aspectRatio(1f)
             .then(look.ring?.let { Modifier.drawTodayRing(it, FouleeTheme.space) } ?: Modifier)
             .clip(shape)
@@ -122,7 +123,7 @@ fun DayChip(
             .then(
                 when {
                     look.outline == null -> Modifier
-                    look.dashed -> Modifier.drawDashedOutline(look.outline, look.outlineWidth, shape)
+                    look.dashed -> Modifier.dashedOutline(look.outline, look.outlineWidth, shape)
                     else -> Modifier.border(BorderStroke(look.outlineWidth, look.outline), shape)
                 },
             )
@@ -130,9 +131,9 @@ fun DayChip(
             .clearAndSetSemantics {
                 this.contentDescription = contentDescription
                 // Without onClick there is no toggleable to announce the role and the state.
-                if (look.toggle && onClick == null) {
+                if (look.family.toggle && onClick == null) {
                     role = Role.Checkbox
-                    toggleableState = ToggleableState(selected)
+                    toggleableState = ToggleableState(look.selected)
                 }
             }
             .padding(4.dp),
@@ -143,19 +144,24 @@ fun DayChip(
         } else {
             Text(
                 label,
-                style = look.textStyle,
+                style = look.family.textStyle,
                 color = look.text,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 softWrap = false,
                 autoSize = TextAutoSize.StepBased(
-                    minFontSize = look.textStyle.fontSize * MIN_LABEL_SCALE,
-                    maxFontSize = look.textStyle.fontSize,
+                    minFontSize = look.family.textStyle.fontSize * MIN_LABEL_SCALE,
+                    maxFontSize = look.family.textStyle.fontSize,
                 ),
             )
         }
     }
 }
+
+/** The cache lambda is remembered per input, so a recomposition with the same inputs keeps the same modifier and does not redraw. */
+@Composable
+private fun Modifier.dashedOutline(color: Color, strokeWidth: Dp, shape: Shape): Modifier =
+    this.then(remember(color, strokeWidth, shape) { Modifier.drawDashedOutline(color, strokeWidth, shape) })
 
 private fun Modifier.drawDashedOutline(color: Color, strokeWidth: Dp, shape: Shape): Modifier = drawWithCache {
     val width = strokeWidth.toPx()
