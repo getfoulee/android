@@ -28,7 +28,7 @@ fun StreakBadge(text: String, contentDescription: String, modifier: Modifier = M
     val colors = FouleeTheme.colors
     Row(
         modifier = modifier
-            .defaultMinSize(minHeight = FouleeTheme.space.dayChip)
+            .defaultMinSize(minHeight = FouleeTheme.space.streakBadge)
             .clip(FouleeTheme.shapes.full)
             .background(colors.heroMinutes.copy(alpha = BADGE_FILL_ALPHA))
             .clearAndSetSemantics { this.contentDescription = contentDescription }

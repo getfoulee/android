@@ -34,6 +34,6 @@ data class FouleeType(
     val subheadline: TextStyle = style(15.sp, 20.sp, FontWeight.Normal),
     val footnote: TextStyle = style(13.sp, 18.sp, FontWeight.Normal),
     val caption: TextStyle = style(12.sp, 16.sp, FontWeight.Normal),
-    /** Section eyebrow: the text itself is written in capitals by the caller. */
+    /** Section eyebrow: `SectionEyebrow` upper-cases the text itself, the caller passes it as written. */
     val eyebrow: TextStyle = style(13.sp, 18.sp, FontWeight.Bold).copy(letterSpacing = 1.2.sp),
 )

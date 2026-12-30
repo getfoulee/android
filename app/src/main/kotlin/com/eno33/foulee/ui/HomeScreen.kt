@@ -10,6 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -75,7 +76,7 @@ fun HomeScreen(
         TodayResult.Unavailable -> AccessScreen(AccessState.Unavailable, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings)
         TodayResult.Failed -> Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
             Message(title = R.string.home_failed_title, body = listOf(R.string.home_failed_body)) {
-                PrimaryPill(stringResource(R.string.access_retry), onClick = onRetry)
+                PrimaryPill(stringResource(R.string.access_retry), onClick = onRetry, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -106,8 +107,8 @@ private fun Page(content: @Composable () -> Unit) {
 private fun AskWhole(@StringRes why: Int, onAskWhole: () -> Unit, onOpenSettings: () -> Unit, canOpenSettings: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.textToPill)) {
         Text(stringResource(why), style = FouleeTheme.type.callout, color = FouleeTheme.colors.secondaryText)
-        SecondaryPill(stringResource(R.string.home_whole_action), onClick = onAskWhole)
+        SecondaryPill(stringResource(R.string.home_whole_action), onClick = onAskWhole, modifier = Modifier.fillMaxWidth())
         // Health Connect may stop showing its dialog after a refusal, and the app cannot tell.
-        if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings)
+        if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings, modifier = Modifier.fillMaxWidth())
     }
 }

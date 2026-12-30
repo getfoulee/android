@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
 import com.eno33.foulee.ui.theme.FouleeTheme
 
 /** A card clipped at [shape] (the card radius by default) with an optional eyebrow [title] above and a footnote [footer] below, as in `design/screens/Objectif.png`. */
@@ -30,7 +29,7 @@ fun CardSection(
                 .fillMaxWidth()
                 .clip(shape)
                 .background(FouleeTheme.colors.card)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = FouleeTheme.space.cardInset, vertical = FouleeTheme.space.cardPadding),
             content = content,
         )
         if (footer != null) Text(footer, style = FouleeTheme.type.footnote, color = FouleeTheme.colors.secondaryText)

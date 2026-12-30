@@ -3,6 +3,8 @@ package com.eno33.foulee.ui.components
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Shape
@@ -21,6 +23,8 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -28,6 +32,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.compose.ui.test.onNodeWithContentDescription
 import com.eno33.foulee.R
 import com.eno33.foulee.ui.PrivacyActivity
@@ -61,8 +66,21 @@ class ComponentsTest {
 
     @Test
     fun `primary pill is 56 dp high at least and fills its parent`() {
-        show { PrimaryPill("Continuer", onClick = {}) }
+        show { PrimaryPill("Continuer", onClick = {}, modifier = Modifier.fillMaxWidth()) }
         rule.onNodeWithText("Continuer").assertHeightIsAtLeast(56.dp).assertWidthIsEqualTo(412.dp)
+    }
+
+    @Test
+    fun `pill wraps its text unless the caller gives it a width`() {
+        show { Row { PrimaryPill("Continuer", onClick = {}) } }
+        assertTrue(rule.onNodeWithText("Continuer").getUnclippedBoundsInRoot().width < 300.dp)
+    }
+
+    @Test
+    fun `round button description sits on the icon and the merged node still clicks`() {
+        show { RoundButton(R.drawable.ic_back, "Retour", onClick = {}) }
+        rule.onNode(hasContentDescription("Retour") and hasClickAction()).assertExists()
+        rule.onNode(hasContentDescription("Retour") and !hasClickAction(), useUnmergedTree = true).assertExists()
     }
 
     @Test

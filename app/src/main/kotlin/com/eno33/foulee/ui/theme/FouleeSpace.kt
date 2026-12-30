@@ -31,6 +31,15 @@ data class FouleeSpace(
     val onboardingGap: Dp = 28.dp,
     val appMarkShadow: Dp = 14.dp,
     val cardPadding: Dp = 14.dp,
+    /** Sides of a card, from `Objectif.html`: TOKENS has no role for it. */
+    val cardInset: Dp = 18.dp,
+    /** Pill text padding, `Acces.html`. */
+    val pillPaddingX: Dp = 20.dp,
+    val pillPaddingY: Dp = 12.dp,
+    /** Day chip of the goal screen, `Objectif.html`. */
+    val goalDayChip: Dp = 48.dp,
+    /** Streak badge minimum height, `Main.html`. */
+    val streakBadge: Dp = 44.dp,
     val rowTextGap: Dp = 2.dp,
     /** Header to weekday grid of the home week, `Main.html` and iOS `RecapHomeCard`. */
     val weekHeaderGap: Dp = 14.dp,
