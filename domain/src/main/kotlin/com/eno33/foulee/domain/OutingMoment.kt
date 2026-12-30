@@ -16,7 +16,7 @@ sealed interface OutingMoment {
     data class Earlier(val date: LocalDate) : OutingMoment
 
     companion object {
-        fun of(start: Instant, now: Instant, zone: ZoneId): OutingMoment {
+        fun of(start: Instant, today: LocalDate, zone: ZoneId): OutingMoment {
             val local = start.atZone(zone)
             val date = local.toLocalDate()
             val part = when {
@@ -24,7 +24,7 @@ sealed interface OutingMoment {
                 local.hour < 18 -> DayPart.Afternoon
                 else -> DayPart.Evening
             }
-            val days = ChronoUnit.DAYS.between(date, now.atZone(zone).toLocalDate())
+            val days = ChronoUnit.DAYS.between(date, today)
             return when {
                 days == 0L -> Today(part)
                 days == 1L -> Yesterday(part)

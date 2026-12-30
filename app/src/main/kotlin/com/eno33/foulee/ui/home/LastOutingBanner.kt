@@ -3,6 +3,7 @@ package com.eno33.foulee.ui.home
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.eno33.foulee.R
@@ -13,21 +14,22 @@ import com.eno33.foulee.domain.durationText
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.ui.components.IllustrationBanner
 import com.eno33.foulee.ui.appLocale
-import com.eno33.foulee.ui.formatDate
+import com.eno33.foulee.ui.WeekdayStyle
+import com.eno33.foulee.ui.appDate
+import com.eno33.foulee.ui.weekdayName
 import com.eno33.foulee.ui.theme.FouleeTheme
-import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.TextStyle
 import java.util.Locale
 
 /** The "Dernière sortie" banner of `design/screens/Main.png`, without the distance (M3). Not a button before M5. */
 @Composable
-internal fun LastOutingBanner(outing: LastOuting, now: Instant, zone: ZoneId) {
+internal fun LastOutingBanner(outing: LastOuting, today: LocalDate, zone: ZoneId) {
     val locale = appLocale()
     val sport = outing.sport
     val eyebrow = stringResource(if (sport?.isOuting == true) R.string.home_last_outing_eyebrow_outing else R.string.home_last_outing_eyebrow_session)
     val label = stringResource(sport?.label ?: R.string.sport_unknown)
-    val outingMoment = OutingMoment.of(outing.start, now, zone)
+    val outingMoment = OutingMoment.of(outing.start, today, zone)
     val moment = momentText(outingMoment, locale)
     val spokenMoment = momentText(outingMoment, locale, spoken = true)
     val minutes = outing.activeMinutes
@@ -61,9 +63,8 @@ internal fun NothingSinceBanner(title: String) {
 private fun momentText(moment: OutingMoment, locale: Locale, spoken: Boolean = false): String = when (moment) {
     is OutingMoment.Today -> stringResource(todayText(moment.part, spoken))
     is OutingMoment.Yesterday -> stringResource(yesterdayText(moment.part, spoken))
-    is OutingMoment.ThisWeek -> moment.day.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) }
-    is OutingMoment.Earlier ->
-        formatDate(moment.date, "dMMMM", locale)
+    is OutingMoment.ThisWeek -> remember(moment.day, locale) { weekdayName(moment.day, WeekdayStyle.Full, locale) }
+    is OutingMoment.Earlier -> appDate(moment.date, "dMMMM")
 }
 
 /** "18 minutes", "1 hour and 8 minutes": the written forms are read digit by digit. */

@@ -11,6 +11,7 @@ import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.theme.LightColors
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -34,7 +35,7 @@ class LastOutingBannerTest {
         val outing = LastOuting(sport = null, start = now.minusSeconds(3600), activeMinutes = 30)
         rule.runOnUiThread {
             rule.activity.setContent {
-                FouleeTheme { LastOutingBanner(outing, now, ZoneOffset.UTC) }
+                FouleeTheme { LastOutingBanner(outing, LocalDate.of(2026, 12, 30), ZoneOffset.UTC) }
             }
         }
         val pixels = rule.onRoot().captureToImage().toPixelMap()

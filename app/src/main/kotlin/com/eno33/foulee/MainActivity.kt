@@ -73,13 +73,11 @@ class MainActivity : ComponentActivity() {
                 when (val access = state) {
                     null, AccessState.Granted -> {
                         val shown = home
-                        // The date is not read while loading. Today, now and the zone all come from one LocalDay.
+                        // The date is not read while loading. Today and the zone come from one LocalDay.
                         val day = shown?.day ?: ports.clock().let { LocalDay(LocalDate.now(it), it.zone) }
                         HomeScreen(
                             result = shown?.result,
                             today = day.date,
-                            // Only the date of `now` is read (the moment of the last outing), so the start of the loaded day serves.
-                            now = day.date.atStartOfDay(day.zone).toInstant(),
                             zone = day.zone,
                             onRetry = { retries.value++ },
                             onAsk = onAsk,

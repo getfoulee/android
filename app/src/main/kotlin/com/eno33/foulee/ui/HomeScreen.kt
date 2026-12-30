@@ -28,7 +28,6 @@ import com.eno33.foulee.ui.home.WeekSection
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.TodayResult
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -37,7 +36,6 @@ import java.time.ZoneId
 fun HomeScreen(
     result: TodayResult?,
     today: LocalDate,
-    now: Instant,
     zone: ZoneId,
     onRetry: () -> Unit,
     onAsk: () -> Unit,
@@ -58,7 +56,7 @@ fun HomeScreen(
             val streak = result.streak.takeIf { it.current > 0 }?.let { HomeStreak(it, spokenStreak(it, result.readableFrom != null)) }
             HomeTop(result.minutes, result.goal, streak, today, onOpenGoal)
             WeekSection(result.week, result.goal)
-            result.lastOuting?.let { LastOutingBanner(it, now, zone) }
+            result.lastOuting?.let { LastOutingBanner(it, today, zone) }
             if (result.canAskWhole && atLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
         is TodayResult.NothingRecorded -> Page {
