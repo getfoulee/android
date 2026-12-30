@@ -42,8 +42,8 @@ class AppDatesTest {
     }
 
     @Test
-    fun `a device locale of another language gives the plain app language`() {
-        assertEquals("December 6", dateFor(Locale.forLanguageTag("de-DE")))
+    fun `a device locale of another language keeps its region under the app language`() {
+        assertEquals("6 December", dateFor(Locale.forLanguageTag("de-DE")))
     }
 
     @Test
