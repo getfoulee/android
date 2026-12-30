@@ -137,6 +137,21 @@ class AccessScreenTest {
     }
 
     @Test
+    fun `at font scale 2 the last card and the first pill are one gap apart`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                    FouleeTheme { AccessScreen(AccessState.Missing, {}, {}, {}, canOpenSettings = true) }
+                }
+            }
+        }
+        val pill = rule.onNodeWithText("Allow access").performScrollTo().getBoundsInRoot()
+        val card = rule.onNode(hasText("Your health data stays here") and hasText("Nothing leaves your phone", substring = true)).getBoundsInRoot()
+        assertEquals("card $card pill $pill", 28.dp, pill.top - card.bottom)
+    }
+
+    @Test
     fun `unavailable says Health Connect is missing and offers settings only`() {
         show(AccessState.Unavailable)
         rule.onNodeWithText("missing or needs an update", substring = true).assertExists()

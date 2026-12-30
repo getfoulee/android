@@ -29,4 +29,7 @@ data class FouleeSpace(
     val onboardingTop: Dp = 64.dp,
     val onboardingBottom: Dp = 32.dp,
     val onboardingGap: Dp = 28.dp,
+    val appMarkShadow: Dp = 14.dp,
+    val cardPadding: Dp = 14.dp,
+    val rowTextGap: Dp = 2.dp,
 )

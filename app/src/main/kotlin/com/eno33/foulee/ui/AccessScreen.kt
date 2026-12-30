@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -28,12 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.ui.components.IconSquare
 import com.eno33.foulee.ui.components.PrimaryPill
@@ -58,8 +58,8 @@ fun AccessScreen(
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
                 }
             AccessState.Missing -> AccessPage(R.string.access_missing_title, R.string.access_missing_line, rows = {
-                PermissionRow(R.drawable.ic_heart, FouleeTheme.colors.danger, FouleeTheme.colors.danger, R.string.access_row_sessions, R.string.access_missing_read)
-                PermissionRow(R.drawable.ic_lock, FouleeTheme.colors.accent, FouleeTheme.colors.accentText, R.string.access_row_privacy, R.string.privacy_local)
+                PermissionRow(R.drawable.ic_heart, FouleeTheme.colors.danger, R.string.access_row_sessions, R.string.access_missing_read)
+                PermissionRow(R.drawable.ic_lock, FouleeTheme.colors.accent, R.string.access_row_privacy, R.string.privacy_local, iconColor = FouleeTheme.colors.accentText)
             }) {
                 PrimaryPill(stringResource(R.string.access_allow), onClick = onAsk)
                 if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open), onClick = onOpenSettings)
@@ -80,7 +80,7 @@ fun AccessScreen(
 private fun AccessPage(
     @StringRes title: Int,
     @StringRes line: Int,
-    rows: @Composable () -> Unit = {},
+    rows: (@Composable () -> Unit)? = null,
     pills: @Composable () -> Unit,
 ) {
     val space = FouleeTheme.space
@@ -89,14 +89,19 @@ private fun AccessPage(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                 .heightIn(min = maxHeight)
                 .padding(start = space.onboardingGutter, end = space.onboardingGutter, top = space.onboardingTop, bottom = space.onboardingBottom),
-            verticalArrangement = Arrangement.spacedBy(space.onboardingGap),
         ) {
+            // One gap, then the free space: when the content does not fit, the pills stay one gap away.
             AppMark(Modifier.align(Alignment.CenterHorizontally))
+            Spacer(Modifier.height(space.onboardingGap))
             Column(verticalArrangement = Arrangement.spacedBy(space.tightGap)) {
                 Text(stringResource(title), style = FouleeTheme.type.largeTitle, modifier = Modifier.semantics { heading() })
                 Text(stringResource(line), style = FouleeTheme.type.body, color = FouleeTheme.colors.secondaryText)
             }
-            Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) { rows() }
+            if (rows != null) {
+                Spacer(Modifier.height(space.onboardingGap))
+                Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) { rows() }
+            }
+            Spacer(Modifier.height(space.onboardingGap))
             Spacer(Modifier.weight(1f))
             Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) { pills() }
         }
@@ -109,7 +114,7 @@ private fun AppMark(modifier: Modifier) {
     Box(
         modifier = modifier
             .size(FouleeTheme.space.appMarkTile)
-            .shadow(14.dp, tile, ambientColor = FouleeTheme.colors.heroCard, spotColor = FouleeTheme.colors.heroCard)
+            .shadow(FouleeTheme.space.appMarkShadow, tile, ambientColor = FouleeTheme.colors.heroCard, spotColor = FouleeTheme.colors.heroCard)
             .clip(tile)
             .background(FouleeTheme.colors.heroCard),
         contentAlignment = Alignment.Center,
@@ -123,21 +128,21 @@ private fun AppMark(modifier: Modifier) {
 private fun PermissionRow(
     @DrawableRes icon: Int,
     tint: Color,
-    iconColor: Color,
     @StringRes title: Int,
     @StringRes detail: Int,
+    iconColor: Color = tint,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth()
             .clip(FouleeTheme.shapes.inner)
             .background(FouleeTheme.colors.card)
-            .padding(14.dp)
-            .semantics(mergeDescendants = true) {},
+            .semantics(mergeDescendants = true) {}
+            .padding(FouleeTheme.space.cardPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.eyebrowGap),
     ) {
         IconSquare(icon, tint, iconColor = iconColor)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.rowTextGap)) {
             Text(stringResource(title), style = FouleeTheme.type.headline, color = FouleeTheme.colors.ink)
             Text(stringResource(detail), style = FouleeTheme.type.subheadline, color = FouleeTheme.colors.secondaryText)
         }
