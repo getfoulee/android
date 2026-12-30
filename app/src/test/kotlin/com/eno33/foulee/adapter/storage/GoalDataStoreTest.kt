@@ -6,8 +6,9 @@ import com.eno33.foulee.usecase.GoalSave
 import java.time.DayOfWeek
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -31,7 +32,7 @@ class GoalDataStoreTest {
             assertEquals(GoalSave.Saved, store.save(goal))
             assertEquals(GoalRead.Read(goal), store.goal.first())
         } finally {
-            scope.cancel()
+            scope.coroutineContext[Job]?.cancelAndJoin()
         }
     }
 }

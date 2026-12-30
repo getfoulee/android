@@ -10,7 +10,7 @@ Issue #84 gathers the questions left open by the reviews of PR #77, #75 (via #76
 and 3 of #84 are already done (triage comment of 2026-12-29). The ones still open:
 
 1. ADR 0008 says tests never read the real `FouleeApplication.ports`, because the process-wide
-   `preferencesDataStore` delegate (since replaced, see the amendment below) may keep one test's
+   `preferencesDataStore` delegate (since replaced, see the amendment below) could keep one test's
    context. `FouleeApplicationTest.kt:28-40` read it and wrote a goal through it. The ADR and the
    code disagreed.
 2. ADR 0008: "No `ViewModel` for now: the activity already refreshes on every resume, so state lost
@@ -33,8 +33,8 @@ longer the `Context.goalDataStore` delegate. `goalDataStore(scope, produceFile)`
 `goalDataStore { preferencesDataStoreFile("goal") }`: same file as before. The delegate facts below
 describe the code before #233 and explain why tests must not share a process-wide instance.
 
-Facts checked on 2026-12-29, on `main` at 12dccd2, except the bullets marked "Added", which give
-their own issue and source:
+Facts checked on 2026-12-29, on `main` at 12dccd2, except the bullets marked "Added" and the gap
+bullet amended on 2026-12-30 for #234 (sources in PR #236), which give their own issue and source:
 
 - Before #233, `datastore-preferences-android` 1.3.0 sources, `PreferenceDataStoreDelegate.kt`:
   `PreferenceDataStoreSingletonDelegate` kept one `@Volatile INSTANCE`, built on the first
@@ -122,7 +122,10 @@ their own issue and source:
 ### 1. Tests and the process DataStore (amends ADR 0008)
 
 The ADR 0008 sentence stays: **no test reads the real `FouleeApplication.ports`.** Its reason today:
-`ports` holds the one DataStore of the process, on the real `goal` file. A test that needs a real
+`ports` holds the one DataStore of the process, on the real `goal` file, which an instrumented test
+would share and write to. Under Robolectric each test gets its own `FouleeApplication` and sandbox,
+so there the reasons are the real Health Connect adapters and a scope that is never cancelled. A
+test that needs a real
 DataStore builds its own with `goalDataStore` or `PreferenceDataStoreFactory.create` on a file of
 its own, as `GoalDataStoreTest` does. (As first written, the rule named the `Context.goalDataStore`
 delegate, removed by #233.)
@@ -156,8 +159,9 @@ write is not covered.
 
 Accepted gap (added 2026-12-29, issue #122): when the final rename of the DataStore file fails (see
 the DataStore fact above), the goal screen and the home screen show the unsaved goal until one of
-the gap ends listed in that fact (amended for issues #152 and #234). A goal screen already open
-does not see a later change of the file, only a new read of `data` does. A save back to the goal
+the gap ends listed in that fact (amended for issues #152 and #234). After a later failed `.tmp`
+write (gap end 2), a goal screen already open keeps showing the unsaved goal; only a new read of
+`data` reads the file (the home screen makes one on resume). A save back to the goal
 on disk ends nothing: DataStore skips
 the write, `save` returns `GoalSave.Saved`, the screen that saved shows that goal, and the home
 screen and a reopened goal screen still show the unsaved one. A change made after the failed
