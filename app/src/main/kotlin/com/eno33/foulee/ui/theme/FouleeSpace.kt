@@ -11,6 +11,7 @@ data class FouleeSpace(
     val onboardingGutter: Dp = 24.dp,
     val sectionGap: Dp = 20.dp,
     val cardGap: Dp = 16.dp,
+    val hairGap: Dp = 4.dp,
     val tightGap: Dp = 8.dp,
     val textToPill: Dp = 14.dp,
     val firstDayTitleWidth: Dp = 220.dp,

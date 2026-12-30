@@ -16,12 +16,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.WeekDay
@@ -57,7 +53,13 @@ private fun shortName(day: WeekDay, locale: Locale): String =
 internal fun WeekSection(week: WeekStrip, goal: Goal) {
     val locale = LocalConfiguration.current.locales[0]
     val title = stringResource(R.string.home_week_title)
-    val spoken = pluralStringResource(R.plurals.home_week_spoken, week.keptDays, week.keptDays, week.plannedDays)
+    // As iOS: no count to read when no day is planned.
+    val spoken = if (week.plannedDays > 0) {
+        pluralStringResource(R.plurals.home_week_spoken, week.keptDays, week.keptDays, week.plannedDays)
+    } else {
+        title
+    }
+    val names = FouleeTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold)
     Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.cardGap)) {
         HorizontalDivider(color = FouleeTheme.colors.outline)
         Column(
@@ -65,7 +67,7 @@ internal fun WeekSection(week: WeekStrip, goal: Goal) {
             verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.cardGap),
         ) {
             val header: @Composable () -> Unit = {
-                Text(title, style = FouleeTheme.type.title2, color = FouleeTheme.colors.ink, modifier = Modifier.semantics { heading() })
+                Text(title, style = FouleeTheme.type.title2, color = FouleeTheme.colors.ink)
                 if (week.plannedDays > 0) {
                     Text(
                         pluralStringResource(R.plurals.home_week_count, week.plannedDays, week.keptDays, week.plannedDays),
@@ -76,27 +78,27 @@ internal fun WeekSection(week: WeekStrip, goal: Goal) {
             }
             // A big font puts the count under the title: side by side the title would be squeezed and cut.
             if (LocalDensity.current.fontScale > STACK_FROM_SCALE) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { header() }
+                Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.hairGap)) { header() }
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { header() }
             }
             Row(Modifier.fillMaxWidth()) {
                 for (day in week.days) {
-                    val style = FouleeTheme.type.footnote
                     Text(
                         shortName(day, locale),
-                        style = if (day.isToday) style.copy(fontWeight = FontWeight.Bold) else style,
+                        style = names,
                         color = if (day.isToday) FouleeTheme.colors.ink else FouleeTheme.colors.secondaryText,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         softWrap = false,
-                        autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * MIN_NAME_SCALE, maxFontSize = style.fontSize),
+                        autoSize = TextAutoSize.StepBased(minFontSize = names.fontSize * MIN_NAME_SCALE, maxFontSize = names.fontSize),
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
             Row(Modifier.fillMaxWidth()) {
                 for (day in week.days) {
+                    // Not read by TalkBack (the section is one element); the test finds the chips by it.
                     val said = "${day.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)} ${day.date.dayOfMonth}"
                     DayChip(
                         label = day.date.dayOfMonth.toString(),

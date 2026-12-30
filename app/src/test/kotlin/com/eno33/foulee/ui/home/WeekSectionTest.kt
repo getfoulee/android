@@ -86,10 +86,13 @@ class WeekSectionTest {
 
     @Test
     fun `no planned day hides the count`() {
-        val none = Goal(30, emptySet())
-        show(WeekStrip.of(emptyMap(), none, tuesday))
+        // An empty chosen set means every day, so a week with no planned day is built by hand.
+        val none = keptMonday.copy(keptDays = 0, plannedDays = 0)
+        show(none)
         rule.onNodeWithText("Ta semaine", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("0/0 jours tenus", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNode(hasContentDescription("Ta semaine")).assertExists()
+        rule.onNode(hasContentDescription("Ta semaine, 0 jour tenu sur 0")).assertDoesNotExist()
     }
 
     @Test
