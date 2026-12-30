@@ -100,6 +100,16 @@ class ScreenPicturesTest {
     }
 
     @Test
+    fun accesUnavailable() = picture("Acces-unavailable", 915) {
+        AccessScreen(AccessState.Unavailable, onAsk = {}, onOpenSettings = {}, onRetry = {}, canOpenSettings = true)
+    }
+
+    @Test
+    fun accesFailed() = picture("Acces-failed", 915) {
+        AccessScreen(AccessState.Failed, onAsk = {}, onOpenSettings = {}, onRetry = {}, canOpenSettings = true)
+    }
+
+    @Test
     fun componentsPills() = picture("Components-pills", 470) {
         Column(Modifier.fillMaxSize().background(FouleeTheme.colors.background).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

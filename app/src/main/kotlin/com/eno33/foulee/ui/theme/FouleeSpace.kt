@@ -23,4 +23,13 @@ data class FouleeSpace(
     val roundButtonBesidePill: Dp = 58.dp,
     val touchTarget: Dp = 48.dp,
     val dayChip: Dp = 44.dp,
+    val iconSquare: Dp = 40.dp,
+    /** Sizes read from `design/html/Acces.html`: TOKENS has no role for them. */
+    val appMarkTile: Dp = 110.dp,
+    val onboardingTop: Dp = 64.dp,
+    val onboardingBottom: Dp = 32.dp,
+    val onboardingGap: Dp = 28.dp,
+    val appMarkShadow: Dp = 14.dp,
+    val cardPadding: Dp = 14.dp,
+    val rowTextGap: Dp = 2.dp,
 )

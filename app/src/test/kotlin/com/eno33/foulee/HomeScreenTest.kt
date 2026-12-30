@@ -144,7 +144,7 @@ class HomeScreenTest {
     @Test
     fun `not allowed asks for access`() {
         show(TodayResult.NotAllowed)
-        rule.onNodeWithText("Allow access").performClick()
+        rule.onNodeWithText("Allow access").performScrollTo().performClick()
         assertEquals(listOf("ask"), calls)
     }
 
