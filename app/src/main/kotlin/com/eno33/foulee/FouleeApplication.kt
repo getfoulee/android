@@ -6,6 +6,7 @@ import com.eno33.foulee.adapter.healthconnect.healthConnectHistoryLimit
 import com.eno33.foulee.adapter.healthconnect.healthConnectSessions
 import com.eno33.foulee.adapter.storage.DataStoreGoalStore
 import com.eno33.foulee.adapter.storage.goalDataStore
+import androidx.datastore.preferences.preferencesDataStoreFile
 import java.time.Clock
 
 /** Composition root: the only place that knows both the adapters and the screens. Tests subclass it. */
@@ -16,7 +17,7 @@ open class FouleeApplication : Application() {
             access = healthConnectAccessCheck(this),
             history = healthConnectHistoryLimit(this) { clock().instant() },
             sessions = healthConnectSessions(this),
-            goals = DataStoreGoalStore(goalDataStore),
+            goals = DataStoreGoalStore(goalDataStore { preferencesDataStoreFile("goal") }),
             clock = clock,
         )
     }

@@ -1,19 +1,22 @@
 package com.eno33.foulee.adapter.storage
 
-import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
+import java.io.File
 import java.time.DayOfWeek
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -48,13 +51,11 @@ class DataStoreGoalStore(private val store: DataStore<Preferences>) : GoalStore 
 }
 
 /** A corrupt goal file reads as empty, so the next save works. */
-internal val goalCorruptionHandler = ReplaceFileCorruptionHandler<Preferences> { emptyPreferences() }
+private val goalCorruptionHandler = ReplaceFileCorruptionHandler<Preferences> { emptyPreferences() }
 
-/**
- * The goal DataStore. The delegate keeps one instance per process, so a second one on the same file
- * (which throws) cannot be built.
- */
-val Context.goalDataStore: DataStore<Preferences> by preferencesDataStore(
-    name = "goal",
-    corruptionHandler = goalCorruptionHandler,
-)
+/** The goal DataStore with its corruption handler. Built once per process, by the application. */
+internal fun goalDataStore(
+    scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
+    produceFile: () -> File,
+): DataStore<Preferences> =
+    PreferenceDataStoreFactory.create(corruptionHandler = goalCorruptionHandler, scope = scope, produceFile = produceFile)
