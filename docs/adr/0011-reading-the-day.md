@@ -104,10 +104,16 @@ no Health Connect Toolbox. Items marked "not verified" need one.
      (`Energy.inKilocalories`).
    - With no record contributing, the metric is absent: `get` returns `null`, never zero
      (`AggregationResult.kt` KDoc). `null` is therefore NoData, and the adapter maps it to 0.
-   - Today is `TimeRangeFilter.between(Instant, Instant)` from `LocalDay`: `date.atStartOfDay(zone)`
-     to now, as ADR 0004 (the `LocalDateTime` overload uses each record's own offset, so steps and
-     minutes could read two different days after a zone change) and as iOS, which uses the
-     absolute instant `Calendar.current.startOfDay(for: .now)`. ADR 0004 read the AOSP source: the
+   - Today is `TimeRangeFilter.between(Instant, Instant)` from `LocalDay`:
+     `[date.atStartOfDay(zone), date.plusDays(1).atStartOfDay(zone))` as `Instant`s (the
+     `LocalDateTime` overload uses each record's own offset, so steps and minutes could read two
+     different days after a zone change). Corrected on #249: an earlier text said "to now, as ADR
+     0004", but ADR 0004 and `HealthConnectSessions` end at the start of the next day, not at now.
+     The whole day is kept: the port takes a `LocalDay` and no clock, the minutes and the figures
+     cover the same window, and a DST day is 23 or 25 hours with no special case. iOS ends at now
+     (`Calendar.current.startOfDay(for: .now)` to now); the two differ only for a record that
+     starts after now, which a writer would have to date in the future. Whether Health Connect
+     accepts such a record: not verified. ADR 0004 read the AOSP source: the
      aggregate path matches by overlap, so a record crossing midnight is counted, whereas iOS
      uses `.strictStartDate` (`HealthKitTodaySums.swift:47`). Not observed on a device: needs a
      phone check, and a line in `contract/README.md` if confirmed.
