@@ -58,26 +58,36 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.dependency.dir", "build/robolectric-sdk")
 }
 
-// Same classes and settings as testDebugUnitTest, filtered to the picture tests; `test` still runs everything.
-val testPictures = tasks.register<Test>("testPictures") {
-    val unitTests = tasks.named<Test>("testDebugUnitTest").get()
-    testClassesDirs = unitTests.testClassesDirs
-    classpath = unitTests.classpath
-    jvmArgs(unitTests.jvmArgs)
-    systemProperties(unitTests.systemProperties)
-    // Merged resources, unit-test APK and manifest: a resource change alone must rerun the pictures.
-    inputs.files(unitTests.inputs.files).withPropertyName("unitTestInputs")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-    filter.includeTestsMatching("com.eno33.foulee.ui.pictures.*")
-    // The tests write here (relative to the module); a stale PNG of a renamed picture must not survive.
-    outputs.dir(layout.buildDirectory.dir("pictures"))
-    doFirst { delete(layout.buildDirectory.dir("pictures")) }
+// Clears the directory the picture tests write to, so a removed or renamed picture leaves no PNG behind.
+val cleanPictures = tasks.register<Delete>("cleanPictures") {
+    delete(layout.buildDirectory.dir("pictures"))
 }
 
-// Renders the screens to PNG on the JVM (ADR 0010) and copies them to app/pictures/, next to design/screens/.
-tasks.register<Copy>("recordPictures") {
-    dependsOn(testPictures)
+// Same classes as testDebugUnitTest, filtered to the picture tests; `test` still runs everything, without writing PNGs.
+val testPictures = tasks.register<Test>("testPictures") {
+    group = "verification"
+    description = "Renders the screens to PNG in build/pictures (ADR 0010)."
+    val unitTests = tasks.named<Test>("testDebugUnitTest")
+    testClassesDirs = files(unitTests.map { it.testClassesDirs })
+    classpath = files(unitTests.map { it.classpath })
+    // Merged resources, unit-test APK and manifest: a resource change alone must rerun the pictures.
+    // The classpath and classes are already inputs of this task, so they are left out.
+    inputs.files(unitTests.map { it.inputs.files - it.classpath - it.testClassesDirs })
+        .withPropertyName("unitTestInputs")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    filter.includeTestsMatching("com.eno33.foulee.ui.pictures.*")
+    // Relative to the module, like robolectric.dependency.dir. Only this task sets it: testDebugUnitTest writes no PNG.
+    systemProperty("pictures.dir", "build/pictures")
+    dependsOn(cleanPictures)
+    outputs.dir(layout.buildDirectory.dir("pictures"))
+}
+
+// Renders the screens to PNG on the JVM (ADR 0010) and mirrors them into app/pictures/, next to design/screens/.
+tasks.register<Sync>("recordPictures") {
+    group = "verification"
+    description = "Renders the screens and mirrors the PNGs into app/pictures/, dropping any that no test produces."
     from(layout.buildDirectory.dir("pictures"))
+    dependsOn(testPictures)
     into(layout.projectDirectory.dir("pictures"))
 }
 
