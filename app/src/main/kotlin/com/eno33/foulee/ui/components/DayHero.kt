@@ -22,12 +22,15 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.ui.theme.DarkColors
 import com.eno33.foulee.ui.theme.FouleeTheme
 
-/** One goal track of the hero: [progress] is clamped to 0..1 when drawn, [label] sits right-aligned above the track. */
-data class HeroTrack(val label: String, val progress: Float, val color: Color)
+/** One goal track of the hero: [progress] is clamped to 0..1 when drawn, [label] sits right-aligned above the track. A screen reader hears [spokenName] then [spokenValue], with no action. */
+data class HeroTrack(val label: String, val progress: Float, val color: Color, val spokenName: String, val spokenValue: String)
 
 /** Length of the filled part of a track of [length]: [progress] clamped to 0..1, so a goal beaten never overflows. */
 fun filledLength(progress: Float, length: Float): Float = progress.coerceIn(0f, 1f) * length
@@ -43,7 +46,7 @@ private val HERO_SECONDARY = DarkColors.secondaryText
 
 /**
  * The always dark card of the home screen, as in `design/screens/Main.png`: [title] and [line], then [tracks].
- * Geometry is read from `design/html/Main.html` (372 x 170 box, first track 54 high). It reads [contentDescription] only. It is not a heading: a caller who wants one passes `Modifier.semantics { heading() }` in [modifier].
+ * Geometry is read from `design/html/Main.html` (372 x 170 box, first track 54 high). A screen reader hears the title and line as one element, [contentDescription], which is a heading when [isHeading] is set, then each track as its own element.
  */
 @Composable
 fun DayHero(
@@ -52,18 +55,21 @@ fun DayHero(
     tracks: List<HeroTrack>,
     contentDescription: String,
     modifier: Modifier = Modifier,
+    isHeading: Boolean = false,
 ) {
     val colors = FouleeTheme.colors
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(FouleeTheme.shapes.hero)
-            .background(colors.heroCard)
-            .clearAndSetSemantics {
-                this.contentDescription = contentDescription
-            },
+            .background(colors.heroCard),
     ) {
-        Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp)) {
+        Column(
+            Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp).clearAndSetSemantics {
+                this.contentDescription = contentDescription
+                if (isHeading) heading()
+            },
+        ) {
             Text(title, style = FouleeTheme.type.display, color = HERO_INK)
             Spacer(Modifier.height(4.dp))
             Text(line, style = FouleeTheme.type.subheadline, color = HERO_SECONDARY)
@@ -76,7 +82,11 @@ fun DayHero(
                     color = HERO_INK,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(end = 23.dp, top = 14.dp + TRACK_ROW_GAP * index),
+                        .padding(end = 23.dp, top = 14.dp + TRACK_ROW_GAP * index)
+                        .semantics {
+                            this.contentDescription = track.spokenName
+                            stateDescription = track.spokenValue
+                        },
                 )
             }
             Canvas(Modifier.matchParentSize()) {

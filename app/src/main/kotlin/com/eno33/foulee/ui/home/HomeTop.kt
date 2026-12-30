@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -16,7 +15,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
@@ -45,7 +46,7 @@ internal fun HomeTop(
     val title = stringResource(R.string.home_title)
     val date = dateText(today)
     val spokenHeading = stringResource(R.string.home_spoken_pair, title, appDate(today, "EEEEdMMMM", capitalise = false))
-    Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.sectionGap)) {
+    Column(Modifier.semantics { isTraversalGroup = true }, verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.sectionGap)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -65,6 +66,7 @@ internal fun HomeTop(
                     color = colors.ink,
                     modifier = Modifier.weight(1f).semantics {
                         heading()
+                        traversalIndex = -1f // first: the brand and the settings button come after, as on iOS
                         contentDescription = spokenHeading
                     },
                 )
@@ -111,8 +113,10 @@ private fun Hero(minutes: Int, goal: Goal, today: LocalDate) {
         stringResource(R.string.home_track_minutes, minutes, goal.minutes),
         minutes.toFloat() / goal.minutes,
         FouleeTheme.colors.heroMinutes,
+        stringResource(R.string.home_track_name),
+        pluralStringResource(R.plurals.home_track_spoken, minutes, minutes, goal.minutes),
     )
-    DayHero(title, line, listOf(track), spoken, Modifier.semantics { heading() })
+    DayHero(title, line, listOf(track), spoken, isHeading = true)
 }
 
 /** The streak of the badge and the sentence it speaks: one cannot exist without the other. */

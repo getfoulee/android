@@ -40,6 +40,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], qualifiers = "en", application = TestApplication::class)
 class MainActivityHomeTest {
     private fun said(sentence: String) = hasContentDescription(sentence, substring = true)
+    private fun saidExactly(sentence: String) = hasContentDescription(sentence)
 
     private val app get() = ApplicationProvider.getApplicationContext<TestApplication>()
 
@@ -259,18 +260,18 @@ class MainActivityHomeTest {
         rule.waitForIdle()
         assertTrue(app.goals.reads > readsBefore)
         assertEquals(1, source.calls)
-        rule.onNode(said("5 minutes of activity to go")).assertExists()
+        rule.onNode(saidExactly("5 minutes of activity to go")).assertExists()
     }
 
     @Test
     fun `a saved goal shows at once without a resume`() {
         app.sessions = Source { today(15) }
         start()
-        rule.onNode(said("5 minutes of activity to go")).assertExists()
+        rule.onNode(saidExactly("5 minutes of activity to go")).assertExists()
         runBlocking { app.goals.save(Goal(10, Goal.Default.activeDays)) }
         rule.waitForIdle()
         rule.onNode(said("Well done, 15 minutes of activity")).assertExists()
-        rule.onNode(said("5 minutes of activity to go")).assertDoesNotExist()
+        rule.onNode(saidExactly("5 minutes of activity to go")).assertDoesNotExist()
     }
 
     @Test

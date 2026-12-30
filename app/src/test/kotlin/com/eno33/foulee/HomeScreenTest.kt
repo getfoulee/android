@@ -2,6 +2,8 @@ package com.eno33.foulee
 
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -108,7 +110,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `a real break hides the zero and still speaks the at least record`() {
+    fun `a real break shows no badge`() {
         show(ready(Streak(0, 6, false), readableFrom = today.minusDays(20)))
         rule.onNodeWithText("0 days", useUnmergedTree = true).assertDoesNotExist()
     }
@@ -226,10 +228,24 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `the track says the minutes done as its own element, with no action`() {
+        show(ready(Streak(4, 9, false)))
+        val track = hasContentDescription("Minutes") and hasStateDescription("12 of 20 minutes")
+        rule.onNode(track).assertExists()
+        rule.onNode(track and hasClickAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a rest day still speaks the track`() {
+        show(TodayResult.Ready(0, Goal(20, setOf(java.time.DayOfWeek.MONDAY)), Streak(4, 9, false), null, canAskWhole = false, week = week, lastOuting = null))
+        rule.onNode(hasContentDescription("Minutes") and hasStateDescription("0 of 20 minutes")).assertExists()
+    }
+
+    @Test
     @Config(qualifiers = "fr")
     fun `the sentences are in French`() {
         show(ready(Streak(4, 9, false)))
-        saidExactly("12 minutes d’activité").assertDoesNotExist()
+        rule.onNode(hasContentDescription("Minutes") and hasStateDescription("12 minutes sur 20")).assertExists()
         saidExactly("Encore 8 minutes d’activité").assertExists()
         said("4 jours d’affilée, record de 9 jours").assertExists()
     }

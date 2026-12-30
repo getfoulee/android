@@ -20,7 +20,10 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -113,6 +116,17 @@ class HomeTopTest {
     fun `english`() {
         show(ready(18, Streak(12, 12, false)))
         listOf("Tuesday, December 29", "Today", "12 days", "12 min to go", "to reach your goal", "18 / 30 min").forEach { text(it).assertExists() }
+    }
+
+    @Test
+    fun `the date heading is read before the brand name and the settings button`() {
+        show(ready(18, Streak(12, 12, false)))
+        val group = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.IsTraversalGroup)).fetchSemanticsNodes().single { it.config[SemanticsProperties.IsTraversalGroup] && it.children.any { c -> c.config.contains(SemanticsProperties.Heading) } }
+        fun index(n: androidx.compose.ui.semantics.SemanticsNode) = n.config.getOrElse(SemanticsProperties.TraversalIndex) { 0f }
+        val heading = group.children.first { it.config.contains(SemanticsProperties.Heading) && "Aujourd’hui, mardi 29 décembre" in it.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() } }
+        val others = group.children.filter { it.id != heading.id }
+        assertTrue(others.isNotEmpty())
+        others.forEach { assertTrue("${it.config} must come after the heading", index(heading) < index(it)) }
     }
 
     private fun assertHeroSpeaks(spoken: String) =

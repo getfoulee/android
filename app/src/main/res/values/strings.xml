@@ -45,6 +45,11 @@
     <string name="home_hero_rest_line">No session planned today — enjoy your break.</string>
     <string name="home_hero_rest_moved_line">No session planned, and you\'re moving anyway: well done.</string>
     <string name="home_track_minutes">%1$d / %2$d min</string>
+    <string name="home_track_name">Minutes</string>
+    <plurals name="home_track_spoken">
+        <item quantity="one">%1$d of %2$d minutes</item>
+        <item quantity="other">%1$d of %2$d minutes</item>
+    </plurals>
     <plurals name="home_badge_days">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>

@@ -46,6 +46,12 @@
     <string name="home_hero_rest_line">Pas de séance prévue aujourd’hui — profite de ta pause.</string>
     <string name="home_hero_rest_moved_line">Pas de séance prévue, et tu bouges quand même&#160;: bravo.</string>
     <string name="home_track_minutes">%1$d / %2$d min</string>
+    <string name="home_track_name">Minutes</string>
+    <plurals name="home_track_spoken">
+        <item quantity="one">%1$d minute sur %2$d</item>
+        <item quantity="many">%1$d minutes sur %2$d</item>
+        <item quantity="other">%1$d minutes sur %2$d</item>
+    </plurals>
     <plurals name="home_badge_days">
         <item quantity="one">%1$d j</item>
         <item quantity="many">%1$d j</item>
