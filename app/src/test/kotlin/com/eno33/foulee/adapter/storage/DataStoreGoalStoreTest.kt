@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import java.io.File
@@ -86,16 +87,77 @@ class DataStoreGoalStoreTest {
             raw.edit {
                 it[intPreferencesKey("minutes")] = minutes
                 it[intPreferencesKey("days")] = days
+                it[intPreferencesKey("steps")] = 8_000
             }
             assertEquals("$minutes/$days", GoalRead.Read(Goal.Default), store.goal.first())
         }
     }
 
     @Test
-    fun `a missing key reads as the default`() = runBlocking {
+    fun `a missing minutes or days reads as the default even with valid steps`() = runBlocking {
         val raw = dataStore()
-        raw.edit { it[intPreferencesKey("minutes")] = 30 }
+        raw.edit {
+            it[intPreferencesKey("minutes")] = 30
+            it[intPreferencesKey("steps")] = 8_000
+        }
         assertEquals(GoalRead.Read(Goal.Default), DataStoreGoalStore(raw).goal.first())
+        raw.edit {
+            it.clear()
+            it[intPreferencesKey("days")] = 0b0011111
+            it[intPreferencesKey("steps")] = 8_000
+        }
+        assertEquals(GoalRead.Read(Goal.Default), DataStoreGoalStore(raw).goal.first())
+    }
+
+    private val weekdays = setOf(
+        DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
+    )
+
+    @Test
+    fun `a goal saved by M2 without steps keeps its minutes and days`() = runBlocking {
+        val raw = dataStore()
+        raw.edit {
+            it[intPreferencesKey("minutes")] = 30
+            it[intPreferencesKey("days")] = 0b0011111
+        }
+        assertEquals(GoalRead.Read(Goal(30, weekdays, Steps(6_000))), DataStoreGoalStore(raw).goal.first())
+    }
+
+    @Test
+    fun `a saved steps goal survives a restart`() = runBlocking {
+        val goal = Goal(30, weekdays, Steps(8_000))
+        assertEquals(GoalSave.Saved, DataStoreGoalStore(dataStore()).save(goal))
+        scopes.forEach { it.coroutineContext[Job]?.cancelAndJoin() }
+        scopes.clear()
+        assertEquals(GoalRead.Read(goal), DataStoreGoalStore(dataStore()).goal.first())
+    }
+
+    @Test
+    fun `the accepted steps edges are kept`() = runBlocking {
+        val raw = dataStore()
+        val store = DataStoreGoalStore(raw)
+        for (steps in listOf(2_000, 15_000)) {
+            raw.edit {
+                it[intPreferencesKey("minutes")] = 30
+                it[intPreferencesKey("days")] = 0b0011111
+                it[intPreferencesKey("steps")] = steps
+            }
+            assertEquals("$steps", GoalRead.Read(Goal(30, weekdays, Steps(steps))), store.goal.first())
+        }
+    }
+
+    @Test
+    fun `an invalid steps goal reads as the default steps and keeps minutes and days`() = runBlocking {
+        val raw = dataStore()
+        val store = DataStoreGoalStore(raw)
+        for (steps in listOf(1_500, 15_500, 8_250, 0, -1)) {
+            raw.edit {
+                it[intPreferencesKey("minutes")] = 30
+                it[intPreferencesKey("days")] = 0b0011111
+                it[intPreferencesKey("steps")] = steps
+            }
+            assertEquals("$steps", GoalRead.Read(Goal(30, weekdays, Steps(6_000))), store.goal.first())
+        }
     }
 
     @Test

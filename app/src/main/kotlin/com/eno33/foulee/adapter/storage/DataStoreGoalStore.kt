@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
@@ -30,6 +31,7 @@ class DataStoreGoalStore(private val store: DataStore<Preferences>) : GoalStore 
     override suspend fun save(goal: Goal): GoalSave = try {
         store.edit {
             it[Minutes] = goal.minutes
+            it[StepsKey] = goal.steps.count
             it[Days] = goal.activeDays.fold(0) { mask, day -> mask or (1 shl day.ordinal) }
         }
         GoalSave.Saved
@@ -41,12 +43,15 @@ class DataStoreGoalStore(private val store: DataStore<Preferences>) : GoalStore 
         val minutes = prefs[Minutes]
         val mask = prefs[Days]
         if (minutes == null || minutes !in Goal.MinuteChoices || mask == null || mask !in 1..127) return Goal.Default
-        return Goal(minutes, DayOfWeek.entries.filter { mask and (1 shl it.ordinal) != 0 }.toSet())
+        // A missing or invalid steps key (an M2 install) must not reset the stored minutes and days.
+        val steps = prefs[StepsKey]?.takeIf { it in Goal.StepChoices }?.let(::Steps) ?: Goal.Default.steps
+        return Goal(minutes, DayOfWeek.entries.filter { mask and (1 shl it.ordinal) != 0 }.toSet(), steps)
     }
 
     private companion object {
         val Minutes = intPreferencesKey("minutes")
         val Days = intPreferencesKey("days")
+        val StepsKey = intPreferencesKey("steps")
     }
 }
 

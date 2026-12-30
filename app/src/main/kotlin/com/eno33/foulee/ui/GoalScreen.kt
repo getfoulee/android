@@ -86,8 +86,8 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
                 goal,
                 (save as? SaveState.Failed)?.attempt,
                 onBack = onBack,
-                onMinutes = { change(Goal(it, goal.activeDays)) },
-                onToggle = { change(Goal(goal.minutes, goal.activeDays.toggling(it, keepingOne = true))) },
+                onMinutes = { change(goal.copy(minutes = it)) },
+                onToggle = { change(goal.copy(chosenDays = goal.activeDays.toggling(it, keepingOne = true))) },
             )
         }
     }

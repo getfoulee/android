@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.theme.DarkColors
 import com.eno33.foulee.ui.theme.LightColors
@@ -56,7 +57,6 @@ class GoalScreenTest {
 
     private class CountingStore(
         private val inner: FakeGoalStore,
-        private val result: GoalSave = GoalSave.Saved,
         private val gate: CompletableDeferred<Unit>? = null,
     ) :
         GoalStore by inner {
@@ -65,7 +65,7 @@ class GoalScreenTest {
         override suspend fun save(goal: Goal): GoalSave {
             saved += goal
             gate?.await()
-            return if (result == GoalSave.Saved) inner.save(goal) else result
+            return inner.save(goal)
         }
     }
 
@@ -148,6 +148,28 @@ class GoalScreenTest {
         assertMinutes(25)
     }
 
+    private val tenThousand = Goal(
+        30,
+        setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
+        Steps(10_000),
+    )
+
+    @Test
+    fun `changing the minutes keeps the steps goal`() {
+        val store = CountingStore(FakeGoalStore(tenThousand))
+        show(store)
+        moveTo(40f)
+        assertEquals(tenThousand.copy(minutes = 40), store.saved.single())
+    }
+
+    @Test
+    fun `toggling a day keeps the steps goal`() {
+        val store = CountingStore(FakeGoalStore(tenThousand))
+        show(store)
+        day("Wednesday").performClick()
+        assertEquals(tenThousand.copy(chosenDays = tenThousand.activeDays - DayOfWeek.WEDNESDAY), store.saved.single())
+    }
+
     @Test
     fun `tapping the only ticked day changes nothing and saves nothing`() {
         val store = CountingStore(FakeGoalStore(Goal(20, setOf(DayOfWeek.WEDNESDAY))))
@@ -168,7 +190,7 @@ class GoalScreenTest {
 
     @Test
     fun `a failed save says so and keeps the previous goal`() {
-        val store = CountingStore(FakeGoalStore(), GoalSave.Failed)
+        val store = CountingStore(FakeGoalStore().apply { failSaves() })
         show(store)
         rule.onNodeWithText("could not be saved", substring = true).assertDoesNotExist()
         moveTo(25f)
@@ -179,7 +201,7 @@ class GoalScreenTest {
     @Test
     @Config(qualifiers = "fr")
     fun `failure and days are in French`() {
-        val store = CountingStore(FakeGoalStore(), GoalSave.Failed)
+        val store = CountingStore(FakeGoalStore().apply { failSaves() })
         show(store)
         day("lundi").assertIsOn()
         moveTo(25f)
@@ -214,7 +236,7 @@ class GoalScreenTest {
     @Test
     fun `the thumb and the chips show the goal being saved, and a failure brings the stored goal back`() {
         val release = CompletableDeferred<Unit>()
-        show(CountingStore(FakeGoalStore(), GoalSave.Failed, gate = release))
+        show(CountingStore(FakeGoalStore().apply { failSaves() }, gate = release))
         moveTo(25f)
         assertMinutes(25)
         release.complete(Unit)
@@ -311,7 +333,7 @@ class GoalScreenTest {
 
     @Test
     fun `the save failure is a polite live region`() {
-        show(CountingStore(FakeGoalStore(), GoalSave.Failed))
+        show(CountingStore(FakeGoalStore().apply { failSaves() }))
         moveTo(25f)
         rule.onNodeWithText("could not be saved", substring = true)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
