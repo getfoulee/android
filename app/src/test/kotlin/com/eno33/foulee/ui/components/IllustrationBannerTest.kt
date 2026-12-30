@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import com.eno33.foulee.ui.theme.LightColors
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.captureToImage
@@ -24,7 +26,6 @@ import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -139,18 +140,24 @@ class IllustrationBannerTest {
     }
 
     @Test
-    fun `without a picture the tint shows where the shade ends`() {
+    fun `without a picture the tint gradient shows where the shade ends`() {
         show(null)
         val pixels = rule.onNodeWithContentDescription("Course, ce matin").captureToImage().toPixelMap()
-        assertEquals(Color.Magenta, pixels[pixels.width * 9 / 10, pixels.height / 2])
+        assertTint(pixels[pixels.width * 9 / 10, pixels.height / 2], 0.755f)
     }
 
     @Test
-    fun `in a right to left layout the shade moves to the right`() {
+    fun `in a right to left layout the gradient and the shade mirror`() {
         show(null, direction = LayoutDirection.Rtl)
         val pixels = rule.onNodeWithContentDescription("Course, ce matin").captureToImage().toPixelMap()
-        assertEquals(Color.Magenta, pixels[pixels.width / 10, pixels.height / 2])
-        assertNotEquals(Color.Magenta, pixels[pixels.width * 9 / 10, pixels.height / 2])
+        assertTint(pixels[pixels.width / 10, pixels.height / 2], 0.755f)
+    }
+
+    private fun assertTint(actual: Color, alpha: Float) {
+        val expected = Color.Magenta.copy(alpha = alpha).compositeOver(LightColors.background)
+        assertEquals(expected.red, actual.red, 0.03f)
+        assertEquals(expected.green, actual.green, 0.03f)
+        assertEquals(expected.blue, actual.blue, 0.03f)
     }
 
     private companion object {

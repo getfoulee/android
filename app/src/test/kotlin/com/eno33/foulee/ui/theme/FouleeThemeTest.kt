@@ -64,6 +64,12 @@ class FouleeThemeTest {
     }
 
     @Test
+    fun `the neutral tint is the iOS system gray in both themes`() {
+        assertEquals(hex(0x8E8E93), LightColors.neutralTint)
+        assertEquals(hex(0x8E8E93), DarkColors.neutralTint)
+    }
+
+    @Test
     fun `every style is DM Sans with the TOKENS size, line and weight`() {
         val t = FouleeType()
         val expected = listOf(

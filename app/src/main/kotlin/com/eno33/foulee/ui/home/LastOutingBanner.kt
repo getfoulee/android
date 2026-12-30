@@ -9,6 +9,7 @@ import com.eno33.foulee.R
 import com.eno33.foulee.domain.DayPart
 import com.eno33.foulee.domain.LastOuting
 import com.eno33.foulee.domain.OutingMoment
+import com.eno33.foulee.domain.durationText
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.ui.components.IllustrationBanner
 import com.eno33.foulee.ui.appLocale
@@ -28,15 +29,14 @@ internal fun LastOutingBanner(outing: LastOuting, now: Instant, zone: ZoneId) {
     val label = stringResource(sport?.label ?: R.string.sport_unknown)
     val outingMoment = OutingMoment.of(outing.start, now, zone)
     val moment = momentText(outingMoment, locale)
-    // Weekday and date names keep their case for TalkBack ("Monday", "December 3").
-    val spokenMoment = if (outingMoment is OutingMoment.Today || outingMoment is OutingMoment.Yesterday) moment.lowercase(locale) else moment
+    val spokenMoment = momentText(outingMoment, locale, spoken = true)
     val minutes = outing.activeMinutes
     IllustrationBanner(
         picture = sport?.picture,
-        fallbackTint = FouleeTheme.colors.heroCard,
+        fallbackTint = FouleeTheme.colors.neutralTint,
         eyebrow = eyebrow,
         title = label,
-        line = stringResource(R.string.home_last_outing_line, moment, durationText(minutes)),
+        line = stringResource(R.string.home_last_outing_line, moment, durationText(minutes, locale)),
         contentDescription = stringResource(R.string.home_last_outing_spoken, eyebrow, label, spokenMoment, spokenDuration(minutes)),
     )
 }
@@ -58,32 +58,12 @@ internal fun NothingSinceBanner(title: String) {
 }
 
 @Composable
-private fun momentText(moment: OutingMoment, locale: Locale): String = when (moment) {
-    is OutingMoment.Today -> stringResource(
-        when (moment.part) {
-            DayPart.Morning -> R.string.outing_today_morning
-            DayPart.Afternoon -> R.string.outing_today_afternoon
-            DayPart.Evening -> R.string.outing_today_evening
-        },
-    )
-    is OutingMoment.Yesterday -> stringResource(
-        when (moment.part) {
-            DayPart.Morning -> R.string.outing_yesterday_morning
-            DayPart.Afternoon -> R.string.outing_yesterday_afternoon
-            DayPart.Evening -> R.string.outing_yesterday_evening
-        },
-    )
+private fun momentText(moment: OutingMoment, locale: Locale, spoken: Boolean = false): String = when (moment) {
+    is OutingMoment.Today -> stringResource(todayText(moment.part, spoken))
+    is OutingMoment.Yesterday -> stringResource(yesterdayText(moment.part, spoken))
     is OutingMoment.ThisWeek -> moment.day.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) }
     is OutingMoment.Earlier ->
         formatDate(moment.date, "dMMMM", locale)
-}
-
-/** "18 min", "1 h 08" (French) or "1 hr, 8 min" (other languages: iOS `durationText`). */
-@Composable
-private fun durationText(minutes: Int): String = when {
-    minutes < 60 -> stringResource(R.string.home_duration_minutes, minutes)
-    minutes % 60 == 0 -> stringResource(R.string.home_duration_hours, minutes / 60)
-    else -> stringResource(R.string.home_duration_hours_minutes, minutes / 60, minutes % 60)
 }
 
 /** "18 minutes", "1 hour and 8 minutes": the written forms are read digit by digit. */
@@ -140,3 +120,17 @@ private val Sport.picture: Int
         Sport.CrossCountrySkiing -> R.drawable.sport_cross_country_skiing
         Sport.Snowboarding -> R.drawable.sport_snowboarding
     }
+
+@StringRes
+private fun todayText(part: DayPart, spoken: Boolean): Int = when (part) {
+    DayPart.Morning -> if (spoken) R.string.outing_spoken_today_morning else R.string.outing_today_morning
+    DayPart.Afternoon -> if (spoken) R.string.outing_spoken_today_afternoon else R.string.outing_today_afternoon
+    DayPart.Evening -> if (spoken) R.string.outing_spoken_today_evening else R.string.outing_today_evening
+}
+
+@StringRes
+private fun yesterdayText(part: DayPart, spoken: Boolean): Int = when (part) {
+    DayPart.Morning -> if (spoken) R.string.outing_spoken_yesterday_morning else R.string.outing_yesterday_morning
+    DayPart.Afternoon -> if (spoken) R.string.outing_spoken_yesterday_afternoon else R.string.outing_yesterday_afternoon
+    DayPart.Evening -> if (spoken) R.string.outing_spoken_yesterday_evening else R.string.outing_yesterday_evening
+}
