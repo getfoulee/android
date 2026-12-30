@@ -88,7 +88,7 @@ private fun durationText(minutes: Int): String = when {
 
 /** "18 minutes", "1 hour and 8 minutes": the written forms are read digit by digit. */
 @Composable
-private fun spokenDuration(minutes: Int): String {
+internal fun spokenDuration(minutes: Int): String {
     val hours = minutes / 60
     val rest = minutes % 60
     val restText = pluralStringResource(R.plurals.goal_minutes_value, rest, rest)

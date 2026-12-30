@@ -10,6 +10,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -55,6 +58,18 @@ class DayHeroTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `it is a heading only when the caller asks`() {
+        show(1f)
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).assertCountEquals(0)
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                FouleeTheme { DayHero("t", "l", tracks, "d", Modifier.semantics { heading() }) }
+            }
+        }
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).assertCountEquals(1)
     }
 
     @Test

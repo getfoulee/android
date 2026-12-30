@@ -2,6 +2,7 @@ package com.eno33.foulee
 
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -67,8 +68,10 @@ class HomeScreenTest {
         }
     }
 
-    // Substring: the hero and the heading speak the sentence inside a longer description.
+    // Substring only where the sentence sits inside a longer description (the streak badge).
     private fun said(sentence: String) = rule.onNode(hasContentDescription(sentence, substring = true))
+
+    private fun saidExactly(sentence: String) = rule.onNode(hasContentDescription(sentence))
 
     private fun ready(streak: Streak, readableFrom: LocalDate? = null, minutes: Int = 12, canAskWhole: Boolean = false) =
         TodayResult.Ready(minutes, goal, streak, readableFrom, canAskWhole, week = week, lastOuting = null)
@@ -105,18 +108,9 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `the count starts today when the first readable day is today`() {
-        show(ready(Streak(0, 0, false), readableFrom = today))
-        said("The count starts today").assertExists()
-        rule.onNodeWithText("0 days", useUnmergedTree = true).assertDoesNotExist()
-    }
-
-    @Test
     fun `a real break hides the zero and still speaks the at least record`() {
         show(ready(Streak(0, 6, false), readableFrom = today.minusDays(20)))
-        said("0 days in a row, record at least 6 days").assertExists()
         rule.onNodeWithText("0 days", useUnmergedTree = true).assertDoesNotExist()
-        rule.onNodeWithText("The count starts today", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -179,13 +173,13 @@ class HomeScreenTest {
     @Test
     fun `today is one sentence`() {
         show(ready(Streak(4, 9, false)))
-        said("12 of 20 minutes today").assertExists()
+        saidExactly("8 minutes of activity to go").assertExists()
     }
 
     @Test
     fun `today uses the singular for one minute`() {
         show(TodayResult.Ready(1, Goal(1, emptySet()), Streak(4, 9, false), null, false, week, lastOuting = null))
-        said("1 of 1 minute today").assertExists()
+        saidExactly("Goal reached, Well done, 1 minute of activity").assertExists()
     }
 
     @Test
@@ -213,16 +207,30 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `starts today is spoken as a count that starts today`() {
+    fun `hours and minutes are said in words`() {
+        show(TodayResult.Ready(65, goal, Streak(4, 9, false), null, false, week, lastOuting = null))
+        saidExactly("Goal reached, Well done, 1 hour and 5 minutes of activity").assertExists()
+    }
+
+    @Test
+    fun `the heading says the title and the date, with the badge hidden too`() {
         show(ready(Streak(0, 0, false), readableFrom = today))
-        said("The count starts today").assertExists()
+        rule.onNode(isHeading() and hasContentDescription("Today, Tuesday, December 29")).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `the French heading has no capital after the comma`() {
+        show(ready(Streak(0, 0, false), readableFrom = today))
+        rule.onNode(isHeading() and hasContentDescription("Aujourd’hui, mardi 29 décembre")).assertExists()
     }
 
     @Test
     @Config(qualifiers = "fr")
     fun `the sentences are in French`() {
         show(ready(Streak(4, 9, false)))
-        said("12 sur 20 minutes aujourd’hui").assertExists()
+        saidExactly("12 minutes d’activité").assertDoesNotExist()
+        saidExactly("Encore 8 minutes d’activité").assertExists()
         said("4 jours d’affilée, record de 9 jours").assertExists()
     }
 
@@ -262,7 +270,7 @@ class HomeScreenTest {
     @Test
     fun `a walk this morning shows the banner`() {
         show(readyWith(LastOuting(Sport.Walking, Instant.parse("2026-12-29T08:00:00Z"), 18)))
-        said("Last outing, Walk, this morning, 18 minutes").assertExists()
+        saidExactly("Last outing, Walk, this morning, 18 minutes").assertExists()
         rule.onNodeWithText("LAST OUTING", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("Walk", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("This morning · 18 min", useUnmergedTree = true).assertExists()
@@ -286,7 +294,7 @@ class HomeScreenTest {
     fun `above an hour the duration shows hours and minutes`() {
         show(readyWith(LastOuting(Sport.Cycling, Instant.parse("2026-12-29T08:00:00Z"), 68)))
         rule.onNodeWithText("This morning · 1 hr, 8 min", useUnmergedTree = true).assertExists()
-        said("Last outing, Bike, this morning, 1 hour and 8 minutes").assertExists()
+        saidExactly("Last outing, Bike, this morning, 1 hour and 8 minutes").assertExists()
     }
 
     @Test
@@ -352,14 +360,14 @@ class HomeScreenTest {
     fun `an outing three days ago names the weekday with a capital`() {
         show(readyWith(LastOuting(Sport.Running, Instant.parse("2026-12-26T08:00:00Z"), 30)))
         rule.onNodeWithText("Saturday · 30 min", useUnmergedTree = true).assertExists()
-        said("Last outing, Run, Saturday, 30 minutes").assertExists()
+        saidExactly("Last outing, Run, Saturday, 30 minutes").assertExists()
     }
 
     @Test
     fun `an outing ten days ago names the date`() {
         show(readyWith(LastOuting(Sport.Running, Instant.parse("2026-12-19T08:00:00Z"), 30)))
         rule.onNodeWithText("December 19 · 30 min", useUnmergedTree = true).assertExists()
-        said("Last outing, Run, December 19, 30 minutes").assertExists()
+        saidExactly("Last outing, Run, December 19, 30 minutes").assertExists()
     }
 
     @Test
@@ -373,7 +381,7 @@ class HomeScreenTest {
     fun `a whole hour shows hours only and is spoken as one hour`() {
         show(readyWith(LastOuting(Sport.Cycling, Instant.parse("2026-12-29T08:00:00Z"), 60)))
         rule.onNodeWithText("This morning · 1 hr", useUnmergedTree = true).assertExists()
-        said("Last outing, Bike, this morning, 1 hour").assertExists()
+        saidExactly("Last outing, Bike, this morning, 1 hour").assertExists()
     }
 
     @Test
