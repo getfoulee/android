@@ -32,4 +32,12 @@ data class FouleeSpace(
     val appMarkShadow: Dp = 14.dp,
     val cardPadding: Dp = 14.dp,
     val rowTextGap: Dp = 2.dp,
+    /** Header to weekday grid of the home week, `Main.html` and iOS `RecapHomeCard`. */
+    val weekHeaderGap: Dp = 14.dp,
+    /** Brand rows of the home top, from `Main.html`. */
+    val homeTopGap: Dp = 10.dp,
+    val brandMarkHeight: Dp = 25.dp,
+    /** Ring of a kept today: stroke and distance outside the circle, iOS `WeekStripRow`. */
+    val todayRingWidth: Dp = 2.5.dp,
+    val todayRingOffset: Dp = 4.dp,
 )

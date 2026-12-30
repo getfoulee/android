@@ -111,8 +111,44 @@ class WeekSectionTest {
         rule.onNodeWithText("Mon", useUnmergedTree = true).assertExists()
     }
 
+    private fun bounds(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+    private fun chipBounds(description: String) =
+        rule.onNode(hasContentDescription(description), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
     @Test
-    fun `at 320 dp and font scale 2 the chips share one width and nothing is cut`() {
+    fun `gaps follow the target, 14 dp under the header, 8 dp under the name, 6 dp between columns`() {
+        show(keptMonday)
+        val density = rule.activity.resources.displayMetrics.density
+        val title = bounds("Ta semaine")
+        val monday = bounds("Lun")
+        assertEquals(14f, (monday.top - title.bottom) / density, 0.6f)
+        val chip = chipBounds("lundi 28")
+        assertEquals(8f, (chip.top - monday.bottom) / density, 0.6f)
+        assertEquals(6f, (chipBounds("mardi 29").left - chip.right) / density, 0.6f)
+    }
+
+    @Test
+    fun `the title and the count share their first baseline`() {
+        show(keptMonday)
+        fun baseline(text: String): Float {
+            val node = rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+            val results = mutableListOf<TextLayoutResult>()
+            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
+            return node.boundsInRoot.top + results.single().getLineBaseline(0)
+        }
+        assertEquals(baseline("Ta semaine"), baseline("1/5 jours tenus"), 1f)
+    }
+
+    @Test
+    fun `a kept today gets the ring style, another kept day does not`() {
+        val keptToday = WeekStrip.of(mapOf(tuesday to 40), goal, tuesday)
+        assertEquals(DayChipStyle.KeptToday, chipStyle(keptToday.days[1], goal))
+        assertEquals(DayChipStyle.Kept, chipStyle(keptMonday.days[0], goal))
+    }
+
+    @Test
+    fun `at 320 dp and font scale 2 the chips share one width within a pixel and nothing is cut`() {
         show(keptMonday, fontScale = 2f)
         val labels = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
             .fetchSemanticsNodes()
@@ -131,6 +167,7 @@ class WeekSectionTest {
             .filter { it.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()?.let { d -> Regex("""\p{L}+ \d+""").matches(d) } == true }
             .map { it.size.width }
         assertEquals(7, chipWidths.size)
-        assertEquals(1, chipWidths.toSet().size)
+        // The 6 dp gaps leave 40.6 dp slots: the weights round some of them up by one pixel.
+        assertTrue("chip widths $chipWidths", chipWidths.max() - chipWidths.min() <= 1)
     }
 }

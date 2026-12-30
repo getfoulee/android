@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -46,7 +47,7 @@ import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.theme.FouleeType
 
 /** One look per drawing: the week strip of the home screen, then the day choice of the goal screen. */
-enum class DayChipStyle { Kept, Today, Missed, Rest, Upcoming, Selected, Unselected }
+enum class DayChipStyle { Kept, KeptToday, Today, Missed, Rest, Upcoming, Selected, Unselected }
 
 private val GOAL_SIZE = 48.dp
 private val OUTLINE_WIDTH = 1.5.dp
@@ -64,6 +65,7 @@ private class ChipLook(
     val check: Boolean,
     val dashed: Boolean = false,
     val outlineWidth: Dp = OUTLINE_WIDTH,
+    val ring: Color? = null,
 )
 
 private fun FouleeColors.look(style: DayChipStyle, space: FouleeSpace, type: FouleeType): ChipLook {
@@ -72,6 +74,7 @@ private fun FouleeColors.look(style: DayChipStyle, space: FouleeSpace, type: Fou
     val goalText = type.callout.copy(fontWeight = FontWeight.Bold)
     return when (style) {
         DayChipStyle.Kept -> ChipLook(SolidColor(ink), background, null, week, weekText, toggle = false, check = true)
+        DayChipStyle.KeptToday -> ChipLook(SolidColor(ink), background, null, week, weekText, toggle = false, check = true, ring = pillStart)
         DayChipStyle.Today -> ChipLook(SolidColor(pillStart), pillText, null, week, weekText, toggle = false, check = false)
         DayChipStyle.Missed -> ChipLook(SolidColor(quietControl), secondaryText, null, week, weekText, toggle = false, check = false)
         DayChipStyle.Rest -> ChipLook(null, secondaryText, outline, week, weekText, toggle = false, check = false, dashed = true)
@@ -84,7 +87,7 @@ private fun FouleeColors.look(style: DayChipStyle, space: FouleeSpace, type: Fou
 
 /**
  * Round day marker, 44 dp (48 dp on the goal screen). The circle shrinks below that when the row is short, and the label
- * shrinks down to 60 %, so that seven chips fit one row at large font scales. [DayChipStyle.Kept] draws a
+ * shrinks down to 60 %, so that seven chips fit one row at large font scales. [DayChipStyle.Kept] and [DayChipStyle.KeptToday] draw a
  * check and ignores [label]. [contentDescription] is what TalkBack reads instead of [label]. Without
  * [onClick] it has no action; otherwise the touch target is 48 dp at least. A disabled chip with an [onClick] ignores taps and says so to TalkBack; without one, [enabled] has no effect. In a row, give each chip `Modifier.weight(1f)`:
  * the slots are then equal and the chip shrinks to its slot; without it the last chip gets what is left. Do not clip the row, or
@@ -113,6 +116,7 @@ fun DayChip(
             .wrapContentSize()
             .sizeIn(maxWidth = look.size, maxHeight = look.size)
             .aspectRatio(1f)
+            .then(look.ring?.let { Modifier.drawTodayRing(it, FouleeTheme.space) } ?: Modifier)
             .clip(shape)
             .then(look.fill?.let { Modifier.background(it) } ?: Modifier)
             .then(
@@ -162,4 +166,11 @@ private fun Modifier.drawDashedOutline(color: Color, strokeWidth: Dp, shape: Sha
         drawContent()
         translate(width / 2, width / 2) { drawOutline(outline, color, style = stroke) }
     }
+}
+
+/** The ring sits outside the circle, so it is drawn behind the clip, in the gap beside the chip. */
+private fun Modifier.drawTodayRing(color: Color, space: FouleeSpace): Modifier = drawBehind {
+    val width = space.todayRingWidth.toPx()
+    val outer = size.minDimension / 2 + space.todayRingOffset.toPx()
+    drawCircle(color, radius = outer - width / 2, style = Stroke(width))
 }
