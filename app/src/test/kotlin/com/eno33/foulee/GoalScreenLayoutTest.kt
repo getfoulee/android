@@ -9,7 +9,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -17,7 +19,6 @@ import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.ui.theme.FouleeTheme
-import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -91,18 +92,24 @@ class GoalScreenLayoutTest {
         assertEquals(24f, eyebrow.top - callout.bottom, 1f)
     }
 
-    private class FailingStore(private val inner: FakeGoalStore = FakeGoalStore()) : GoalStore by inner {
-        override suspend fun save(goal: Goal) = GoalSave.Failed
+    private fun assertInsideRoot(node: SemanticsNodeInteraction) {
+        // Unclipped bounds: boundsInRoot is clipped by the scroll parent and can never fail.
+        val n = node.fetchSemanticsNode()
+        val top = n.positionInRoot.y
+        val bottom = top + n.size.height
+        val rootHeight = rule.onRoot().fetchSemanticsNode().size.height
+        assertTrue("message top $top above the root", top >= 0f)
+        assertTrue("message bottom $bottom below the root ($rootHeight)", bottom <= rootHeight)
     }
 
     @Test
     fun `at font scale 2 a failed save is brought into view, again after a retry`() {
-        show(fontScale = 2f, FailingStore())
+        show(fontScale = 2f, FakeGoalStore().apply { failSaves() })
         val failure = rule.onNodeWithText("could not be saved", substring = true)
         rule.setSliderProgress(Goal.MinuteChoices.last.toFloat())
-        failure.assertIsDisplayed()
+        assertInsideRoot(failure)
         rule.onNodeWithContentDescription("Back").performScrollTo()
         rule.setSliderProgress(Goal.MinuteChoices.first.toFloat())
-        failure.assertIsDisplayed()
+        assertInsideRoot(failure)
     }
 }
