@@ -68,7 +68,7 @@ fun ValueSlider(
     val figure = snap(state.value)
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.align(Alignment.CenterHorizontally).semantics { hideFromAccessibility() }.padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("$figure", style = FouleeTheme.type.display, color = colors.ink, maxLines = 1)
+            Text("$figure", style = FouleeTheme.type.displayGoal, color = colors.ink, maxLines = 1)
             Text(
                 unitText,
                 style = FouleeTheme.type.title3.copy(fontWeight = FontWeight.Normal),

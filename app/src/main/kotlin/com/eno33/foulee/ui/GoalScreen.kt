@@ -125,7 +125,7 @@ fun GoalScreen(
                         color = colors.ink,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Text(stringResource(R.string.goal_subtitle), style = FouleeTheme.type.callout, color = colors.secondaryText)
+                    Text(stringResource(R.string.goal_subtitle), style = FouleeTheme.type.body, color = colors.secondaryText)
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) {
