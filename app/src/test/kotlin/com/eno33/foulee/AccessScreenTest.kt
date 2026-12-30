@@ -13,6 +13,16 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.performClick
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.theme.FouleeTheme
@@ -52,18 +62,78 @@ class AccessScreenTest {
     fun `every access state sits on the onboarding gutter`() {
         listOf(AccessState.Missing to "Allow access", AccessState.Unavailable to "Open Health Connect settings", AccessState.Failed to "Try again").forEach { (state, button) ->
             show(state)
-            assertEquals(24.dp, rule.onNodeWithText(button).getBoundsInRoot().left)
+            assertEquals(24.dp, rule.onNodeWithText(button).performScrollTo().getBoundsInRoot().left)
         }
     }
 
     @Test
-    fun `missing says what is read and why and fires both buttons`() {
+    fun `missing says what is read and fires both buttons`() {
         show(AccessState.Missing)
-        rule.onNodeWithText("Foulée reads your exercise sessions", substring = true).assertExists()
-        rule.onNodeWithText("minutes you moved today", substring = true).assertExists()
-        rule.onNodeWithText("Allow access").performClick()
-        rule.onNodeWithText("Open Health Connect settings").performClick()
+        rule.onNodeWithText("start, end and pauses", substring = true).assertExists()
+        rule.onNodeWithText("Allow access").performScrollTo().performClick()
+        rule.onNodeWithText("Open Health Connect").performScrollTo().performClick()
         assertEquals(listOf("ask", "settings"), calls)
+    }
+
+    @Test
+    fun `missing without a settings screen has no second pill`() {
+        show(AccessState.Missing, canOpenSettings = false)
+        rule.onNodeWithText("Allow access").assertExists()
+        rule.onNodeWithText("Open Health Connect").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the title is a heading and a row reads as one element, title then detail`() {
+        show(AccessState.Missing)
+        rule.onNode(isHeading()).assertTextContains("Let’s connect", substring = true)
+        rule.onNode(hasText("Exercise sessions") and hasText("start, end and pauses", substring = true)).assertExists()
+        rule.onNode(hasText("Your health data stays here") and hasText("Nothing leaves your phone", substring = true)).assertExists()
+    }
+
+    private fun shownTexts(): List<String> =
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            .fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }.map { it.text }
+
+    @Test
+    fun `the screen names nothing it does not read`() {
+        val forbidden = Regex("steps?|distance|route|weather|forecast|maps?", RegexOption.IGNORE_CASE)
+        for (state in listOf(AccessState.Missing, AccessState.Unavailable, AccessState.Failed)) {
+            show(state)
+            shownTexts().forEach { assertTrue("$state says \"$it\"", !forbidden.containsMatchIn(it)) }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `the French screen names nothing it does not read`() {
+        show(AccessState.Missing)
+        val forbidden = Regex("parcours|distance|météo|cartes?\\b", RegexOption.IGNORE_CASE)
+        val texts = shownTexts()
+        texts.forEach { assertTrue("says \"$it\"", !forbidden.containsMatchIn(it)) }
+        assertTrue(texts.none { it == "Pas" })
+        assertTrue(texts.any { it.startsWith("Connectons") })
+    }
+
+    @Test
+    @Config(qualifiers = "en-h915dp")
+    fun `the pills sit at the bottom edge when the content fits`() {
+        show(AccessState.Missing)
+        val rootHeight = rule.onRoot().getBoundsInRoot().bottom
+        assertEquals(rootHeight - 32.dp, rule.onNodeWithText("Open Health Connect").getBoundsInRoot().bottom)
+    }
+
+    @Test
+    fun `at font scale 2 both pills can be reached`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                    FouleeTheme { AccessScreen(AccessState.Missing, {}, {}, {}, canOpenSettings = true) }
+                }
+            }
+        }
+        rule.onNodeWithText("Open Health Connect").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Allow access").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -95,7 +165,7 @@ class AccessScreenTest {
     fun `missing is in French`() {
         show(AccessState.Missing)
         rule.onNodeWithText("Autoriser l’accès").assertExists()
-        rule.onNodeWithText("Ouvrir les paramètres de Santé Connect").assertExists()
+        rule.onNodeWithText("Ouvrir Santé Connect").assertExists()
     }
 
     @Test
@@ -121,8 +191,8 @@ class AccessScreenTest {
             rule.activity.setContentView(host)
         }
         rule.waitForIdle()
-        val title = rule.onNodeWithText("Allow access to your exercise sessions").fetchSemanticsNode().boundsInRoot
-        val lastButton = rule.onNodeWithText("Open Health Connect settings").fetchSemanticsNode().boundsInRoot
+        val title = rule.onNodeWithText("Let’s connect", substring = true).fetchSemanticsNode().boundsInRoot
+        val lastButton = rule.onNodeWithText("Open Health Connect").fetchSemanticsNode().boundsInRoot
         val rootHeight = rule.onRoot().fetchSemanticsNode().size.height
         assertTrue("title ${title.top} is under the status bar", title.top >= STATUS_BAR)
         assertTrue("button ${lastButton.bottom} is under the navigation bar", lastButton.bottom <= rootHeight - NAVIGATION_BAR)

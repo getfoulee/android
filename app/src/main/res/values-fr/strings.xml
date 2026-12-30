@@ -6,9 +6,12 @@
     <string name="privacy_local">Rien ne quitte ton téléphone. L’application n’a pas accès à Internet.</string>
     <string name="privacy_write">Foulée n’écrit jamais rien dans Santé Connect.</string>
     <string name="privacy_remove">Pour retirer l’accès, ouvre les paramètres de Santé Connect, choisis Foulée et désactive ses autorisations.</string>
-    <string name="access_missing_title">Autorise l’accès à tes séances d’exercice</string>
+    <string name="access_missing_title">Connectons\nSanté Connect</string>
     <string name="access_missing_read">Foulée lit tes séances d’exercice dans Santé Connect, avec leur début, leur fin et leurs pauses.</string>
-    <string name="access_missing_why">Elle en a besoin pour afficher tes minutes d’activité d’aujourd’hui et tes jours d’affilée. Rien ne quitte ton téléphone.</string>
+    <string name="access_missing_line">Foulée lit tes séances d’exercice pour afficher ta journée et tes jours d’affilée.</string>
+    <string name="access_row_sessions">Séances d’exercice</string>
+    <string name="access_row_privacy">Tes données de santé restent ici</string>
+    <string name="access_open">Ouvrir Santé Connect</string>
     <string name="access_allow">Autoriser l’accès</string>
     <string name="access_open_settings">Ouvrir les paramètres de Santé Connect</string>
     <string name="access_unavailable_title">Santé Connect n’est pas disponible</string>

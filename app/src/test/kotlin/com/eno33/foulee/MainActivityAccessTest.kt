@@ -6,6 +6,7 @@ import android.content.IntentFilter
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -76,7 +77,7 @@ class MainActivityAccessTest {
     @Test
     fun `allow access requests exercise sessions only`() {
         resumeWith(AccessState.Missing)
-        rule.onNodeWithText("Allow access").performClick()
+        rule.onNodeWithText("Allow access").performScrollTo().performClick()
         val started = shadowOf(rule.activity).nextStartedActivityForResult.intent
         assertEquals(
             listOf("android.permission.health.READ_EXERCISE"),
