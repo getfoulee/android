@@ -70,14 +70,17 @@ Debug build installed, an anchor stored (grant `READ_EXERCISE`, open the app onc
 ```sh
 P=com.eno33.foulee
 adb shell pm revoke $P android.permission.health.READ_EXERCISE   # and every other Foulee health permission
+adb shell am force-stop $P   # a surviving process would resume the old home screen
 adb shell am start -W -n $P/.MainActivity
-# The anchor is cleared in a coroutine after the activity is resumed: wait for the access screen text
-# (title "Let’s connect Health Connect", English locale) before reading the file, for 10 s at most.
+# The anchor is cleared in a coroutine after the activity is resumed: wait for the Missing access screen
+# (row "Exercise sessions", used by no other screen; English locale) before reading the file.
+# The dump goes to the host, so no stale file on the device can match.
+ok=
 for i in $(seq 10); do
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell grep -q "Health Connect" /sdcard/ui.xml && break
+  adb exec-out uiautomator dump /dev/tty | grep -q "Exercise sessions" && ok=1 && break
   sleep 1
 done
+[ -n "$ok" ] || echo "Missing access screen not seen after 10 tries: do not report a code bug, check the screen"
 adb shell run-as $P cat shared_prefs/history_anchor.xml          # must not contain anchor_epoch_ms
 ```
 
@@ -87,7 +90,8 @@ file means the anchor is gone too, so `cat` failing with "No such file" also pas
 `pm revoke` of a health permission: the Android versions where it works are not verified (no AOSP or Android
 developer source found). If it is refused, remove the access in the Health Connect settings and say so.
 
-Not verified on an emulator or a phone.
+Not verified on an emulator or a phone: `am start -W`, `uiautomator dump /dev/tty` through `exec-out` and the
+text match were not run on any image.
 
 ## Recents thumbnail hides health data (#216)
 
