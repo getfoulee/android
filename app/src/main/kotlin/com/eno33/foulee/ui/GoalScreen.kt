@@ -77,7 +77,7 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
 
     when (val read = shown) {
         null -> Unit
-        GoalRead.Failed -> GoalReadFailed()
+        GoalRead.Failed -> GoalReadFailed(onBack)
         is GoalRead.Read -> {
             val goal = (save as? SaveState.Saving)?.next ?: read.goal
             GoalScreen(
@@ -91,11 +91,18 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
     }
 }
 
-/** No control: nothing may be saved on top of a goal the app could not read. */
+/** Only the back button: nothing may be saved on top of a goal the app could not read. */
 @Composable
-private fun GoalReadFailed() {
+private fun GoalReadFailed(onBack: () -> Unit) {
     Surface(modifier = Modifier.fillMaxSize()) {
-        ScreenColumn(R.string.goal_title) {
+        ScreenColumn(title = null, spacing = FouleeTheme.space.sectionGap) {
+            RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
+            Text(
+                stringResource(R.string.goal_title),
+                style = FouleeTheme.type.largeTitle,
+                color = FouleeTheme.colors.ink,
+                modifier = Modifier.semantics { heading() },
+            )
             Text(stringResource(R.string.goal_read_failed), style = FouleeTheme.type.body, color = FouleeTheme.colors.danger)
         }
     }

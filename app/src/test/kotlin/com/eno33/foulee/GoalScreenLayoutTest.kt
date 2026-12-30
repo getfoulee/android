@@ -45,7 +45,7 @@ class GoalScreenLayoutTest {
         }
     }
 
-    private val slider = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+    private val slider = sliderMatcher
 
     @Test
     fun `at font scale 2 every control is reachable by scrolling and no text is cut`() {
