@@ -1,0 +1,72 @@
+package com.eno33.foulee.domain
+
+import java.text.NumberFormat
+import java.util.Locale
+
+/** A distance in metres, as stored. Only the text converts it. */
+@JvmInline
+value class Distance(val metres: Double)
+
+/** Active energy in kilocalories. */
+@JvmInline
+value class Energy(val kilocalories: Double)
+
+/** The units a figure is written in. They follow the region, never the language. */
+enum class UnitSystem {
+    Metric,
+    Us,
+
+    /** Miles like the US, chosen by the owner of the iOS app. */
+    Uk,
+    ;
+
+    companion object {
+
+        /**
+         * Same rule as iOS `UnitSystem(locale:)`: a `-u-ms-` choice wins, then the region: US, Liberia and
+         * Myanmar count in US units, the UK in UK units, everything else (or no region) is metric.
+         */
+        fun of(locale: Locale): UnitSystem = when (locale.getUnicodeLocaleType("ms")) {
+            "ussystem" -> Us
+            "uksystem" -> Uk
+            "metric" -> Metric
+            else -> when (locale.country) {
+                "US", "LR", "MM" -> Us
+                "GB" -> Uk
+                else -> Metric
+            }
+        }
+
+    }
+}
+
+/** The steps as a grouped number: "5 240" in French, "5,240" in English. */
+fun stepsText(steps: Steps, locale: Locale): String = grouped(maxOf(steps.count, 0).toLong(), locale)
+
+/** The steps against their goal, as the goal card writes it: "5 240 / 8 000 pas", "5,240 / 8,000 steps". */
+fun stepsTrackText(steps: Steps, goal: Steps, locale: Locale): String {
+    val word = if (locale.language == "fr") "pas" else "steps"
+    return "${stepsText(steps, locale)} / ${stepsText(goal, locale)} $word"
+}
+
+/** A distance in the region's unit with one decimal: "4,1 km", "2.5 mi". A bad value reads as zero. */
+fun distanceText(distance: Distance, locale: Locale): String {
+    val system = UnitSystem.of(locale)
+    val metres = distance.metres.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+    val format = NumberFormat.getNumberInstance(locale).apply {
+        minimumFractionDigits = 1
+        maximumFractionDigits = 1
+    }
+    val unit = if (system == UnitSystem.Metric) "km" else "mi"
+    return "${format.format(metres / if (system == UnitSystem.Metric) 1_000.0 else METRES_PER_MILE)} $unit"
+}
+
+/** The active energy, truncated to whole kilocalories like iOS `Int(activeCalories)`: "286 kcal". */
+fun energyText(energy: Energy, locale: Locale): String {
+    val kcal = energy.kilocalories.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+    return "${grouped(kcal.toLong(), locale)} kcal"
+}
+
+private const val METRES_PER_MILE = 1_609.344
+
+private fun grouped(value: Long, locale: Locale): String = NumberFormat.getIntegerInstance(locale).format(value)
