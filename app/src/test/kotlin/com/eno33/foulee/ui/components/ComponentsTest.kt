@@ -2,7 +2,14 @@ package com.eno33.foulee.ui.components
 
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.onRoot
+import org.robolectric.annotation.GraphicsMode
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -35,6 +42,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "fr-w412dp-h915dp-notnight-mdpi")
 class ComponentsTest {
     @get:Rule
@@ -119,6 +127,22 @@ class ComponentsTest {
         rule.onNodeWithText("OBJECTIF").assertExists()
         rule.onNodeWithText("Dedans").assertExists()
         rule.onNodeWithText("Une note").assertExists()
+    }
+
+    private fun cornerRed(shape: Shape?): Float {
+        show {
+            val box = @Composable { Box(Modifier.width(100.dp).height(60.dp)) }
+            if (shape == null) CardSection(null, null) { box() } else CardSection(null, null, shape = shape) { box() }
+        }
+        return rule.onRoot().captureToImage().toPixelMap()[5, 5].red
+    }
+
+    @Test
+    fun `card section clips at the card radius by default and at a given shape`() {
+        val default = cornerRed(null)
+        // At (5, 5) a 22 dp corner has not reached the card fill yet, a 16 dp one has.
+        assertEquals(cornerRed(RoundedCornerShape(22.dp)), default, 0f)
+        assertTrue(default != cornerRed(RoundedCornerShape(16.dp)))
     }
 
     @Test

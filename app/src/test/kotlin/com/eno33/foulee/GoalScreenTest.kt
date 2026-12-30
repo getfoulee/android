@@ -36,6 +36,9 @@ import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import java.time.DayOfWeek
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -82,6 +85,24 @@ class GoalScreenTest {
 
     private fun assertMinutes(minutes: Int) =
         assertEquals("$minutes minutes", rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+
+    @Test
+    fun `the subtitle uses the body style`() {
+        show(FakeGoalStore())
+        val results = ArrayList<TextLayoutResult>()
+        rule.onNodeWithText(rule.activity.getString(R.string.goal_subtitle)).fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action?.invoke(results).let { assertEquals(true, it) }
+        val style = results.single().layoutInput.style
+        assertEquals(17.sp, style.fontSize)
+        assertEquals(22.sp, style.lineHeight)
+        assertEquals(FontWeight.Normal, style.fontWeight)
+    }
+
+    @Test
+    fun `the back arrow mirrors in a right-to-left layout`() {
+        val xml = java.io.File("src/main/res/drawable/ic_back.xml").readText()
+        assertTrue(xml.contains("android:autoMirrored=\"true\""))
+    }
 
     @Test
     fun `fresh install shows 20 minutes and Monday to Friday`() {

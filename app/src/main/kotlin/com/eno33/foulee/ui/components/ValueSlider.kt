@@ -67,14 +67,14 @@ fun ValueSlider(
     fun snap(raw: Float) = choices.first + ((raw - choices.first) / choices.step).roundToInt() * choices.step
     val figure = snap(state.value)
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.align(Alignment.CenterHorizontally).semantics { hideFromAccessibility() }.padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("$figure", style = FouleeTheme.type.displayGoal, color = colors.ink, maxLines = 1)
+        Row(Modifier.align(Alignment.CenterHorizontally).semantics { hideFromAccessibility() }.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("$figure", style = FouleeTheme.type.displayGoal, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
             Text(
                 unitText,
                 style = FouleeTheme.type.title3.copy(fontWeight = FontWeight.Normal),
                 color = colors.secondaryText,
                 maxLines = 1,
-                modifier = Modifier.padding(bottom = 6.dp),
+                modifier = Modifier.alignByBaseline(),
             )
         }
         Slider(
@@ -108,8 +108,8 @@ fun ValueSlider(
             },
         )
         Row(Modifier.fillMaxWidth().semantics { hideFromAccessibility() }, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(minLabel, style = FouleeTheme.type.footnote, color = colors.secondaryText)
-            Text(maxLabel, style = FouleeTheme.type.footnote, color = colors.secondaryText)
+            Text(minLabel, style = FouleeTheme.type.caption, color = colors.secondaryText)
+            Text(maxLabel, style = FouleeTheme.type.caption, color = colors.secondaryText)
         }
     }
 }

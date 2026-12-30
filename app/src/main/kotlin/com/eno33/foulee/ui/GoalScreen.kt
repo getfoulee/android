@@ -143,7 +143,7 @@ fun GoalScreen(
                 }
                 Text(stringResource(R.string.goal_days_note), style = FouleeTheme.type.footnote, color = colors.secondaryText)
             }
-            CardSection(title = stringResource(R.string.goal_activity_title), footer = null) {
+            CardSection(title = stringResource(R.string.goal_activity_title), footer = null, shape = FouleeTheme.shapes.inner) {
                 ValueSlider(
                     value = goal.minutes,
                     choices = Goal.MinuteChoices,
