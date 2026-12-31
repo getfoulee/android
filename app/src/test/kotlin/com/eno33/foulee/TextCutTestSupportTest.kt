@@ -2,7 +2,9 @@ package com.eno33.foulee
 
 import androidx.activity.compose.setContent
 import com.eno33.foulee.ui.PrivacyActivity
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -13,8 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
+
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,13 +34,8 @@ class TextCutTestSupportTest {
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
     private fun assertCut(message: String) {
-        try {
-            rule.assertNoTextCut()
-        } catch (e: AssertionError) {
-            assertTrue("unexpected message: ${e.message}", e.message.orEmpty().contains(message))
-            return
-        }
-        fail("expected a failure containing \"$message\"")
+        val error = assertThrows(AssertionError::class.java) { rule.assertNoTextCut() }
+        assertTrue("unexpected message: ${error.message}", error.message.orEmpty().contains(message))
     }
 
     private val long = "A very long line of text that cannot fit in a narrow box"
@@ -58,7 +56,7 @@ class TextCutTestSupportTest {
     }
 
     @Test
-    fun `fails when a single line is wider than its node`() {
+    fun `fails when a text node reaches past its parent`() {
         rule.runOnUiThread { rule.activity.setContent { Box(Modifier.width(100.dp)) { Text(long, softWrap = false, maxLines = 1, modifier = Modifier.wrapContentWidth(align = Alignment.Start, unbounded = true)) } } }
         assertCut("cut in width")
     }
@@ -66,6 +64,24 @@ class TextCutTestSupportTest {
     @Test
     fun `fails on an ellipsized single line`() {
         rule.runOnUiThread { rule.activity.setContent { Narrow { Text(long, maxLines = 1, overflow = TextOverflow.Ellipsis) } } }
-        assertCut("cut in")
+        assertCut("cut in height")
+    }
+
+    @Test
+    fun `fails when the parent of a text reaches past its own parent`() {
+        rule.runOnUiThread { rule.activity.setContent { Box(Modifier.width(100.dp)) { Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true)) { Text(long, softWrap = false) } } } }
+        assertCut("cut in width")
+    }
+
+    @Test
+    fun `fails when a centred parent sticks out on the left`() {
+        rule.runOnUiThread { rule.activity.setContent { Box(Modifier.width(100.dp)) { Box(Modifier.wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)) { Text(long, softWrap = false) } } } }
+        assertCut("cut in width")
+    }
+
+    @Test
+    fun `passes on content that scrolls horizontally`() {
+        rule.runOnUiThread { rule.activity.setContent { Box(Modifier.width(100.dp).horizontalScroll(rememberScrollState())) { Text(long, softWrap = false) } } }
+        rule.assertNoTextCut()
     }
 }

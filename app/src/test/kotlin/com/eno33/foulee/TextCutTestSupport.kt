@@ -1,11 +1,15 @@
 package com.eno33.foulee
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.IntSize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,26 +28,42 @@ fun ComposeTestRule.textLayouts(): List<TextLayoutResult> = textNodes().map { it
 
 /**
  * Fails when any text is cut: a layout taller than its node (this also catches an ellipsized or max-lines-truncated line,
- * through `didOverflowHeight`) or a node reaching past its layout parent horizontally.
+ * through `didOverflowHeight`) or a node, or any of its ancestors, reaching past its layout parent horizontally (not below a horizontal scroll area).
  * Not checked against the node's own width: a text node is as wide as its layout, so that check can never fail
  * (seen with Robolectric and compose ui-text 1.13.1). `didOverflowWidth` is not used either: it is true for any text narrower than its box.
  * Returns the layouts so the caller can add its own checks. [expected] is the number of texts, when it matters.
  */
 fun ComposeTestRule.assertNoTextCut(expected: Int? = null): List<TextLayoutResult> {
     val nodes = textNodes()
+    val scrolled = horizontalScrollAreas()
     if (expected != null) assertEquals(expected, nodes.size) else assertTrue(nodes.isNotEmpty())
     return nodes.map { node ->
         val layout = node.textLayout()
         val text = layout.layoutInput.text
-        val coordinates = node.layoutInfo.coordinates
-        val parent = coordinates.parentLayoutCoordinates
-        if (parent != null) {
-            val left = parent.localPositionOf(coordinates, Offset.Zero).x
-            val right = left + coordinates.size.width
-            // One pixel of slack for the rounding of weighted widths.
-            assertTrue("$text cut in width: $left..$right outside 0..${parent.size.width}", left >= -1 && right <= parent.size.width + 1)
-        }
+        assertInsideAncestors(text.text, node.layoutInfo.coordinates, scrolled)
         assertFalse("$text cut in height", layout.didOverflowHeight)
         layout
+    }
+}
+
+private fun ComposeTestRule.horizontalScrollAreas(): List<Pair<Offset, IntSize>> =
+    onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .map { it.positionInRoot to it.size }
+
+/**
+ * Walks up from [start]: each layout must stay inside its parent, so a parent sticking out past a grandparent is caught too.
+ * Stops below a horizontal scroll area, whose content may legitimately be wider.
+ */
+private fun assertInsideAncestors(text: String, start: LayoutCoordinates, scrolled: List<Pair<Offset, IntSize>>) {
+    var child = start
+    while (true) {
+        val parent = child.parentLayoutCoordinates ?: return
+        if (scrolled.any { (position, size) -> size == parent.size && position == parent.positionInRoot() }) return
+        val left = parent.localPositionOf(child, Offset.Zero).x
+        val right = left + child.size.width
+        // One pixel of slack for the rounding of weighted widths.
+        assertTrue("$text cut in width: $left..$right outside 0..${parent.size.width}", left >= -1 && right <= parent.size.width + 1)
+        child = parent
     }
 }
