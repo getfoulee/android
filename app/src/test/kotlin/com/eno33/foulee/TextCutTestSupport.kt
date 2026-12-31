@@ -81,12 +81,14 @@ private fun assertInsideAncestors(text: String, start: LayoutInfo, scrolled: Lis
 }
 
 /**
- * Coordinators of a scroll area that sit inside its viewport: the innermost one and every modifier after the scrolling layout.
- * Matched by the name of that internal modifier, so a Compose rename fails here instead of silently skipping nothing.
+ * Coordinators of a scroll area that sit inside its viewport: the innermost one and every modifier after the horizontal scrolling layout.
+ * That layout is the last `ScrollingLayoutElement` (internal, matched by simple name) whose inner neighbour is wider than it:
+ * a vertical one inside it never is, one outside it is skipped by the last pick, and a lazy list has none, so everything is checked there. A Compose rename makes the scroll tests fail, not skip silently.
  */
 private fun LayoutInfo.insideScrollViewport(): List<LayoutCoordinates> {
     val infos = getModifierInfo()
-    val scrolling = infos.indexOfFirst { it.modifier.javaClass.simpleName == "ScrollingLayoutElement" }
-    assertTrue("no ScrollingLayoutElement in the modifiers of a scroll area", scrolling >= 0)
+    val inner = infos.map { it.coordinates } + coordinates
+    val scrolling = infos.indices.lastOrNull { infos[it].modifier.javaClass.simpleName == "ScrollingLayoutElement" && inner[it + 1].size.width > inner[it].size.width }
+        ?: return emptyList()
     return listOf(coordinates) + infos.drop(scrolling + 1).map { it.coordinates }
 }

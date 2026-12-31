@@ -3,6 +3,8 @@ package com.eno33.foulee
 import androidx.activity.compose.setContent
 import com.eno33.foulee.ui.PrivacyActivity
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
@@ -159,5 +161,25 @@ class TextCutTestSupportTest {
             }
         }
         rule.assertNoTextCut()
+    }
+
+    @Test
+    fun `passes on a lazy row that fits`() {
+        rule.runOnUiThread {
+            rule.activity.setContent { Narrow { LazyRow(Modifier.fillMaxWidth()) { item { Text("Short") } } } }
+        }
+        rule.assertNoTextCut()
+    }
+
+    @Test
+    fun `fails on a horizontal scroll area sticking out under a vertical scroll`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                Narrow {
+                    Box(Modifier.verticalScroll(rememberScrollState()).requiredWidth(300.dp).horizontalScroll(rememberScrollState())) { Text(long, softWrap = false) }
+                }
+            }
+        }
+        assertCut("cut in width")
     }
 }
