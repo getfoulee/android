@@ -26,7 +26,7 @@ fun ComposeTestRule.textLayouts(): List<TextLayoutResult> = textNodes().map { it
 
 /**
  * Fails when any text is cut: a layout taller than its node (this also catches an ellipsized or max-lines-truncated line,
- * through `didOverflowHeight`) or a node, or any of its ancestors, reaching past its layout parent horizontally (not below a horizontal scroll area).
+ * through `didOverflowHeight`) or a node, or any of its ancestors, reaching past its layout parent horizontally (except a scroll area's content against the scroll area).
  * Not checked against the node's own width: a text node is as wide as its layout, so that check can never fail
  * (seen with Robolectric and compose ui-text 1.13.1). `didOverflowWidth` is not used either: it is true for any text narrower than its box.
  * Returns the layouts so the caller can add its own checks. [expected] is the number of texts, when it matters.
@@ -51,15 +51,20 @@ private fun ComposeTestRule.horizontalScrollAreas(): List<LayoutInfo> =
 
 /**
  * Walks up from [start]: each layout must stay inside its parent, so a parent sticking out past a grandparent is caught too.
- * Stops below a horizontal scroll area (matched by layout node identity), whose content may legitimately be wider.
+ * Skips only the step from content to a horizontal scroll area (matched by layout node identity), whose content may legitimately be wider;
+ * the scroll area itself is still checked against its own parents.
  */
 private fun assertInsideAncestors(text: String, start: LayoutInfo, scrolled: List<LayoutInfo>) {
     var child = start
     while (true) {
         val parent = child.parentInfo ?: return
-        if (scrolled.any { it === parent }) return
+        if (scrolled.any { it === parent }) {
+            child = parent
+            continue
+        }
         val left = parent.coordinates.localPositionOf(child.coordinates, Offset.Zero).x
-        val right = left + child.coordinates.size.width
+        // A scroll area's inner coordinates are as wide as its content: its own width is the outer one.
+        val right = left + if (scrolled.any { it === child }) child.width else child.coordinates.size.width
         // One pixel of slack for the rounding of weighted widths.
         assertTrue("$text cut in width: $left..$right outside 0..${parent.coordinates.size.width}", left >= -1 && right <= parent.coordinates.size.width + 1)
         child = parent

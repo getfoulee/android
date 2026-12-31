@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,5 +84,15 @@ class TextCutTestSupportTest {
     fun `passes on content that scrolls horizontally`() {
         rule.runOnUiThread { rule.activity.setContent { Box(Modifier.width(100.dp).horizontalScroll(rememberScrollState())) { Text(long, softWrap = false) } } }
         rule.assertNoTextCut()
+    }
+
+    @Test
+    fun `fails on a horizontal scroll area sticking out of its parent`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                Box(Modifier.width(100.dp)) { Box(Modifier.requiredWidth(300.dp).horizontalScroll(rememberScrollState())) { Text(long, softWrap = false) } }
+            }
+        }
+        assertCut("cut in width")
     }
 }
