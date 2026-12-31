@@ -87,6 +87,9 @@ class ValueSliderTest {
         rule.onNode(slider).performTouchInput { down(Offset(centerX, centerY)); moveTo(Offset(right - 1f, centerY)) }
         rule.onNodeWithText("<10000>").assertIsDisplayed()
         assertEquals("<10000> steps", rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        assertEquals(emptyList<Int>(), calls)
+        rule.onNode(slider).performTouchInput { up() }
+        assertEquals(listOf(10000), calls)
     }
 
     @Test

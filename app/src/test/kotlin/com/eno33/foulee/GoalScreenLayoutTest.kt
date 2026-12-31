@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
@@ -54,14 +56,18 @@ class GoalScreenLayoutTest {
     private val slider = sliderMatcher and hasContentDescription("Daily goal")
 
     @Test
-    fun `at font scale 2 every control is reachable by scrolling and no text is cut`() = assertEveryControlReachableAtScale2(FakeGoalStore())
+    fun `at font scale 2 every control is reachable by scrolling and no text is cut`() = assertEveryControlReachableAtScale2(FakeGoalStore(), "6,000")
 
     @Test
     fun `at font scale 2 the widest steps figure is reachable and not cut`() =
-        assertEveryControlReachableAtScale2(FakeGoalStore(Goal.Default.copy(steps = Steps(Goal.StepChoices.last))))
+        assertEveryControlReachableAtScale2(FakeGoalStore(Goal.Default.copy(steps = Steps(Goal.StepChoices.last))), "15,000")
 
-    private fun assertEveryControlReachableAtScale2(store: GoalStore) {
+    private fun assertEveryControlReachableAtScale2(store: GoalStore, figure: String) {
         show(fontScale = 2f, store)
+        // The end label can show the same number, so the spoken value proves which goal is laid out.
+        val spoken = rule.onNode(sliderMatcher and hasContentDescription("Step goal")).fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        assertEquals("$figure steps", spoken)
+        rule.onAllNodesWithText(figure, useUnmergedTree = true).onFirst().performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("Back").performScrollTo().assertIsDisplayed()
         DayOfWeek.entries.forEach {
             rule.onNodeWithContentDescription(it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)).performScrollTo().assertIsDisplayed()
@@ -78,7 +84,11 @@ class GoalScreenLayoutTest {
             assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
             val layout = results.single()
             val text = layout.layoutInput.text
-            assertTrue("text $text cut in width", layout.size.width <= node.size.width)
+            // size always equals the node size: compare with the unconstrained width instead.
+            // shortcut: single-line texts only, upgrade when a wrapped text must be checked.
+            if (layout.lineCount == 1) {
+                assertTrue("text $text cut in width", layout.multiParagraph.intrinsics.maxIntrinsicWidth <= layout.size.width + 0.5f)
+            }
             assertTrue("text $text cut in height", layout.size.height <= node.size.height)
         }
     }
