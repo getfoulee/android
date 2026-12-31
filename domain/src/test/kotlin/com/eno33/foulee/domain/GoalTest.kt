@@ -1,6 +1,7 @@
 package com.eno33.foulee.domain
 
 import java.time.DayOfWeek
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -40,24 +41,32 @@ class GoalTest {
 
     @Test
     fun `a rest day is moved on with any minute`() {
-        assertTrue(movedOnRestDay(1, null, Goal.Default))
-        assertTrue(movedOnRestDay(1, Steps(0), Goal.Default))
+        assertTrue(movedOnRestDay(1, null, Goal.Default, saturday))
+        assertTrue(movedOnRestDay(1, Steps(0), Goal.Default, saturday))
     }
 
     @Test
     fun `a rest day is moved on with steps at or above the goal`() {
-        assertTrue(movedOnRestDay(0, Steps(6_000), Goal.Default))
-        assertTrue(movedOnRestDay(0, Steps(9_000), Goal.Default))
+        assertTrue(movedOnRestDay(0, Steps(6_000), Goal.Default, saturday))
+        assertTrue(movedOnRestDay(0, Steps(9_000), Goal.Default, saturday))
     }
 
     @Test
     fun `a rest day is not moved on with no minute and steps unknown or under the goal`() {
-        assertFalse(movedOnRestDay(0, null, Goal.Default))
-        assertFalse(movedOnRestDay(0, Steps(5_999), Goal.Default))
+        assertFalse(movedOnRestDay(0, null, Goal.Default, saturday))
+        assertFalse(movedOnRestDay(0, Steps(5_999), Goal.Default, saturday))
     }
 
     @Test
     fun `a zero steps goal is never reached`() {
-        assertFalse(movedOnRestDay(0, Steps(100), Goal(20, emptySet(), Steps(0))))
+        assertFalse(movedOnRestDay(0, Steps(100), Goal(20, setOf(DayOfWeek.MONDAY), Steps(0)), saturday))
     }
+
+    @Test
+    fun `an active day is never a rest day moved on`() {
+        assertFalse(movedOnRestDay(30, Steps(9_000), Goal.Default, monday))
+    }
+
+    private val saturday = LocalDate.of(2026, 12, 26)
+    private val monday = LocalDate.of(2026, 12, 28)
 }

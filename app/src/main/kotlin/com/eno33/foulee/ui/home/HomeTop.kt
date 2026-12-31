@@ -26,8 +26,6 @@ import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.movedOnRestDay
 import com.eno33.foulee.domain.stepsText
-import com.eno33.foulee.domain.stepsTrackText
-import com.eno33.foulee.domain.stepsTrackUnknownText
 import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.ui.components.DayHero
 import com.eno33.foulee.ui.components.HeroTrack
@@ -109,7 +107,7 @@ private fun Hero(minutes: Int, goal: Goal, today: LocalDate, steps: Reading<Step
         }
         !goal.isActive(today) -> {
             title = stringResource(R.string.home_hero_rest)
-            val moved = movedOnRestDay(minutes, (steps as? Reading.Value)?.value, goal)
+            val moved = movedOnRestDay(minutes, (steps as? Reading.Value)?.value, goal, today)
             line = stringResource(if (moved) R.string.home_hero_rest_moved_line else R.string.home_hero_rest_line)
             spoken = stringResource(R.string.home_spoken_pair, title, line)
         }
@@ -146,7 +144,7 @@ private fun stepsTrack(steps: Reading<Steps>?, goal: Goal): HeroTrack {
         is Reading.Value -> knownStepsTrack(steps.value, goal, locale, name, color)
         Reading.NoData -> knownStepsTrack(Steps(0), goal, locale, name, color)
         Reading.Refused, Reading.Unavailable, Reading.Failed, null -> HeroTrack(
-            stepsTrackUnknownText(goal.steps, locale),
+            stringResource(R.string.home_steps_track, stringResource(R.string.home_figure_unknown), stepsText(goal.steps, locale)),
             0f, color, name, stringResource(R.string.home_steps_unavailable),
         )
     }
@@ -156,7 +154,7 @@ private fun stepsTrack(steps: Reading<Steps>?, goal: Goal): HeroTrack {
 private fun knownStepsTrack(known: Steps, goal: Goal, locale: Locale, name: String, color: Color): HeroTrack {
     val progress = if (goal.steps.count > 0) known.count.toFloat() / goal.steps.count else 0f
     return HeroTrack(
-        stepsTrackText(known, goal.steps, locale), progress, color, name,
+        stringResource(R.string.home_steps_track, stepsText(known, locale), stepsText(goal.steps, locale)), progress, color, name,
         stringResource(R.string.home_steps_spoken, stepsText(known, locale), stepsText(goal.steps, locale)),
     )
 }
