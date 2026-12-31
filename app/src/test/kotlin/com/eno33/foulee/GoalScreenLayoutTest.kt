@@ -3,9 +3,7 @@ package com.eno33.foulee
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -16,12 +14,12 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Steps
+import com.eno33.foulee.domain.stepsText
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.GoalStore
 import java.time.DayOfWeek
@@ -55,42 +53,51 @@ class GoalScreenLayoutTest {
 
     private val slider = sliderMatcher and hasContentDescription("Daily goal")
 
+    /** The texts the layout checks look for, in one language. */
+    private class Words(
+        val locale: Locale,
+        val back: String,
+        val daily: String,
+        val steps: String,
+        val stepsUnit: String,
+        val minutes: String,
+        val footer: String,
+    )
+
+    private val english = Words(Locale.ENGLISH, "Back", "Daily goal", "Step goal", "steps", "minutes", "Counted all day")
+    private val french = Words(Locale.FRENCH, "Retour", "Objectif quotidien", "Objectif de pas", "pas", "minutes", "Comptés toute la journée")
+
     @Test
-    fun `at font scale 2 every control is reachable by scrolling and no text is cut`() = assertEveryControlReachableAtScale2(FakeGoalStore(), "6,000")
+    fun `at font scale 2 every control is reachable by scrolling and no text is cut`() =
+        assertEveryControlReachableAtScale2(FakeGoalStore(), english, Goal.Default.steps.count)
 
     @Test
     fun `at font scale 2 the widest steps figure is reachable and not cut`() =
-        assertEveryControlReachableAtScale2(FakeGoalStore(Goal.Default.copy(steps = Steps(Goal.StepChoices.last))), "15,000")
+        assertEveryControlReachableAtScale2(FakeGoalStore(Goal.Default.copy(steps = Steps(Goal.StepChoices.last))), english, Goal.StepChoices.last)
 
-    private fun assertEveryControlReachableAtScale2(store: GoalStore, figure: String) {
+    @Test
+    @Config(qualifiers = "fr-w412dp-h500dp-notnight-mdpi")
+    fun `at font scale 2 the widest steps figure is reachable and not cut in French`() =
+        assertEveryControlReachableAtScale2(FakeGoalStore(Goal.Default.copy(steps = Steps(Goal.StepChoices.last))), french, Goal.StepChoices.last)
+
+    private fun assertEveryControlReachableAtScale2(store: GoalStore, words: Words, stepCount: Int) {
         show(fontScale = 2f, store)
+        // The figure as the app writes it: the French grouping separator is not a plain space.
+        val figure = stepsText(Steps(stepCount), words.locale)
+        val stepSlider = sliderMatcher and hasContentDescription(words.steps)
         // The end label can show the same number, so the spoken value proves which goal is laid out.
-        val spoken = rule.onNode(sliderMatcher and hasContentDescription("Step goal")).fetchSemanticsNode().config[SemanticsProperties.StateDescription]
-        assertEquals("$figure steps", spoken)
+        val spoken = rule.onNode(stepSlider).fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        assertEquals("$figure ${words.stepsUnit}", spoken)
         rule.onAllNodesWithText(figure, useUnmergedTree = true).onFirst().performScrollTo().assertIsDisplayed()
-        rule.onNodeWithContentDescription("Back").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription(words.back).performScrollTo().assertIsDisplayed()
         DayOfWeek.entries.forEach {
-            rule.onNodeWithContentDescription(it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)).performScrollTo().assertIsDisplayed()
+            rule.onNodeWithContentDescription(it.getDisplayName(TextStyle.FULL, words.locale)).performScrollTo().assertIsDisplayed()
         }
-        rule.onNode(slider).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("minutes", substring = true, ignoreCase = true).performScrollTo().assertIsDisplayed()
-        rule.onNode(sliderMatcher and hasContentDescription("Step goal")).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Counted all day", substring = true).performScrollTo().assertIsDisplayed()
-        val texts = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
-            .fetchSemanticsNodes()
-        assertTrue(texts.isNotEmpty())
-        for (node in texts) {
-            val results = mutableListOf<TextLayoutResult>()
-            assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) ?: false)
-            val layout = results.single()
-            val text = layout.layoutInput.text
-            // size always equals the node size: compare with the unconstrained width instead.
-            // shortcut: single-line texts only, upgrade when a wrapped text must be checked.
-            if (layout.lineCount == 1) {
-                assertTrue("text $text cut in width", layout.multiParagraph.intrinsics.maxIntrinsicWidth <= layout.size.width + 0.5f)
-            }
-            assertTrue("text $text cut in height", layout.size.height <= node.size.height)
-        }
+        rule.onNode(sliderMatcher and hasContentDescription(words.daily)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(words.minutes, substring = true, ignoreCase = true).performScrollTo().assertIsDisplayed()
+        rule.onNode(stepSlider).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(words.footer, substring = true).performScrollTo().assertIsDisplayed()
+        rule.assertNoTextCut()
     }
 
     @Test
