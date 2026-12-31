@@ -1,6 +1,7 @@
 package com.eno33.foulee
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.LayoutInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -51,8 +52,10 @@ private fun ComposeTestRule.horizontalScrollAreas(): List<LayoutInfo> =
 
 /**
  * Walks up from [start]: each layout must stay inside its parent, so a parent sticking out past a grandparent is caught too.
- * Skips only the step from content to a horizontal scroll area (matched by layout node identity), whose content may legitimately be wider;
- * the scroll area itself is still checked against its own parents.
+ * Every coordinator of a node, from its innermost to its outermost, is measured in the parent's frame with its own position and size,
+ * so padding, scroll offset and scroll direction cannot skew the result.
+ * Skips the step from content to a horizontal scroll area (matched by layout node identity), whose content may legitimately be wider,
+ * and the innermost coordinator of the scroll area itself, which is as wide as its content.
  */
 private fun assertInsideAncestors(text: String, start: LayoutInfo, scrolled: List<LayoutInfo>) {
     var child = start
@@ -62,11 +65,17 @@ private fun assertInsideAncestors(text: String, start: LayoutInfo, scrolled: Lis
             child = parent
             continue
         }
-        val left = parent.coordinates.localPositionOf(child.coordinates, Offset.Zero).x
-        // A scroll area's inner coordinates are as wide as its content: its own width is the outer one.
-        val right = left + if (scrolled.any { it === child }) child.width else child.coordinates.size.width
-        // One pixel of slack for the rounding of weighted widths.
-        assertTrue("$text cut in width: $left..$right outside 0..${parent.coordinates.size.width}", left >= -1 && right <= parent.coordinates.size.width + 1)
+        val skipInnermost = scrolled.any { it === child }
+        var coordinator: LayoutCoordinates? = child.coordinates
+        while (coordinator != null && coordinator !== parent.coordinates) {
+            if (!(skipInnermost && coordinator === child.coordinates)) {
+                val left = parent.coordinates.localPositionOf(coordinator, Offset.Zero).x
+                val right = left + coordinator.size.width
+                // One pixel of slack for the rounding of weighted widths.
+                assertTrue("$text cut in width: $left..$right outside 0..${parent.coordinates.size.width}", left >= -1 && right <= parent.coordinates.size.width + 1)
+            }
+            coordinator = coordinator.parentCoordinates
+        }
         child = parent
     }
 }

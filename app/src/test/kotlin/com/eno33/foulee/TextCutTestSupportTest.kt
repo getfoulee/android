@@ -5,7 +5,9 @@ import com.eno33.foulee.ui.PrivacyActivity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -91,6 +93,49 @@ class TextCutTestSupportTest {
         rule.runOnUiThread {
             rule.activity.setContent {
                 Box(Modifier.width(100.dp)) { Box(Modifier.requiredWidth(300.dp).horizontalScroll(rememberScrollState())) { Text(long, softWrap = false) } }
+            }
+        }
+        assertCut("cut in width")
+    }
+
+
+    @Test
+    fun `passes on a padded horizontal scroll area that fits`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                Box(Modifier.width(100.dp)) { Box(Modifier.fillMaxWidth().padding(start = 16.dp).horizontalScroll(rememberScrollState())) { Text(long, softWrap = false) } }
+            }
+        }
+        rule.assertNoTextCut()
+    }
+
+    @Test
+    fun `passes on a horizontal scroll area scrolled away from the start`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                Box(Modifier.width(100.dp)) { Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(initial = 50))) { Text(long, softWrap = false) } }
+            }
+        }
+        rule.assertNoTextCut()
+    }
+
+    @Test
+    fun `passes on a reversed horizontal scroll area that fits`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                Box(Modifier.width(100.dp)) { Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), reverseScrolling = true)) { Text(long, softWrap = false) } }
+            }
+        }
+        rule.assertNoTextCut()
+    }
+
+    @Test
+    fun `fails on a horizontal scroll area sticking out on the right only`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                Box(Modifier.width(100.dp)) {
+                    Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(300.dp).horizontalScroll(rememberScrollState())) { Text(long, softWrap = false) }
+                }
             }
         }
         assertCut("cut in width")
