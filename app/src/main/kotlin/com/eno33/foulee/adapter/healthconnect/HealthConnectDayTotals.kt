@@ -33,7 +33,7 @@ internal class HealthConnectDayTotals(
     private val isAvailable: () -> Boolean,
 ) : DayTotals {
     override suspend fun steps(day: LocalDay): Reading<Steps> =
-        read(day, aggregates::steps) { Steps(it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()) }
+        read(day, aggregates::steps) { Steps(it.coerceIn(0, Int.MAX_VALUE.toLong()).toInt()) }
 
     override suspend fun distance(day: LocalDay): Reading<Distance> = read(day, aggregates::distanceMetres, ::Distance)
 
@@ -67,9 +67,9 @@ internal class HealthConnectDayTotals(
 }
 
 /** Forwards to Health Connect and nothing else: to be checked on an emulator (docs/knowledge/EMULATOR_CHECKS.md), not by unit tests. */
-internal class ClientDayAggregates(private val client: HealthConnectClient) : DayAggregates {
+internal class ClientDayAggregates(private val client: () -> HealthConnectClient) : DayAggregates {
     private suspend fun <T : Any> total(metric: AggregateMetric<T>, from: Instant, until: Instant): T? =
-        client.aggregate(AggregateRequest(setOf(metric), TimeRangeFilter.between(from, until)))[metric]
+        client().aggregate(AggregateRequest(setOf(metric), TimeRangeFilter.between(from, until)))[metric]
 
     override suspend fun steps(from: Instant, until: Instant) = total(StepsRecord.COUNT_TOTAL, from, until)
 
@@ -84,14 +84,5 @@ fun healthConnectDayTotals(context: Context): DayTotals {
     val app = context.applicationContext
     val available = { HealthConnectClient.getSdkStatus(app) == HealthConnectClient.SDK_AVAILABLE }
     // Built on each read, and only when available: getOrCreate would throw otherwise.
-    val aggregates = object : DayAggregates {
-        private fun client() = ClientDayAggregates(HealthConnectClient.getOrCreate(app))
-
-        override suspend fun steps(from: Instant, until: Instant) = client().steps(from, until)
-
-        override suspend fun distanceMetres(from: Instant, until: Instant) = client().distanceMetres(from, until)
-
-        override suspend fun activeKilocalories(from: Instant, until: Instant) = client().activeKilocalories(from, until)
-    }
-    return HealthConnectDayTotals(aggregates, available)
+    return HealthConnectDayTotals(ClientDayAggregates { HealthConnectClient.getOrCreate(app) }, available)
 }

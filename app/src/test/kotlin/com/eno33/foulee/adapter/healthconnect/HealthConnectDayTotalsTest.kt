@@ -113,6 +113,12 @@ class HealthConnectDayTotalsTest {
     }
 
     @Test
+    fun `a negative step count is clamped to zero`() {
+        val (s, _, _) = all(Fake(steps = { -5L }))
+        assertEquals(Reading.Value(Steps(0)), s)
+    }
+
+    @Test
     fun `unavailable never calls the seam`() {
         val fake = Fake()
         val (s, d, e) = all(fake, available = false)
