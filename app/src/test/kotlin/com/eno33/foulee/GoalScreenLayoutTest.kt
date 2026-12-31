@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Density
 import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.GoalStore
 import java.time.DayOfWeek
@@ -53,8 +54,14 @@ class GoalScreenLayoutTest {
     private val slider = sliderMatcher and hasContentDescription("Daily goal")
 
     @Test
-    fun `at font scale 2 every control is reachable by scrolling and no text is cut`() {
-        show(fontScale = 2f)
+    fun `at font scale 2 every control is reachable by scrolling and no text is cut`() = assertEveryControlReachableAtScale2(FakeGoalStore())
+
+    @Test
+    fun `at font scale 2 the widest steps figure is reachable and not cut`() =
+        assertEveryControlReachableAtScale2(FakeGoalStore(Goal.Default.copy(steps = Steps(Goal.StepChoices.last))))
+
+    private fun assertEveryControlReachableAtScale2(store: GoalStore) {
+        show(fontScale = 2f, store)
         rule.onNodeWithContentDescription("Back").performScrollTo().assertIsDisplayed()
         DayOfWeek.entries.forEach {
             rule.onNodeWithContentDescription(it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)).performScrollTo().assertIsDisplayed()
