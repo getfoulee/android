@@ -4,13 +4,16 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.domain.Streak
+import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.domain.WeekStrip
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.ui.PrivacyActivity
@@ -42,12 +45,12 @@ class HomeTopTest {
     private val week = WeekStrip.of(emptyMap(), goal, tuesday)
     private val calls = mutableListOf<String>()
 
-    private fun show(result: TodayResult, today: LocalDate = tuesday) = rule.runOnUiThread {
+    private fun show(result: TodayResult, today: LocalDate = tuesday, steps: Reading<Steps>? = null) = rule.runOnUiThread {
         rule.activity.setContent {
             FouleeTheme {
                 HomeScreen(
                     result, today, ZoneOffset.UTC, onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {},
-                    onOpenGoal = { calls += "goal" }, canOpenSettings = true,
+                    onOpenGoal = { calls += "goal" }, canOpenSettings = true, steps = steps,
                 )
             }
         }
@@ -162,5 +165,82 @@ class HomeTopTest {
     fun `the heading says the date after the title, in lower case`() {
         show(ready(5, Streak(0, 0, false), readableFrom = tuesday))
         rule.onNode(isHeading() and hasContentDescription("Aujourd’hui, mardi 29 décembre"), useUnmergedTree = true).assertExists()
+    }
+
+    private val stepsGoal = Goal(30, weekdays, Steps(8_000))
+    private val unknown = "— / 8 000 pas"
+
+    private fun assertStepsTrack(label: String, spoken: String) {
+        text(label).assertExists()
+        rule.onNode(hasContentDescription("Pas") and hasStateDescription(spoken), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `the steps track sits under the minutes track`() {
+        show(ready(18, Streak(12, 12, false), goal = stepsGoal), steps = Reading.Value(Steps(5_240)))
+        text("18 / 30 min").assertExists()
+        assertStepsTrack("5 240 / 8 000 pas", "5 240 sur 8 000")
+    }
+
+    @Test
+    fun `a first day shows the steps track`() {
+        show(TodayResult.NothingRecorded(stepsGoal, tuesday, canAskWhole = false, week = week), steps = Reading.Value(Steps(1_200)))
+        assertStepsTrack("1 200 / 8 000 pas", "1 200 sur 8 000")
+    }
+
+    @Test
+    fun `no data reads zero steps`() {
+        show(ready(18, Streak(12, 12, false), goal = stepsGoal), steps = Reading.NoData)
+        assertStepsTrack("0 / 8 000 pas", "0 sur 8 000")
+    }
+
+    @Test
+    fun `a refused, unavailable, failed or unanswered read is unknown and leaves the rest unchanged`() {
+        listOf(Reading.Refused, Reading.Unavailable, Reading.Failed, null).forEach { steps ->
+            show(ready(18, Streak(12, 12, false), goal = stepsGoal), steps = steps)
+            assertStepsTrack(unknown, "indisponible")
+            listOf("12 j", "Encore 12 min", "18 / 30 min").forEach { text(it).assertExists() }
+        }
+    }
+
+    @Test
+    fun `a rest day with the steps goal reached says well done`() {
+        show(ready(0, Streak(3, 3, false), goal = stepsGoal), today = LocalDate.of(2026, 12, 27), steps = Reading.Value(Steps(8_000)))
+        text("Pas de séance prévue, et tu bouges quand même : bravo.").assertExists()
+    }
+
+    @Test
+    fun `a rest day with unknown steps says the plain line`() {
+        show(ready(0, Streak(3, 3, false), goal = stepsGoal), today = LocalDate.of(2026, 12, 27), steps = Reading.Refused)
+        text("Pas de séance prévue aujourd’hui — profite de ta pause.").assertExists()
+    }
+
+    @Test
+    fun `the steps track follows the resources language, not the first device locale`() {
+        val devices = android.os.LocaleList(java.util.Locale.GERMANY, java.util.Locale.FRANCE)
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                val configuration = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current)
+                configuration.setLocales(devices)
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalConfiguration provides configuration) {
+                    FouleeTheme {
+                        HomeScreen(
+                            ready(18, Streak(12, 12, false), goal = stepsGoal), tuesday, ZoneOffset.UTC, onRetry = {}, onAsk = {},
+                            onAskWhole = {}, onOpenSettings = {}, onOpenGoal = {}, canOpenSettings = true,
+                            steps = Reading.Value(Steps(5_240)),
+                        )
+                    }
+                }
+            }
+        }
+        text("5\u202f240 / 8\u202f000 pas").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `english steps track`() {
+        show(ready(18, Streak(12, 12, false), goal = stepsGoal), steps = Reading.Value(Steps(5_240)))
+        text("5,240 / 8,000 steps").assertExists()
+        rule.onNode(hasContentDescription("Steps") and hasStateDescription("5,240 of 8,000"), useUnmergedTree = true).assertExists()
     }
 }
