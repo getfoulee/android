@@ -13,6 +13,12 @@ class DayFiguresTest {
     private fun km(metres: Double, locale: String) = distanceText(Distance(metres), tag(locale))
 
     @Test
+    fun `miles divide kilometres by the mile length like iOS so a tie rounds the same`() {
+        // metres / 1609.344 gives 68.75 (rounds to 68.8), (metres / 1000) / 1.609344 gives 68.74999999999999
+        assertEquals("68.7 mi", km(110642.4, "en-US"))
+    }
+
+    @Test
     fun `a bad distance reads as zero`() {
         for (value in bad) assertEquals("0,0 km", distanceText(Distance(value), french))
     }
