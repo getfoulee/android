@@ -37,3 +37,10 @@ data class Goal(val minutes: Int, private val chosenDays: Set<DayOfWeek>, val st
         )
     }
 }
+
+/**
+ * Same rule as iOS `TodaySnapshot.movedOnRestDay`, once the day is known to be a rest day: any minute, or the
+ * steps goal reached. `null` steps are unknown and count as not reached.
+ */
+fun movedOnRestDay(minutes: Int, steps: Steps?, goal: Goal): Boolean =
+    minutes > 0 || (steps != null && goal.reachesSteps(steps))

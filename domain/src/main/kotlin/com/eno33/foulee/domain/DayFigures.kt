@@ -46,10 +46,13 @@ enum class UnitSystem {
 fun stepsText(steps: Steps, locale: Locale): String = grouped(maxOf(steps.count, 0).toLong(), locale)
 
 /** The steps against their goal, as the goal card writes it: "5 240 / 8 000 pas", "5,240 / 8,000 steps". */
-fun stepsTrackText(steps: Steps, goal: Steps, locale: Locale): String {
-    val word = if (locale.language == "fr") "pas" else "steps"
-    return "${stepsText(steps, locale)} / ${stepsText(goal, locale)} $word"
-}
+fun stepsTrackText(steps: Steps, goal: Steps, locale: Locale): String =
+    "${stepsText(steps, locale)} / ${stepsText(goal, locale)} ${stepsWord(locale)}"
+
+/** The same track when the steps are unknown (never 0, ADR 0011): "— / 8 000 pas". */
+fun stepsTrackUnknownText(goal: Steps, locale: Locale): String = "— / ${stepsText(goal, locale)} ${stepsWord(locale)}"
+
+private fun stepsWord(locale: Locale): String = if (locale.language == "fr") "pas" else "steps"
 
 /**
  * A distance in the region's unit with one decimal: "4,1 km", "2.5 mi". A bad value reads as zero.
