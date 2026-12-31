@@ -73,6 +73,25 @@ class ValueSliderTest {
     }
 
     @Test
+    fun `figureText writes the shown figure and the state description`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                FouleeTheme {
+                    Box(Modifier.width(372.dp)) {
+                        ValueSlider(
+                            value = 8000, choices = 2000..10000 step 2000, unitText = "steps",
+                            label = "Objectif", minLabel = "2k", maxLabel = "10k", color = Color.Red,
+                            onChange = {}, figureText = { "<$it>" },
+                        )
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("<8000>").assertIsDisplayed()
+        assertEquals("<8000> steps", rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+    }
+
+    @Test
     fun `shows the figure, the unit and the end labels`() {
         show(30)
         rule.onNodeWithText("30").assertIsDisplayed()

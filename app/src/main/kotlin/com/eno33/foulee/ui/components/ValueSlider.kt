@@ -67,9 +67,10 @@ fun ValueSlider(
     val state = remember(choices, value) { SliderState(value.toFloat(), steps - 1, choices.first.toFloat()..choices.last.toFloat()) }
     fun snap(raw: Float) = choices.first + ((raw - choices.first) / choices.step).roundToInt() * choices.step
     val figure = snap(state.value)
+    val shownFigure = figureText(figure)
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.align(Alignment.CenterHorizontally).semantics { hideFromAccessibility() }.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(figureText(figure), style = FouleeTheme.type.displayGoal, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
+            Text(shownFigure, style = FouleeTheme.type.displayGoal, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
             Text(
                 unitText,
                 style = FouleeTheme.type.title3.copy(fontWeight = FontWeight.Normal),
@@ -88,7 +89,7 @@ fun ValueSlider(
             },
             modifier = Modifier.fillMaxWidth().semantics {
                 contentDescription = label
-                stateDescription = "${figureText(figure)} $unitText"
+                stateDescription = "$shownFigure $unitText"
             },
             enabled = enabled,
             colors = sliderColors,

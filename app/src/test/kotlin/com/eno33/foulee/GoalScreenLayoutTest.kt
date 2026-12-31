@@ -61,6 +61,8 @@ class GoalScreenLayoutTest {
         }
         rule.onNode(slider).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("minutes", substring = true, ignoreCase = true).performScrollTo().assertIsDisplayed()
+        rule.onNode(sliderMatcher and hasContentDescription("Step goal")).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Counted all day", substring = true).performScrollTo().assertIsDisplayed()
         val texts = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
             .fetchSemanticsNodes()
         assertTrue(texts.isNotEmpty())

@@ -89,7 +89,7 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
                 (save as? SaveState.Failed)?.attempt,
                 onBack = onBack,
                 onMinutes = { change(goal.copy(minutes = it)) },
-                onSteps = { change(goal.copy(steps = Steps(it))) },
+                onSteps = { change(goal.copy(steps = it)) },
                 onToggle = { change(goal.copy(chosenDays = goal.activeDays.toggling(it, keepingOne = true))) },
             )
         }
@@ -131,7 +131,7 @@ fun GoalScreen(
     failure: Int?,
     onBack: () -> Unit,
     onMinutes: (Int) -> Unit,
-    onSteps: (Int) -> Unit,
+    onSteps: (Steps) -> Unit,
     onToggle: (DayOfWeek) -> Unit,
 ) {
     val locale = appLocale()
@@ -180,7 +180,7 @@ fun GoalScreen(
                     minLabel = stepsText(Steps(Goal.StepChoices.first), locale),
                     maxLabel = stepsText(Steps(Goal.StepChoices.last), locale),
                     color = colors.steps,
-                    onChange = onSteps,
+                    onChange = { onSteps(Steps(it)) },
                     figureText = { stepsText(Steps(it), locale) },
                 )
             }
