@@ -1,6 +1,7 @@
 package com.eno33.foulee
 
 import com.eno33.foulee.usecase.AccessCheck
+import com.eno33.foulee.usecase.DayTotals
 import com.eno33.foulee.usecase.GoalStore
 import com.eno33.foulee.usecase.HistoryLimit
 import com.eno33.foulee.usecase.SessionSource
@@ -11,6 +12,7 @@ class Ports(
     val access: AccessCheck,
     val history: HistoryLimit,
     val sessions: SessionSource,
+    val dayTotals: DayTotals,
     val goals: GoalStore,
     /** Read on every refresh: a [Clock] freezes its zone. */
     val clock: () -> Clock,

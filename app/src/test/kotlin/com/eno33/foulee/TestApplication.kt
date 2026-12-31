@@ -1,6 +1,12 @@
 package com.eno33.foulee
 
+import com.eno33.foulee.domain.Distance
+import com.eno33.foulee.domain.Energy
+import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.usecase.DayRange
+import com.eno33.foulee.usecase.DayTotals
+import com.eno33.foulee.usecase.LocalDay
+import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.usecase.HistoryAccess
 import com.eno33.foulee.usecase.HistoryLimit
 import com.eno33.foulee.usecase.SessionRead
@@ -32,6 +38,13 @@ class TestApplication : FouleeApplication() {
             },
             sessions = object : SessionSource {
                 override suspend fun sessions(days: DayRange, zone: ZoneId) = this@TestApplication.sessions.sessions(days, zone)
+            },
+            dayTotals = object : DayTotals {
+                override suspend fun steps(day: LocalDay): Reading<Steps> = Reading.NoData
+
+                override suspend fun distance(day: LocalDay): Reading<Distance> = Reading.NoData
+
+                override suspend fun energy(day: LocalDay): Reading<Energy> = Reading.NoData
             },
             goals = goals,
             clock = { this@TestApplication.clock },
