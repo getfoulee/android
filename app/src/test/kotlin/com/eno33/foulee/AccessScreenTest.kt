@@ -11,6 +11,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.eno33.foulee.ui.PrivacyActivity
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.SemanticsMatcher
@@ -90,13 +91,22 @@ class AccessScreenTest {
         rule.onNode(hasText("Your health data stays here") and hasText("Nothing leaves your phone", substring = true)).assertExists()
     }
 
+    @Test
+    fun `missing shows three rows in order, the steps row reads as one element`() {
+        show(AccessState.Missing)
+        rule.onNode(hasText("Steps") and hasText("If you decline, your streak still works", substring = true)).assertExists()
+        val top = { text: String -> rule.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y }
+        val tops = listOf("Exercise sessions", "Steps", "Your health data stays here").map(top)
+        assertEquals(tops.toString(), tops.sorted().distinct(), tops)
+    }
+
     private fun shownTexts(): List<String> =
         rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
             .fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }.map { it.text }
 
     @Test
     fun `the screen names nothing it does not read`() {
-        val forbidden = Regex("steps?|distance|route|weather|forecast|maps?", RegexOption.IGNORE_CASE)
+        val forbidden = Regex("route|weather|forecast|maps?", RegexOption.IGNORE_CASE)
         for (state in listOf(AccessState.Missing, AccessState.Unavailable, AccessState.Failed)) {
             show(state)
             shownTexts().forEach { assertTrue("$state says \"$it\"", !forbidden.containsMatchIn(it)) }
@@ -107,10 +117,10 @@ class AccessScreenTest {
     @Config(qualifiers = "fr")
     fun `the French screen names nothing it does not read`() {
         show(AccessState.Missing)
-        val forbidden = Regex("parcours|distance|météo|cartes?\\b", RegexOption.IGNORE_CASE)
+        val forbidden = Regex("parcours|météo|cartes?\\b", RegexOption.IGNORE_CASE)
         val texts = shownTexts()
         texts.forEach { assertTrue("says \"$it\"", !forbidden.containsMatchIn(it)) }
-        assertTrue(texts.none { it == "Pas" })
+        assertTrue(texts.any { it == "Pas" })
         assertTrue(texts.any { it.startsWith("Connectons") })
     }
 

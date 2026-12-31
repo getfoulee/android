@@ -56,6 +56,7 @@ fun AccessScreen(
             AccessState.Granted -> Unit
             AccessState.Missing -> AccessPage(R.string.access_missing_title, R.string.access_missing_line, rows = {
                 PermissionRow(R.drawable.ic_heart, FouleeTheme.colors.danger, R.string.access_row_sessions, R.string.access_missing_read)
+                PermissionRow(R.drawable.ic_steps, FouleeTheme.colors.steps, R.string.access_row_steps, R.string.access_steps_line)
                 PermissionRow(R.drawable.ic_lock, FouleeTheme.colors.accent, R.string.access_row_privacy, R.string.privacy_local, iconColor = FouleeTheme.colors.accentText)
             }) {
                 PrimaryPill(stringResource(R.string.access_allow), onClick = onAsk, modifier = Modifier.fillMaxWidth())
