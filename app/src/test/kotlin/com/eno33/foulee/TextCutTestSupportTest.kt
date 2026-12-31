@@ -1,0 +1,71 @@
+package com.eno33.foulee
+
+import androidx.activity.compose.setContent
+import com.eno33.foulee.ui.PrivacyActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Each way `assertNoTextCut` can fail is seen failing here, so a green layout test means something. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "en-w412dp-h500dp-notnight-mdpi")
+class TextCutTestSupportTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<PrivacyActivity>()
+
+    private fun assertCut(message: String) {
+        try {
+            rule.assertNoTextCut()
+        } catch (e: AssertionError) {
+            assertTrue("unexpected message: ${e.message}", e.message.orEmpty().contains(message))
+            return
+        }
+        fail("expected a failure containing \"$message\"")
+    }
+
+    private val long = "A very long line of text that cannot fit in a narrow box"
+
+    @Composable
+    private fun Narrow(content: @Composable () -> Unit) = Box(Modifier.width(100.dp)) { content() }
+
+    @Test
+    fun `passes on a text that fits`() {
+        rule.runOnUiThread { rule.activity.setContent { Narrow { Text("Short") } } }
+        rule.assertNoTextCut()
+    }
+
+    @Test
+    fun `fails when a wrapped text is taller than its node`() {
+        rule.runOnUiThread { rule.activity.setContent { Box(Modifier.height(10.dp)) { Narrow { Text(long) } } } }
+        assertCut("cut in height")
+    }
+
+    @Test
+    fun `fails when a single line is wider than its node`() {
+        rule.runOnUiThread { rule.activity.setContent { Box(Modifier.width(100.dp)) { Text(long, softWrap = false, maxLines = 1, modifier = Modifier.wrapContentWidth(align = Alignment.Start, unbounded = true)) } } }
+        assertCut("cut in width")
+    }
+
+    @Test
+    fun `fails on an ellipsized single line`() {
+        rule.runOnUiThread { rule.activity.setContent { Narrow { Text(long, maxLines = 1, overflow = TextOverflow.Ellipsis) } } }
+        assertCut("cut in")
+    }
+}

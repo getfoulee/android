@@ -51,8 +51,6 @@ class GoalScreenLayoutTest {
         }
     }
 
-    private val slider = sliderMatcher and hasContentDescription("Daily goal")
-
     /** The texts the layout checks look for, in one language. */
     private class Words(
         val locale: Locale,
@@ -67,6 +65,8 @@ class GoalScreenLayoutTest {
     private val english = Words(Locale.ENGLISH, "Back", "Daily goal", "Step goal", "steps", "minutes", "Counted all day")
     private val french = Words(Locale.FRENCH, "Retour", "Objectif quotidien", "Objectif de pas", "pas", "minutes", "Comptés toute la journée")
 
+    private val slider = sliderMatcher and hasContentDescription(english.daily)
+
     @Test
     fun `at font scale 2 every control is reachable by scrolling and no text is cut`() =
         assertEveryControlReachableAtScale2(FakeGoalStore(), english, Goal.Default.steps.count)
@@ -76,7 +76,7 @@ class GoalScreenLayoutTest {
         assertEveryControlReachableAtScale2(FakeGoalStore(Goal.Default.copy(steps = Steps(Goal.StepChoices.last))), english, Goal.StepChoices.last)
 
     @Test
-    @Config(qualifiers = "fr-w412dp-h500dp-notnight-mdpi")
+    @Config(qualifiers = "+fr")
     fun `at font scale 2 the widest steps figure is reachable and not cut in French`() =
         assertEveryControlReachableAtScale2(FakeGoalStore(Goal.Default.copy(steps = Steps(Goal.StepChoices.last))), french, Goal.StepChoices.last)
 
