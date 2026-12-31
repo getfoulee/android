@@ -77,7 +77,7 @@ class GoalScreenTest {
     private fun day(name: String) = rule.onNodeWithContentDescription(name)
 
     private val slider = sliderMatcher and hasContentDescription("Daily goal")
-    private val stepsSlider = sliderMatcher and hasContentDescription("Steps goal")
+    private val stepsSlider = sliderMatcher and hasContentDescription("Step goal")
 
     private fun moveTo(minutes: Float) = rule.setSliderProgress(minutes, slider)
     private val frSlider = sliderMatcher and hasContentDescription("Objectif quotidien")
@@ -190,7 +190,7 @@ class GoalScreenTest {
         show(FakeGoalStore())
         assertEquals("6,000 steps", stepsState())
         rule.onNodeWithText("6,000").assertExists()
-        rule.onNodeWithText("STEPS GOAL").assertExists()
+        rule.onNodeWithText("STEP GOAL").assertExists()
     }
 
     @Test
@@ -255,7 +255,7 @@ class GoalScreenTest {
         show(object : GoalStore by store {
             override val goal: Flow<GoalRead> = flow { awaitCancellation() }
         })
-        rule.onNode(slider).assertDoesNotExist()
+        rule.onNode(sliderMatcher).assertDoesNotExist()
         day("Saturday").assertDoesNotExist()
         assertEquals(emptyList<Goal>(), store.saved)
     }
@@ -396,7 +396,7 @@ class GoalScreenTest {
         val store = FakeGoalStore().also { it.fail() }
         show(store)
         rule.onNodeWithText("Your goal could not be read", substring = true).assertExists()
-        rule.onNode(slider).assertDoesNotExist()
+        rule.onNode(sliderMatcher).assertDoesNotExist()
         day("Saturday").assertDoesNotExist()
     }
 
