@@ -26,11 +26,10 @@ import com.eno33.foulee.ui.HomeLoading
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.CurrentAccess
+import com.eno33.foulee.usecase.DayFigures
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.LocalDay
 import com.eno33.foulee.usecase.localDays
-import com.eno33.foulee.domain.Steps
-import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.usecase.TodayAndStreak
 import com.eno33.foulee.usecase.TodayFigures
 import com.eno33.foulee.usecase.TodayResult
@@ -97,7 +96,7 @@ class MainActivity : ComponentActivity() {
                                 onOpenSettings = onOpenSettings,
                                 onOpenGoal = onOpenGoal,
                                 canOpenSettings = canOpenSettings,
-                                steps = shown.steps,
+                                figures = shown.figures,
                             )
                         }
                     }
@@ -119,8 +118,8 @@ class MainActivity : ComponentActivity() {
     // Cancelled by collectLatest when the day, the zone, the goal or a retry changes, so only the latest read writes the state.
     private suspend fun load(emitted: GoalRead, day: LocalDay) {
         canOpenSettings = settingsIntent.resolveActivity(packageManager) != null
-        // Steps already read for this same day and goal are not loading: kept while the next read runs.
-        val kept = home?.takeIf { it.day == day && it.goal == emitted }?.steps
+        // Figures already read for this same day and goal are not loading: kept while the next read runs.
+        val kept = home?.takeIf { it.day == day && it.goal == emitted }?.figures
         // Figures stay only if computed for this day, zone and goal, and are not a failure.
         val shown = home
         if (shown == null || shown.day != day || shown.result == TodayResult.Failed || shown.goal != emitted) {
@@ -150,14 +149,14 @@ class MainActivity : ComponentActivity() {
         } else {
             Home(result, day, goal, kept)
         }
-        // After the minutes are shown: the steps never feed the result, and a failed read leaves it as it is.
+        // After the minutes are shown: the figures never feed the result, and a failed read leaves it as it is.
         val ready = home
         if (ready != null && ready.result.hasFigures()) {
-            home = Home(ready.result, day, goal, TodayFigures(ports.dayTotals).of(day).steps)
+            home = Home(ready.result, day, goal, TodayFigures(ports.dayTotals).of(day))
         }
     }
 
-    private class Home(val result: TodayResult, val day: LocalDay, val goal: GoalRead, val steps: Reading<Steps>? = null)
+    private class Home(val result: TodayResult, val day: LocalDay, val goal: GoalRead, val figures: DayFigures? = null)
 
     private fun TodayResult.hasFigures() = this is TodayResult.Ready || this is TodayResult.NothingRecorded
 }

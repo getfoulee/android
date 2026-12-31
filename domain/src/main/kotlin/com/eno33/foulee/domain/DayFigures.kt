@@ -1,6 +1,7 @@
 package com.eno33.foulee.domain
 
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -64,6 +65,27 @@ fun distanceText(distance: Distance, locale: Locale): String {
         maximumFractionDigits = 1
     }
     return "${format.format(BigDecimal((positive(distance.metres) / 1_000.0 / divisor).toString()))} $symbol"
+}
+
+/**
+ * A distance as a screen reader says it, like iOS `spokenDistanceText`: 0 to 1 decimals, the unit as a word
+ * and the plural of the language ("4,2 kilomètres", "1 mile"). French is singular below 2, English only for 1.
+ */
+fun spokenDistanceText(distance: Distance, locale: Locale): String {
+    val system = UnitSystem.of(locale)
+    val divisor = if (system == UnitSystem.Metric) 1.0 else KILOMETRES_PER_MILE
+    val rounded = BigDecimal((positive(distance.metres) / 1_000.0 / divisor).toString()).setScale(1, RoundingMode.HALF_EVEN)
+    val number = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(rounded)
+    val french = locale.language == "fr"
+    val singular = if (french) rounded < BigDecimal(2) else rounded.compareTo(BigDecimal.ONE) == 0
+    val plural = if (singular) "" else "s"
+    val word = when {
+        system != UnitSystem.Metric -> "mile$plural"
+        french -> "kilomètre$plural"
+        locale.country == "US" -> "kilometer$plural"
+        else -> "kilometre$plural"
+    }
+    return "$number $word"
 }
 
 /** The active energy, truncated to whole kilocalories like iOS `Int(activeCalories)`: "286 kcal". */

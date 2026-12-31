@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Distance
+import com.eno33.foulee.domain.Energy
 import com.eno33.foulee.domain.LastOuting
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.domain.Streak
@@ -25,6 +27,8 @@ import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.HomeLoading
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.ui.PrivacyActivity
+import com.eno33.foulee.usecase.DayFigures
+import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.usecase.TodayResult
 import java.time.Instant
 import java.time.LocalDate
@@ -49,6 +53,8 @@ class HomeScreenTest {
     private val week = WeekStrip.of(emptyMap(), goal, today)
     private val calls = mutableListOf<String>()
 
+    private var figures: DayFigures? = null
+
     private fun show(result: TodayResult?, fontScale: Float? = null, canOpenSettings: Boolean = true) = rule.runOnUiThread {
         rule.activity.setContent {
             val density = LocalDensity.current
@@ -62,6 +68,7 @@ class HomeScreenTest {
                         onOpenSettings = { calls += "settings" },
                         onOpenGoal = { calls += "goal" },
                         canOpenSettings = canOpenSettings,
+                        figures = figures,
                     )
                 }
             }
@@ -358,6 +365,26 @@ class HomeScreenTest {
         show(readyWith(older))
         rule.onNodeWithText("6 décembre · 30 min", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("Mardi 29 décembre", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `the day figures row sits under the banner`() {
+        figures = DayFigures(Reading.NoData, Reading.Value(Distance(4_100.0)), Reading.Value(Energy(286.4)))
+        show(readyWith(LastOuting(Sport.Running, Instant.parse("2026-12-29T08:00:00Z"), 18)))
+        val banner = rule.onNode(hasContentDescription("Last outing", substring = true)).getBoundsInRoot()
+        val row = rule.onNodeWithText("286 kcal", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue(row.top >= banner.bottom)
+        rule.onNodeWithText("4.1 km", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `the day figures row shows without a banner too`() {
+        figures = DayFigures(Reading.NoData, Reading.Value(Distance(4_100.0)), Reading.Refused)
+        show(readyWith(null))
+        rule.onNodeWithText("4.1 km", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("—", useUnmergedTree = true).assertExists()
+        show(TodayResult.NothingRecorded(goal, today, canAskWhole = false, week = week))
+        rule.onNodeWithText("4.1 km", useUnmergedTree = true).assertExists()
     }
 
     @Test

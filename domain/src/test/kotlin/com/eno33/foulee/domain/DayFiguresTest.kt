@@ -97,4 +97,31 @@ class DayFiguresTest {
         assertEquals("1,234 kcal", energyText(Energy(1234.0), Locale.US))
         assertEquals("0 kcal", energyText(Energy(-12.0), french))
     }
+
+    private fun spoken(metres: Double, locale: String) = spokenDistanceText(Distance(metres), tag(locale))
+
+    @Test
+    fun `a spoken distance has up to one decimal and the unit word of the locale`() {
+        // iOS: UnitSystemTests, measurement(width: .wide, fractionLength(0...1))
+        assertEquals("4,2 kilomètres", spoken(4_200.0, "fr-FR"))
+        assertEquals("4.2 kilometers", spoken(4_200.0, "en-US-u-ms-metric"))
+        assertEquals("2.6 miles", spoken(4_184.0, "en-US"))
+        assertEquals("1 mile", spoken(1_609.344, "en-US"))
+        assertEquals("4 kilometers", spoken(4_000.0, "en-US-u-ms-metric"))
+        assertEquals("4.2 kilometres", spoken(4_200.0, "en-AU"))
+    }
+
+    @Test
+    fun `French speaks the singular for zero and for one and a fraction`() {
+        assertEquals("0 kilomètre", spoken(0.0, "fr-FR"))
+        assertEquals("1,5 kilomètre", spoken(1_500.0, "fr-FR"))
+        assertEquals("1 kilomètre", spoken(1_000.0, "fr-FR"))
+        assertEquals("2 kilomètres", spoken(2_000.0, "fr-FR"))
+    }
+
+    @Test
+    fun `English speaks the plural for zero and for a fraction`() {
+        assertEquals("0 kilometers", spoken(0.0, "en-US-u-ms-metric"))
+        assertEquals("1.5 miles", spoken(2_414.016, "en-US"))
+    }
 }

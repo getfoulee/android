@@ -49,4 +49,8 @@ data class FouleeSpace(
     /** Ring of a kept today: stroke and distance outside the circle, iOS `WeekStripRow`. */
     val todayRingWidth: Dp = 2.5.dp,
     val todayRingOffset: Dp = 4.dp,
+    /** Distance and calories row of the home, `Main.html`: the rule between the cells and the cell minimum height. */
+    val figureRuleWidth: Dp = 1.dp,
+    val figureRuleHeight: Dp = 20.dp,
+    val figureCellHeight: Dp = 44.dp,
 )

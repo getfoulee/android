@@ -28,6 +28,11 @@ class TestApplication : FouleeApplication() {
         override suspend fun access() = HistoryAccess.Whole
     }
     var steps: Reading<Steps> = Reading.NoData
+    var distance: Reading<Distance> = Reading.NoData
+    var energy: Reading<Energy> = Reading.NoData
+
+    /** How many times the distance was read: a reload reads each figure once. */
+    var distanceReads = 0
 
     /** When set, the steps read waits for it: lets a test look at the screen while the read is pending. */
     var stepsGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
@@ -50,9 +55,13 @@ class TestApplication : FouleeApplication() {
                     return this@TestApplication.steps
                 }
 
-                override suspend fun distance(day: LocalDay): Reading<Distance> = Reading.NoData
+                override suspend fun distance(day: LocalDay): Reading<Distance> {
+                    this@TestApplication.distanceReads++
+                    this@TestApplication.stepsGate?.await()
+                    return this@TestApplication.distance
+                }
 
-                override suspend fun energy(day: LocalDay): Reading<Energy> = Reading.NoData
+                override suspend fun energy(day: LocalDay): Reading<Energy> = this@TestApplication.energy
             },
             goals = goals,
             asked = asked,

@@ -57,6 +57,8 @@
     <string name="home_steps_track_unknown">— / %1$s pas</string>
     <string name="home_steps_spoken">%1$s sur %2$s</string>
     <string name="home_steps_unavailable">indisponible</string>
+    <string name="home_figure_distance">À pied</string>
+    <string name="home_figure_energy">Calories</string>
     <string name="home_track_name">Minutes</string>
     <plurals name="home_track_spoken">
         <item quantity="one">%1$d minute sur %2$d</item>
