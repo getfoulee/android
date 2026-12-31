@@ -18,10 +18,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.eno33.foulee.R
-import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.ui.components.PrimaryPill
 import com.eno33.foulee.ui.components.SecondaryPill
+import com.eno33.foulee.ui.home.DayFiguresRow
 import com.eno33.foulee.ui.home.HomeStreak
 import com.eno33.foulee.ui.home.HomeTop
 import com.eno33.foulee.ui.home.LastOutingBanner
@@ -29,7 +29,7 @@ import com.eno33.foulee.ui.home.NothingSinceBanner
 import com.eno33.foulee.ui.home.WeekSection
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
-import com.eno33.foulee.usecase.Reading
+import com.eno33.foulee.usecase.DayFigures
 import com.eno33.foulee.usecase.TodayResult
 import java.time.LocalDate
 import java.time.ZoneId
@@ -57,23 +57,25 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenGoal: () -> Unit,
     canOpenSettings: Boolean,
-    // Null while the figures are read: the steps track shows as unknown, with no spinner.
-    steps: Reading<Steps>? = null,
+    // Null while the figures are read: the steps track and the day figures row show as unknown, with no spinner.
+    figures: DayFigures? = null,
 ) {
     when (result) {
         is TodayResult.Ready -> Page {
             val atLeast = result.streak.isAtLeast
             val streak = result.streak.takeIf { it.current > 0 }?.let { HomeStreak(it, spokenStreak(it, result.readableFrom != null)) }
-            HomeTop(result.minutes, result.goal, streak, today, steps, onOpenGoal)
+            HomeTop(result.minutes, result.goal, streak, today, figures?.steps, onOpenGoal)
             WeekSection(result.week, result.goal)
             result.lastOuting?.let { LastOutingBanner(it, today, zone) }
+            DayFiguresRow(figures?.distance, figures?.energy)
             if (result.canAskWhole && atLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
         is TodayResult.NothingRecorded -> Page {
-            HomeTop(0, result.goal, null, today, steps, onOpenGoal)
+            HomeTop(0, result.goal, null, today, figures?.steps, onOpenGoal)
             WeekSection(result.week, result.goal)
             val since = appDate(result.since, "yMMMd")
             NothingSinceBanner(stringResource(R.string.home_nothing_since, since))
+            DayFiguresRow(figures?.distance, figures?.energy)
             if (result.canAskWhole) AskWhole(R.string.home_whole_why_nothing, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
         TodayResult.NotAllowed -> AccessScreen(AccessState.Missing, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings)

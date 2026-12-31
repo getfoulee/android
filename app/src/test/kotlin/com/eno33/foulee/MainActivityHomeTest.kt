@@ -3,6 +3,8 @@ package com.eno33.foulee
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
@@ -13,6 +15,8 @@ import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Session
 import com.eno33.foulee.ui.GoalActivity
 import org.robolectric.Shadows.shadowOf
+import com.eno33.foulee.domain.Distance
+import com.eno33.foulee.domain.Energy
 import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.usecase.AccessState
@@ -111,6 +115,43 @@ class MainActivityHomeTest {
         app.steps = Reading.Value(Steps(5_240))
         start()
         rule.onNodeWithText("5,240 / 6,000 steps", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `the day figures row shows the distance and the calories`() {
+        app.sessions = Source { today(25) }
+        app.distance = Reading.Value(Distance(4_100.0))
+        app.energy = Reading.Value(Energy(286.4))
+        start()
+        rule.onNodeWithText("4.1 km", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("286 kcal", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a refused distance leaves the calories, the minutes and the steps`() {
+        app.sessions = Source { today(25) }
+        app.distance = Reading.Refused
+        app.energy = Reading.Value(Energy(286.4))
+        app.steps = Reading.Value(Steps(5_240))
+        start()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertExists()
+        rule.onNodeWithText("5,240 / 6,000 steps", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("286 kcal", useUnmergedTree = true).assertExists()
+        rule.onAllNodesWithText("—", useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `figures already read stay while the next read runs, each read once`() {
+        app.sessions = Source { today(25) }
+        app.distance = Reading.Value(Distance(4_100.0))
+        app.energy = Reading.Value(Energy(286.4))
+        start()
+        assertEquals(1, app.distanceReads)
+        app.stepsGate = kotlinx.coroutines.CompletableDeferred()
+        comeBack()
+        rule.onNodeWithText("4.1 km", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("286 kcal", useUnmergedTree = true).assertExists()
+        assertEquals(2, app.distanceReads)
     }
 
     @Test

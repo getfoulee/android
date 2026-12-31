@@ -40,6 +40,10 @@ data class FouleeColors(
     val highlight: Color,
     val heroMinutes: Color,
     val heroSteps: Color,
+    /** Glyph of the distance in the day figures row: the cycling colour of `design/TOKENS.md`, "Sports". */
+    val distanceGlyph: Color,
+    /** Glyph of the calories in the day figures row: the flame of `design/html/Main.html`. */
+    val caloriesGlyph: Color,
     /** Tint of an outing whose sport has no name: iOS `ActivityPalette.neutral`, SwiftUI `Color.gray` (system gray). */
     val neutralTint: Color,
     val panoramaShade: Color,
@@ -74,6 +78,8 @@ val LightColors = FouleeColors(
     highlight = Color(0xFFFFE67B),
     heroMinutes = Color(0xFFFF6036),
     heroSteps = Color(0xFFC5AFFF),
+    distanceGlyph = Color(0xFF0050A5),
+    caloriesGlyph = Color(0xFF894000),
     panoramaShade = Color(0xFF1A0E2E),
     neutralTint = Color(0xFF8E8E93),
     onIllustration = Color(0xFFFFFFFF),
@@ -99,6 +105,8 @@ val DarkColors = LightColors.copy(
     track = Color(0xFF40354A),
     outline = Color(0xFF6B5F76),
     goalOutline = Color(0x408E8E93),
+    distanceGlyph = Color(0xFF4DA3FF),
+    caloriesGlyph = Color(0xFFFF9F0A),
 )
 
 /** The gradient of the primary pill, shared with the selected day chip: CSS `linear-gradient(135deg, ...)` of the drawings. */

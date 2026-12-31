@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.domain.Streak
+import com.eno33.foulee.usecase.DayFigures
 import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.domain.WeekStrip
 import com.eno33.foulee.ui.HomeScreen
@@ -50,7 +51,7 @@ class HomeTopTest {
             FouleeTheme {
                 HomeScreen(
                     result, today, ZoneOffset.UTC, onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {},
-                    onOpenGoal = { calls += "goal" }, canOpenSettings = true, steps = steps,
+                    onOpenGoal = { calls += "goal" }, canOpenSettings = true, figures = steps?.let { DayFigures(it, Reading.NoData, Reading.NoData) },
                 )
             }
         }
@@ -227,7 +228,7 @@ class HomeTopTest {
                         HomeScreen(
                             ready(18, Streak(12, 12, false), goal = stepsGoal), tuesday, ZoneOffset.UTC, onRetry = {}, onAsk = {},
                             onAskWhole = {}, onOpenSettings = {}, onOpenGoal = {}, canOpenSettings = true,
-                            steps = Reading.Value(Steps(5_240)),
+                            figures = DayFigures(Reading.Value(Steps(5_240)), Reading.NoData, Reading.NoData),
                         )
                     }
                 }
