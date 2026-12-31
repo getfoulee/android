@@ -1,6 +1,8 @@
 package com.eno33.foulee.ui.home
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.assertCountEquals
@@ -8,10 +10,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.eno33.foulee.R
 import com.eno33.foulee.domain.Distance
 import com.eno33.foulee.domain.Energy
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Steps
+import com.eno33.foulee.domain.distanceText
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.WeekStrip
 import com.eno33.foulee.ui.HomeScreen
@@ -134,10 +138,27 @@ class RefusedFiguresTest {
     fun `the reason exists in French`() {
         val fr = "Foulée ne peut pas lire certains chiffres du jour. Autorise-les dans Santé Connect pour les voir."
         val res = rule.activity.resources
-        val id = res.getIdentifier("home_refused_why", "string", rule.activity.packageName)
-        assertTrue(id != 0)
+        val id = R.string.home_refused_why
         assertEquals(why, res.getString(id))
         val config = android.content.res.Configuration(res.configuration).apply { setLocale(java.util.Locale.FRENCH) }
         assertEquals(fr, rule.activity.createConfigurationContext(config).getString(id))
+    }
+
+    private fun shownTexts(): Set<String> = rule
+        .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } }
+        .toSet()
+
+    @Test
+    fun `a refused distance changes nothing else on the page`() {
+        show(ready, figures())
+        val before = shownTexts()
+        show(ready, figures(distance = Reading.Refused))
+        val after = shownTexts()
+        val dash = rule.activity.getString(R.string.home_figure_unknown)
+        assertEquals(setOf(distanceText(Distance(4_100.0), java.util.Locale.ENGLISH)), before - after)
+        assertEquals(setOf(dash, why, settings), after - before)
+        assertTrue(shownTexts().any { it.contains("286") })
     }
 }

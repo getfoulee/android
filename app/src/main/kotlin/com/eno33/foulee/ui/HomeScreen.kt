@@ -124,7 +124,7 @@ private fun AskWhole(@StringRes why: Int, onAskWhole: () -> Unit, onOpenSettings
 
 private fun DayFigures.anyRefused() = steps is Reading.Refused || distance is Reading.Refused || energy is Reading.Refused
 
-/** Settings only, never a request: Health Connect shows nothing once a type is refused twice. */
+/** Settings only, never a request: per AOSP main, Health Connect shows nothing once a type is refused twice (not observed on a device). */
 @Composable
 private fun RefusedFigures(onOpenSettings: () -> Unit, canOpenSettings: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.textToPill)) {

@@ -100,6 +100,11 @@ class ScreenPicturesTest {
     }
 
     @Test
+    fun accueilRefus() = picture("AccueilRefus", 1000) {
+        Home(TodayResult.Ready(18, goalWithSteps, Streak(current = 12, best = 12, isAtLeast = false), readableFrom = null, canAskWhole = false, week = week, lastOuting = LastOuting(Sport.Running, Instant.parse("2026-12-29T08:00:00Z"), 18)), figures = DayFigures(Reading.Value(Steps(5_240)), Reading.Refused, Reading.Value(Energy(286.4))))
+    }
+
+    @Test
     fun objectif() = picture("Objectif", 915) {
         GoalScreen(goalWithSteps, failure = null, onBack = {}, onMinutes = {}, onSteps = {}, onToggle = {})
     }
