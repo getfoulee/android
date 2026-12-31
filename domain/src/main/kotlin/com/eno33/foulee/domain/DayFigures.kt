@@ -56,15 +56,17 @@ fun stepsTrackText(steps: Steps, goal: Steps, locale: Locale): String {
  * Rounds the shortest decimal of the value, half to even, as ICU does on a device and on iOS: the JDK would round the exact binary value.
  */
 fun distanceText(distance: Distance, locale: Locale): String {
-    val (divisor, symbol) = when (UnitSystem.of(locale)) {
-        UnitSystem.Metric -> 1.0 to "km"
-        UnitSystem.Us, UnitSystem.Uk -> KILOMETRES_PER_MILE to "mi"
+    // shortcut: assumes HealthKit's metres-to-km conversion equals metres / 1000 (not verified), recheck when the contract cases land (#258, #272).
+    val km = positive(distance.metres) / 1_000.0
+    val (value, symbol) = when (UnitSystem.of(locale)) {
+        UnitSystem.Metric -> km to "km"
+        UnitSystem.Us, UnitSystem.Uk -> km / KILOMETRES_PER_MILE to "mi"
     }
     val format = NumberFormat.getNumberInstance(locale).apply {
         minimumFractionDigits = 1
         maximumFractionDigits = 1
     }
-    return "${format.format(BigDecimal((positive(distance.metres) / 1_000.0 / divisor).toString()))} $symbol"
+    return "${format.format(BigDecimal(value.toString()))} $symbol"
 }
 
 /**
@@ -92,7 +94,7 @@ fun spokenDistanceText(distance: Distance, locale: Locale): String {
 fun energyText(energy: Energy, locale: Locale): String =
     "${grouped(positive(energy.kilocalories).toLong(), locale)} kcal"
 
-/** iOS divides kilometres by this, so Android does too: the order decides the rounding of a tie. */
+/** Kilometres per mile. Kilometres are divided by it, as iOS does with `units.distance.kilometres`: the order decides the rounding of a tie. */
 private const val KILOMETRES_PER_MILE = 1.609344
 
 /** NaN, infinities and negatives from a bad record read as zero. */
