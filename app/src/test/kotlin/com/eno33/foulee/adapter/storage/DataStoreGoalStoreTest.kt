@@ -110,6 +110,8 @@ class DataStoreGoalStoreTest {
         }
     }
 
+    private val weekend = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
+
     private val weekdays = setOf(
         DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
     )
@@ -119,9 +121,9 @@ class DataStoreGoalStoreTest {
         val raw = dataStore()
         raw.edit {
             it[intPreferencesKey("minutes")] = 30
-            it[intPreferencesKey("days")] = 0b0011111
+            it[intPreferencesKey("days")] = 0b1100000
         }
-        assertEquals(GoalRead.Read(Goal(30, weekdays, Steps(6_000))), DataStoreGoalStore(raw).goal.first())
+        assertEquals(GoalRead.Read(Goal(30, weekend, Steps(6_000))), DataStoreGoalStore(raw).goal.first())
     }
 
     @Test
@@ -140,10 +142,10 @@ class DataStoreGoalStoreTest {
         for (steps in listOf(2_000, 15_000)) {
             raw.edit {
                 it[intPreferencesKey("minutes")] = 30
-                it[intPreferencesKey("days")] = 0b0011111
+                it[intPreferencesKey("days")] = 0b1100000
                 it[intPreferencesKey("steps")] = steps
             }
-            assertEquals("$steps", GoalRead.Read(Goal(30, weekdays, Steps(steps))), store.goal.first())
+            assertEquals("$steps", GoalRead.Read(Goal(30, weekend, Steps(steps))), store.goal.first())
         }
     }
 
@@ -154,10 +156,10 @@ class DataStoreGoalStoreTest {
         for (steps in listOf(1_500, 15_500, 8_250, 0, -1)) {
             raw.edit {
                 it[intPreferencesKey("minutes")] = 30
-                it[intPreferencesKey("days")] = 0b0011111
+                it[intPreferencesKey("days")] = 0b1100000
                 it[intPreferencesKey("steps")] = steps
             }
-            assertEquals("$steps", GoalRead.Read(Goal(30, weekdays, Steps(6_000))), store.goal.first())
+            assertEquals("$steps", GoalRead.Read(Goal(30, weekend, Steps(6_000))), store.goal.first())
         }
     }
 
