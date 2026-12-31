@@ -9,7 +9,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.Color
+import java.util.Locale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,6 +32,7 @@ import com.eno33.foulee.ui.components.HeroTrack
 import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.StreakBadge
 import com.eno33.foulee.ui.appDate
+import com.eno33.foulee.ui.appLocale
 import com.eno33.foulee.ui.theme.FouleeTheme
 import java.time.LocalDate
 
@@ -135,22 +137,24 @@ private fun dateText(day: LocalDate): String = appDate(day, "EEEEdMMMM")
 /** The steps against their goal. A refused, unavailable, failed or unanswered read is unknown: never 0 (ADR 0011). */
 @Composable
 private fun stepsTrack(steps: Reading<Steps>?, goal: Goal): HeroTrack {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = appLocale()
     val name = stringResource(R.string.home_steps_track_name)
-    val known = when (steps) {
-        is Reading.Value -> steps.value
-        Reading.NoData -> Steps(0)
-        else -> null
-    }
-    if (known == null) {
-        return HeroTrack(
+    val color = FouleeTheme.colors.heroSteps
+    return when (steps) {
+        is Reading.Value -> knownStepsTrack(steps.value, goal, locale, name, color)
+        Reading.NoData -> knownStepsTrack(Steps(0), goal, locale, name, color)
+        Reading.Refused, Reading.Unavailable, Reading.Failed, null -> HeroTrack(
             stringResource(R.string.home_steps_track_unknown, stepsText(goal.steps, locale)),
-            0f, FouleeTheme.colors.heroSteps, name, stringResource(R.string.home_steps_unavailable),
+            0f, color, name, stringResource(R.string.home_steps_unavailable),
         )
     }
+}
+
+@Composable
+private fun knownStepsTrack(known: Steps, goal: Goal, locale: Locale, name: String, color: Color): HeroTrack {
     val progress = if (goal.steps.count > 0) known.count.toFloat() / goal.steps.count else 0f
     return HeroTrack(
-        stepsTrackText(known, goal.steps, locale), progress, FouleeTheme.colors.heroSteps, name,
+        stepsTrackText(known, goal.steps, locale), progress, color, name,
         stringResource(R.string.home_steps_spoken, stepsText(known, locale), stepsText(goal.steps, locale)),
     )
 }

@@ -119,6 +119,8 @@ class MainActivity : ComponentActivity() {
     // Cancelled by collectLatest when the day, the zone, the goal or a retry changes, so only the latest read writes the state.
     private suspend fun load(emitted: GoalRead, day: LocalDay) {
         canOpenSettings = settingsIntent.resolveActivity(packageManager) != null
+        // Steps already read for this same day and goal are not loading: kept while the next read runs.
+        val kept = home?.takeIf { it.day == day && it.goal == emitted }?.steps
         // Figures stay only if computed for this day, zone and goal, and are not a failure.
         val shown = home
         if (shown == null || shown.day != day || shown.result == TodayResult.Failed || shown.goal != emitted) {
@@ -144,9 +146,9 @@ class MainActivity : ComponentActivity() {
             val again = currentAccess.state()
             state = again
             // Granted yet refused: the cause is unknown, so offer a retry rather than a permission already given.
-            if (again == AccessState.Granted) Home(TodayResult.Failed, day, goal) else null
+            if (again == AccessState.Granted) Home(TodayResult.Failed, day, goal, kept) else null
         } else {
-            Home(result, day, goal)
+            Home(result, day, goal, kept)
         }
         // After the minutes are shown: the steps never feed the result, and a failed read leaves it as it is.
         val ready = home

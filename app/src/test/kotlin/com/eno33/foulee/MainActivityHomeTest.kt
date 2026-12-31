@@ -114,6 +114,17 @@ class MainActivityHomeTest {
     }
 
     @Test
+    fun `steps already read stay on the track while the next read runs`() {
+        app.sessions = Source { today(25) }
+        app.steps = Reading.Value(Steps(5_240))
+        start()
+        app.stepsGate = kotlinx.coroutines.CompletableDeferred()
+        comeBack()
+        rule.onNodeWithText("5,240 / 6,000 steps", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("— / 6,000 steps", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
     fun `shows the new minutes after coming back`() {
         app.sessions = Source { today(25) }
         start()

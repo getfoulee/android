@@ -216,6 +216,27 @@ class HomeTopTest {
     }
 
     @Test
+    fun `the steps track follows the resources language, not the first device locale`() {
+        val devices = android.os.LocaleList(java.util.Locale.GERMANY, java.util.Locale.FRANCE)
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                val configuration = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current)
+                configuration.setLocales(devices)
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalConfiguration provides configuration) {
+                    FouleeTheme {
+                        HomeScreen(
+                            ready(18, Streak(12, 12, false), goal = stepsGoal), tuesday, ZoneOffset.UTC, onRetry = {}, onAsk = {},
+                            onAskWhole = {}, onOpenSettings = {}, onOpenGoal = {}, canOpenSettings = true,
+                            steps = Reading.Value(Steps(5_240)),
+                        )
+                    }
+                }
+            }
+        }
+        text("5\u202f240 / 8\u202f000 pas").assertExists()
+    }
+
+    @Test
     @Config(qualifiers = "en")
     fun `english steps track`() {
         show(ready(18, Streak(12, 12, false), goal = stepsGoal), steps = Reading.Value(Steps(5_240)))
