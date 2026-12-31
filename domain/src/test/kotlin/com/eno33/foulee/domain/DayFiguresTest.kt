@@ -50,6 +50,7 @@ class DayFiguresTest {
 
     @Test
     fun `steps in Canadian French use the fr-CA grouping separator`() {
+        // not verified on iOS; U+00A0 is the JVM CLDR value, Android ICU not verified
         assertEquals("5\u00A0240", stepsText(Steps(5240), Locale.CANADA_FRENCH))
     }
 
