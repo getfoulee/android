@@ -54,7 +54,9 @@ class ValueSliderTest {
 
     private fun setProgress(target: Float) = rule.setSliderProgress(target)
 
-    private fun show(value: Int, enabled: Boolean = true, applyChange: Boolean = true, choices: IntProgression = 10..60 step 5) {
+    private fun show(value: Int, enabled: Boolean = true, applyChange: Boolean = true, choices: IntProgression = 10..60 step 5,
+        unitText: String = "minutes", figureText: (Int) -> String = { "$it" },
+    ) {
         calls.clear()
         rule.runOnUiThread {
             rule.activity.setContent {
@@ -62,9 +64,9 @@ class ValueSliderTest {
                     var shown by remember { mutableIntStateOf(value) }
                     Box(Modifier.width(372.dp)) {
                         ValueSlider(
-                            value = shown, choices = choices, unitText = "minutes",
+                            value = shown, choices = choices, unitText = unitText,
                             label = "Objectif", minLabel = "10 min", maxLabel = "60 min", color = Color.Red,
-                            onChange = { calls += it; if (applyChange) shown = it }, enabled = enabled,
+                            onChange = { calls += it; if (applyChange) shown = it }, enabled = enabled, figureText = figureText,
                         )
                     }
                 }
@@ -74,21 +76,20 @@ class ValueSliderTest {
 
     @Test
     fun `figureText writes the shown figure and the state description`() {
-        rule.runOnUiThread {
-            rule.activity.setContent {
-                FouleeTheme {
-                    Box(Modifier.width(372.dp)) {
-                        ValueSlider(
-                            value = 8000, choices = 2000..10000 step 2000, unitText = "steps",
-                            label = "Objectif", minLabel = "2k", maxLabel = "10k", color = Color.Red,
-                            onChange = {}, figureText = { "<$it>" },
-                        )
-                    }
-                }
-            }
-        }
+        show(8000, choices = 2000..10000 step 2000, unitText = "steps", figureText = { "<$it>" })
         rule.onNodeWithText("<8000>").assertIsDisplayed()
         assertEquals("<8000> steps", rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+    }
+
+    @Test
+    fun `figureText formats the figure under the thumb while dragging`() {
+        show(8000, applyChange = false, choices = 2000..10000 step 2000, unitText = "steps", figureText = { "<$it>" })
+        rule.onNode(slider).performTouchInput { down(Offset(centerX, centerY)); moveTo(Offset(right - 1f, centerY)) }
+        rule.onNodeWithText("<10000>").assertIsDisplayed()
+        assertEquals("<10000> steps", rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        assertEquals(emptyList<Int>(), calls)
+        rule.onNode(slider).performTouchInput { up() }
+        assertEquals(listOf(10000), calls)
     }
 
     @Test
