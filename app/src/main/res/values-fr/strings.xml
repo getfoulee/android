@@ -139,6 +139,7 @@
     <string name="home_failed_title">Lecture impossible</string>
     <string name="home_failed_body">Foulée n’a pas pu lire tes séances d’exercice. Réessaie.</string>
     <string name="home_whole_action">Lire tout l’historique</string>
+    <string name="home_refused_why">Foulée ne peut pas lire certains chiffres du jour. Autorise-les dans Santé Connect pour les voir.</string>
     <string name="home_whole_why_streak">Tes jours d’affilée peuvent remonter plus loin que ce que Foulée peut lire. Autorise tout l’historique pour que Foulée en voie plus.</string>
     <string name="home_whole_why_nothing">Foulée ne peut pas encore lire tout ton historique. Autorise tout l’historique pour regarder plus loin.</string>
     <string name="home_week_title">Ta semaine</string>
