@@ -52,7 +52,10 @@ class DataStoreGoalStoreTest {
         )
     }
 
-    private fun weekend() = Goal(30, setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
+    private val weekendDays = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
+    private val weekendMask = 0b1100000
+
+    private fun weekend() = Goal(30, weekendDays)
 
     @Test
     fun `nothing saved gives the default`() = runBlocking {
@@ -99,7 +102,7 @@ class DataStoreGoalStoreTest {
         val store = DataStoreGoalStore(raw)
         val cases = mapOf(
             "missing days" to mapOf("minutes" to 30, "steps" to 8_000),
-            "missing minutes" to mapOf("days" to 0b1100000, "steps" to 8_000),
+            "missing minutes" to mapOf("days" to weekendMask, "steps" to 8_000),
         )
         for ((label, values) in cases) {
             raw.edit {
@@ -110,25 +113,19 @@ class DataStoreGoalStoreTest {
         }
     }
 
-    private val weekend = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
-
-    private val weekdays = setOf(
-        DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
-    )
-
     @Test
     fun `a goal saved by M2 without steps keeps its minutes and days`() = runBlocking {
         val raw = dataStore()
         raw.edit {
             it[intPreferencesKey("minutes")] = 30
-            it[intPreferencesKey("days")] = 0b1100000
+            it[intPreferencesKey("days")] = weekendMask
         }
-        assertEquals(GoalRead.Read(Goal(30, weekend, Steps(6_000))), DataStoreGoalStore(raw).goal.first())
+        assertEquals(GoalRead.Read(Goal(30, weekendDays, Steps(6_000))), DataStoreGoalStore(raw).goal.first())
     }
 
     @Test
     fun `a saved steps goal survives a restart`() = runBlocking {
-        val goal = Goal(30, weekdays, Steps(8_000))
+        val goal = Goal(30, weekendDays, Steps(8_000))
         assertEquals(GoalSave.Saved, DataStoreGoalStore(dataStore()).save(goal))
         scopes.forEach { it.coroutineContext[Job]?.cancelAndJoin() }
         scopes.clear()
@@ -142,10 +139,10 @@ class DataStoreGoalStoreTest {
         for (steps in listOf(2_000, 15_000)) {
             raw.edit {
                 it[intPreferencesKey("minutes")] = 30
-                it[intPreferencesKey("days")] = 0b1100000
+                it[intPreferencesKey("days")] = weekendMask
                 it[intPreferencesKey("steps")] = steps
             }
-            assertEquals("$steps", GoalRead.Read(Goal(30, weekend, Steps(steps))), store.goal.first())
+            assertEquals("$steps", GoalRead.Read(Goal(30, weekendDays, Steps(steps))), store.goal.first())
         }
     }
 
@@ -156,10 +153,10 @@ class DataStoreGoalStoreTest {
         for (steps in listOf(1_500, 15_500, 8_250, 0, -1)) {
             raw.edit {
                 it[intPreferencesKey("minutes")] = 30
-                it[intPreferencesKey("days")] = 0b1100000
+                it[intPreferencesKey("days")] = weekendMask
                 it[intPreferencesKey("steps")] = steps
             }
-            assertEquals("$steps", GoalRead.Read(Goal(30, weekend, Steps(6_000))), store.goal.first())
+            assertEquals("$steps", GoalRead.Read(Goal(30, weekendDays, Steps(6_000))), store.goal.first())
         }
     }
 
