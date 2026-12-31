@@ -1,15 +1,13 @@
 package com.eno33.foulee
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.LayoutInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.IntSize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -40,30 +38,30 @@ fun ComposeTestRule.assertNoTextCut(expected: Int? = null): List<TextLayoutResul
     return nodes.map { node ->
         val layout = node.textLayout()
         val text = layout.layoutInput.text
-        assertInsideAncestors(text.text, node.layoutInfo.coordinates, scrolled)
+        assertInsideAncestors(text.text, node.layoutInfo, scrolled)
         assertFalse("$text cut in height", layout.didOverflowHeight)
         layout
     }
 }
 
-private fun ComposeTestRule.horizontalScrollAreas(): List<Pair<Offset, IntSize>> =
+private fun ComposeTestRule.horizontalScrollAreas(): List<LayoutInfo> =
     onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange), useUnmergedTree = true)
         .fetchSemanticsNodes()
-        .map { it.positionInRoot to it.size }
+        .map { it.layoutInfo }
 
 /**
  * Walks up from [start]: each layout must stay inside its parent, so a parent sticking out past a grandparent is caught too.
- * Stops below a horizontal scroll area, whose content may legitimately be wider.
+ * Stops below a horizontal scroll area (matched by layout node identity), whose content may legitimately be wider.
  */
-private fun assertInsideAncestors(text: String, start: LayoutCoordinates, scrolled: List<Pair<Offset, IntSize>>) {
+private fun assertInsideAncestors(text: String, start: LayoutInfo, scrolled: List<LayoutInfo>) {
     var child = start
     while (true) {
-        val parent = child.parentLayoutCoordinates ?: return
-        if (scrolled.any { (position, size) -> size == parent.size && position == parent.positionInRoot() }) return
-        val left = parent.localPositionOf(child, Offset.Zero).x
-        val right = left + child.size.width
+        val parent = child.parentInfo ?: return
+        if (scrolled.any { it === parent }) return
+        val left = parent.coordinates.localPositionOf(child.coordinates, Offset.Zero).x
+        val right = left + child.coordinates.size.width
         // One pixel of slack for the rounding of weighted widths.
-        assertTrue("$text cut in width: $left..$right outside 0..${parent.size.width}", left >= -1 && right <= parent.size.width + 1)
+        assertTrue("$text cut in width: $left..$right outside 0..${parent.coordinates.size.width}", left >= -1 && right <= parent.coordinates.size.width + 1)
         child = parent
     }
 }

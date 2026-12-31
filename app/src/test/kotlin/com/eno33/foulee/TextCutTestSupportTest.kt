@@ -74,8 +74,8 @@ class TextCutTestSupportTest {
     }
 
     @Test
-    fun `fails when a centred parent sticks out on the left`() {
-        rule.runOnUiThread { rule.activity.setContent { Box(Modifier.width(100.dp)) { Box(Modifier.wrapContentWidth(Alignment.CenterHorizontally, unbounded = true)) { Text(long, softWrap = false) } } } }
+    fun `fails when a parent sticks out on the left only`() {
+        rule.runOnUiThread { rule.activity.setContent { Box(Modifier.width(100.dp)) { Box(Modifier.wrapContentWidth(Alignment.End, unbounded = true)) { Text(long, softWrap = false) } } } }
         assertCut("cut in width")
     }
 
