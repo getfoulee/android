@@ -30,6 +30,7 @@ import com.eno33.foulee.ui.home.WeekSection
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.DayFigures
+import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.usecase.TodayResult
 import java.time.LocalDate
 import java.time.ZoneId
@@ -68,6 +69,7 @@ fun HomeScreen(
             WeekSection(result.week, result.goal)
             result.lastOuting?.let { LastOutingBanner(it, today, zone) }
             DayFiguresRow(figures?.distance, figures?.energy)
+            if (figures?.anyRefused() == true) RefusedFigures(onOpenSettings, canOpenSettings)
             if (result.canAskWhole && atLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
         is TodayResult.NothingRecorded -> Page {
@@ -76,6 +78,7 @@ fun HomeScreen(
             val since = appDate(result.since, "yMMMd")
             NothingSinceBanner(stringResource(R.string.home_nothing_since, since))
             DayFiguresRow(figures?.distance, figures?.energy)
+            if (figures?.anyRefused() == true) RefusedFigures(onOpenSettings, canOpenSettings)
             if (result.canAskWhole) AskWhole(R.string.home_whole_why_nothing, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
         TodayResult.NotAllowed -> AccessScreen(AccessState.Missing, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings)
@@ -115,6 +118,17 @@ private fun AskWhole(@StringRes why: Int, onAskWhole: () -> Unit, onOpenSettings
         Text(stringResource(why), style = FouleeTheme.type.callout, color = FouleeTheme.colors.secondaryText)
         SecondaryPill(stringResource(R.string.home_whole_action), onClick = onAskWhole, modifier = Modifier.fillMaxWidth())
         // Health Connect may stop showing its dialog after a refusal, and the app cannot tell.
+        if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+private fun DayFigures.anyRefused() = steps is Reading.Refused || distance is Reading.Refused || energy is Reading.Refused
+
+/** Settings only, never a request: Health Connect shows nothing once a type is refused twice. */
+@Composable
+private fun RefusedFigures(onOpenSettings: () -> Unit, canOpenSettings: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.textToPill)) {
+        Text(stringResource(R.string.home_refused_why), style = FouleeTheme.type.callout, color = FouleeTheme.colors.secondaryText)
         if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings, modifier = Modifier.fillMaxWidth())
     }
 }

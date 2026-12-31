@@ -135,6 +135,7 @@
     <string name="home_failed_title">Reading failed</string>
     <string name="home_failed_body">Foulée could not read your exercise sessions. Try again.</string>
     <string name="home_whole_action">Read the full history</string>
+    <string name="home_refused_why">Foulée cannot read some of today\'s figures. Allow them in Health Connect to see them.</string>
     <string name="home_whole_why_streak">Your streak may go back further than Foulée can read. Allow the full history to let Foulée see more of it.</string>
     <string name="home_whole_why_nothing">Foulée cannot read all of your history yet. Allow the full history to look further back.</string>
     <string name="home_week_title">Your week</string>
