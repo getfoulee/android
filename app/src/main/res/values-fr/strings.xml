@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="privacy_title">Tes données restent sur ton téléphone</string>
-    <string name="privacy_read">Ce que Foulée lit&#160;: tes séances d’exercice dans Santé Connect, avec leur début, leur fin et leurs pauses. Si tu autorises tout l’historique, Foulée peut aussi lire les séances plus anciennes que les 30 derniers jours avant ton autorisation.</string>
+    <string name="privacy_read">Ce que Foulée lit&#160;: tes séances d’exercice dans Santé Connect, avec leur début, leur fin et leurs pauses. Si tu autorises tout l’historique, Foulée peut aussi lire les séances plus anciennes que les 30 derniers jours avant ton autorisation. Elle lit aussi tes pas, ta distance et tes calories actives sur toute la journée, pour afficher ta journée.</string>
     <string name="privacy_why">Pourquoi&#160;: afficher tes minutes d’activité d’aujourd’hui et tes jours d’affilée. Tout l’historique permet de remonter plus loin pour tes jours d’affilée et ton record.</string>
     <string name="privacy_local">Rien ne quitte ton téléphone. L’application n’a pas accès à Internet.</string>
     <string name="privacy_write">Foulée n’écrit jamais rien dans Santé Connect.</string>
     <string name="privacy_remove">Pour retirer l’accès, ouvre les paramètres de Santé Connect, choisis Foulée et désactive ses autorisations.</string>
     <string name="access_missing_title">Connectons\nSanté Connect</string>
     <string name="access_missing_read">Foulée lit tes séances d’exercice dans Santé Connect, avec leur début, leur fin et leurs pauses.</string>
-    <string name="access_missing_line">Foulée lit tes séances d’exercice pour afficher ta journée et tes jours d’affilée.</string>
+    <string name="access_missing_line">Foulée lit tes séances et tes pas pour afficher ta journée et tes jours d’affilée.</string>
     <string name="access_row_sessions">Séances d’exercice</string>
     <string name="access_row_privacy">Tes données de santé restent ici</string>
+    <string name="access_row_steps">Pas</string>
+    <string name="access_steps_line">Comptés toute la journée. Si tu refuses, tes jours d’affilée marchent quand même.</string>
     <string name="access_open">Ouvrir Santé Connect</string>
     <string name="access_allow">Autoriser l’accès</string>
     <string name="access_open_settings">Ouvrir les paramètres de Santé Connect</string>

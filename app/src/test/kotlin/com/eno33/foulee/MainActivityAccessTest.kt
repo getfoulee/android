@@ -75,13 +75,18 @@ class MainActivityAccessTest {
     }
 
     @Test
-    fun `allow access requests exercise sessions only`() {
+    fun `allow access requests exercise, steps, distance and active calories`() {
         resumeWith(AccessState.Missing)
         rule.onNodeWithText("Allow access").performScrollTo().performClick()
         val started = shadowOf(rule.activity).nextStartedActivityForResult.intent
         assertEquals(
-            listOf("android.permission.health.READ_EXERCISE"),
-            started.getStringArrayExtra(REQUEST_PERMISSIONS_NAMES)?.toList(),
+            setOf(
+                "android.permission.health.READ_EXERCISE",
+                "android.permission.health.READ_STEPS",
+                "android.permission.health.READ_DISTANCE",
+                "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+            ),
+            started.getStringArrayExtra(REQUEST_PERMISSIONS_NAMES)?.toSet(),
         )
     }
 

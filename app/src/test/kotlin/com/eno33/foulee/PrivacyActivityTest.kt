@@ -29,9 +29,15 @@ class PrivacyManifestTest {
     }
 
     @Test
-    fun `the only health permissions are READ_EXERCISE and READ_HEALTH_DATA_HISTORY`() {
+    fun `the only health permissions are the ones the screens read`() {
         val names = elements("uses-permission").map { it.getAttribute("android:name") }
-        val expected = listOf("android.permission.health.READ_EXERCISE", "android.permission.health.READ_HEALTH_DATA_HISTORY")
+        val expected = listOf(
+            "android.permission.health.READ_EXERCISE",
+            "android.permission.health.READ_STEPS",
+            "android.permission.health.READ_DISTANCE",
+            "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+            "android.permission.health.READ_HEALTH_DATA_HISTORY",
+        )
         assertEquals(expected, names)
     }
 
@@ -106,7 +112,7 @@ class PrivacyActivityEnTest {
         privacyStrings.forEach { rule.onNodeWithText(rule.activity.getString(it)).assertExists() }
         assertEquals(
             "What Foulée reads: your exercise sessions from Health Connect, with their start, end and pauses. " +
-                "If you allow the full history, Foulée may also read sessions older than the last 30 days before you gave access.",
+                "If you allow the full history, Foulée may also read sessions older than the last 30 days before you gave access. It also reads your steps, distance and active calories for the whole day, to show your day.",
             rule.activity.getString(R.string.privacy_read),
         )
         assertEquals(
@@ -129,7 +135,7 @@ class PrivacyActivityFrTest {
         privacyStrings.forEach { rule.onNodeWithText(rule.activity.getString(it)).assertExists() }
         assertEquals(
             "Ce que Foulée lit : tes séances d’exercice dans Santé Connect, avec leur début, leur fin et leurs pauses. " +
-                "Si tu autorises tout l’historique, Foulée peut aussi lire les séances plus anciennes que les 30 derniers jours avant ton autorisation.",
+                "Si tu autorises tout l’historique, Foulée peut aussi lire les séances plus anciennes que les 30 derniers jours avant ton autorisation. Elle lit aussi tes pas, ta distance et tes calories actives sur toute la journée, pour afficher ta journée.",
             rule.activity.getString(R.string.privacy_read),
         )
         assertEquals(

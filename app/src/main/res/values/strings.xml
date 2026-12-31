@@ -2,16 +2,18 @@
 <resources>
     <string name="app_name" translatable="false">Foulée</string>
     <string name="privacy_title">Your data stays on your phone</string>
-    <string name="privacy_read">What Foulée reads: your exercise sessions from Health Connect, with their start, end and pauses. If you allow the full history, Foulée may also read sessions older than the last 30 days before you gave access.</string>
+    <string name="privacy_read">What Foulée reads: your exercise sessions from Health Connect, with their start, end and pauses. If you allow the full history, Foulée may also read sessions older than the last 30 days before you gave access. It also reads your steps, distance and active calories for the whole day, to show your day.</string>
     <string name="privacy_why">Why: to show the minutes you moved today and your streak of days. The full history lets your streak and your record go back further.</string>
     <string name="privacy_local">Nothing leaves your phone. The app has no internet access.</string>
     <string name="privacy_write">Foulée never writes anything to Health Connect.</string>
     <string name="privacy_remove">To remove access, open Health Connect settings, choose Foulée and turn off its permissions.</string>
     <string name="access_missing_title">Let’s connect\nHealth Connect</string>
     <string name="access_missing_read">Foulée reads your exercise sessions from Health Connect, with their start, end and pauses.</string>
-    <string name="access_missing_line">Foulée reads your exercise sessions to show your day and your streak.</string>
+    <string name="access_missing_line">Foulée reads your exercise sessions and your steps to show your day and your streak.</string>
     <string name="access_row_sessions">Exercise sessions</string>
     <string name="access_row_privacy">Your health data stays here</string>
+    <string name="access_row_steps">Steps</string>
+    <string name="access_steps_line">Counted all day. If you decline, your streak still works.</string>
     <string name="access_open">Open Health Connect</string>
     <string name="access_allow">Allow access</string>
     <string name="access_open_settings">Open Health Connect settings</string>

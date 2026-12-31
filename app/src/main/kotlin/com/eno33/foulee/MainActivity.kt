@@ -12,7 +12,10 @@ import androidx.compose.runtime.setValue
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.StepsRecord
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -60,7 +63,7 @@ class MainActivity : ComponentActivity() {
                 PermissionController.createRequestPermissionResultContract(),
             ) {}
             FouleeTheme {
-                val onAsk = { request.launch(setOf(HealthPermission.getReadPermission(ExerciseSessionRecord::class))) }
+                val onAsk = { request.launch(dayPermissions) }
                 val onAskWhole = { request.launch(setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY)) }
                 val onOpenSettings = { startActivity(settingsIntent) }
                 val onOpenGoal = {
@@ -141,3 +144,11 @@ class MainActivity : ComponentActivity() {
 
     private class Home(val result: TodayResult, val day: LocalDay, val goal: GoalRead)
 }
+
+/** Exercise gates the home; the other three feed the day figures and may be refused (ADR 0011, answer 7). */
+internal val dayPermissions = setOf(
+    ExerciseSessionRecord::class,
+    StepsRecord::class,
+    DistanceRecord::class,
+    ActiveCaloriesBurnedRecord::class,
+).map { HealthPermission.getReadPermission(it) }.toSet()
