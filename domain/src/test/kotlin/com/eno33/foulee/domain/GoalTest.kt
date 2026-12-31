@@ -37,4 +37,27 @@ class GoalTest {
     fun `a goal of zero steps is never met`() {
         assertFalse(Goal(20, emptySet(), Steps(0)).reachesSteps(Steps(0)))
     }
+
+    @Test
+    fun `a rest day is moved on with any minute`() {
+        assertTrue(movedOnRestDay(1, null, Goal.Default))
+        assertTrue(movedOnRestDay(1, Steps(0), Goal.Default))
+    }
+
+    @Test
+    fun `a rest day is moved on with steps at or above the goal`() {
+        assertTrue(movedOnRestDay(0, Steps(6_000), Goal.Default))
+        assertTrue(movedOnRestDay(0, Steps(9_000), Goal.Default))
+    }
+
+    @Test
+    fun `a rest day is not moved on with no minute and steps unknown or under the goal`() {
+        assertFalse(movedOnRestDay(0, null, Goal.Default))
+        assertFalse(movedOnRestDay(0, Steps(5_999), Goal.Default))
+    }
+
+    @Test
+    fun `a zero steps goal is never reached`() {
+        assertFalse(movedOnRestDay(0, Steps(100), Goal(20, emptySet(), Steps(0))))
+    }
 }
