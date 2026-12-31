@@ -55,7 +55,7 @@ private fun ComposeTestRule.horizontalScrollAreas(): List<LayoutInfo> =
  * Every coordinator of a node, from its innermost to its outermost, is measured in the parent's frame with its own position and size,
  * so padding, scroll offset and scroll direction cannot skew the result.
  * Skips the step from content to a horizontal scroll area (matched by layout node identity), whose content may legitimately be wider,
- * and the innermost coordinator of the scroll area itself, which is as wide as its content.
+ * and every coordinator of the scroll area inside its viewport: the innermost one and the modifiers placed after `horizontalScroll`, such as content padding.
  */
 private fun assertInsideAncestors(text: String, start: LayoutInfo, scrolled: List<LayoutInfo>) {
     var child = start
@@ -65,10 +65,10 @@ private fun assertInsideAncestors(text: String, start: LayoutInfo, scrolled: Lis
             child = parent
             continue
         }
-        val skipInnermost = scrolled.any { it === child }
+        val insideViewport = if (scrolled.any { it === child }) child.insideScrollViewport() else emptyList()
         var coordinator: LayoutCoordinates? = child.coordinates
         while (coordinator != null && coordinator !== parent.coordinates) {
-            if (!(skipInnermost && coordinator === child.coordinates)) {
+            if (insideViewport.none { it === coordinator }) {
                 val left = parent.coordinates.localPositionOf(coordinator, Offset.Zero).x
                 val right = left + coordinator.size.width
                 // One pixel of slack for the rounding of weighted widths.
@@ -78,4 +78,15 @@ private fun assertInsideAncestors(text: String, start: LayoutInfo, scrolled: Lis
         }
         child = parent
     }
+}
+
+/**
+ * Coordinators of a scroll area that sit inside its viewport: the innermost one and every modifier after the scrolling layout.
+ * Matched by the name of that internal modifier, so a Compose rename fails here instead of silently skipping nothing.
+ */
+private fun LayoutInfo.insideScrollViewport(): List<LayoutCoordinates> {
+    val infos = getModifierInfo()
+    val scrolling = infos.indexOfFirst { it.modifier.javaClass.simpleName == "ScrollingLayoutElement" }
+    assertTrue("no ScrollingLayoutElement in the modifiers of a scroll area", scrolling >= 0)
+    return listOf(coordinates) + infos.drop(scrolling + 1).map { it.coordinates }
 }

@@ -4,6 +4,7 @@ import androidx.activity.compose.setContent
 import com.eno33.foulee.ui.PrivacyActivity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -98,7 +99,6 @@ class TextCutTestSupportTest {
         assertCut("cut in width")
     }
 
-
     @Test
     fun `passes on a padded horizontal scroll area that fits`() {
         rule.runOnUiThread {
@@ -139,5 +139,25 @@ class TextCutTestSupportTest {
             }
         }
         assertCut("cut in width")
+    }
+
+    @Test
+    fun `passes on a scroll area with padding after horizontalScroll`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                Box(Modifier.width(100.dp)) { Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp)) { Text(long, softWrap = false) } }
+            }
+        }
+        rule.assertNoTextCut()
+    }
+
+    @Test
+    fun `passes on a scrolled area with padding after horizontalScroll`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                Box(Modifier.width(100.dp)) { Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(initial = 50)).padding(horizontal = 16.dp)) { Text(long, softWrap = false) } }
+            }
+        }
+        rule.assertNoTextCut()
     }
 }
