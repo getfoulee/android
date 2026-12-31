@@ -29,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Steps
+import com.eno33.foulee.domain.stepsText
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.theme.DarkColors
 import com.eno33.foulee.ui.theme.LightColors
@@ -75,9 +76,14 @@ class GoalScreenTest {
 
     private fun day(name: String) = rule.onNodeWithContentDescription(name)
 
-    private val slider = sliderMatcher
+    private val slider = sliderMatcher and hasContentDescription("Daily goal")
+    private val stepsSlider = sliderMatcher and hasContentDescription("Steps goal")
 
-    private fun moveTo(minutes: Float) = rule.setSliderProgress(minutes)
+    private fun moveTo(minutes: Float) = rule.setSliderProgress(minutes, slider)
+    private val frSlider = sliderMatcher and hasContentDescription("Objectif quotidien")
+    private val frSteps = sliderMatcher and hasContentDescription("Objectif de pas")
+
+    private fun stepsState() = rule.onNode(stepsSlider).fetchSemanticsNode().config[SemanticsProperties.StateDescription]
 
     private fun assertMinutes(minutes: Int) =
         assertEquals("$minutes minutes", rule.onNode(slider).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
@@ -163,6 +169,41 @@ class GoalScreenTest {
     }
 
     @Test
+    fun `moving the steps slider saves the steps and keeps minutes and days`() {
+        val store = CountingStore(FakeGoalStore(Goal(30, Goal.Default.activeDays, Steps(8_000))))
+        show(store)
+        rule.setSliderProgress(10_000f, stepsSlider)
+        assertEquals(Goal(30, Goal.Default.activeDays, Steps(10_000)), store.saved.single())
+        assertEquals("10,000 steps", stepsState())
+    }
+
+    @Test
+    fun `a failed steps save brings the stored value back and shows the failure`() {
+        show(CountingStore(FakeGoalStore(Goal(30, Goal.Default.activeDays, Steps(8_000))).apply { failSaves() }))
+        rule.setSliderProgress(10_000f, stepsSlider)
+        assertEquals("8,000 steps", stepsState())
+        rule.onNodeWithText("could not be saved", substring = true).assertExists()
+    }
+
+    @Test
+    fun `a goal without steps shows the default 6,000`() {
+        show(FakeGoalStore())
+        assertEquals("6,000 steps", stepsState())
+        rule.onNodeWithText("6,000").assertExists()
+        rule.onNodeWithText("STEPS GOAL").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    fun `the steps card is in French with a grouped figure`() {
+        show(FakeGoalStore(Goal(30, Goal.Default.activeDays, Steps(8_000))))
+        val figure = stepsText(Steps(8_000), java.util.Locale.FRENCH)
+        rule.onNodeWithText("OBJECTIF DE PAS").assertExists()
+        rule.onNodeWithText(figure).assertExists()
+        assertEquals("$figure pas", rule.onNode(frSteps).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+    }
+
+    @Test
     fun `toggling a day keeps the steps goal`() {
         val store = CountingStore(FakeGoalStore(tenThousand))
         show(store)
@@ -204,7 +245,7 @@ class GoalScreenTest {
         val store = CountingStore(FakeGoalStore().apply { failSaves() })
         show(store)
         day("lundi").assertIsOn()
-        moveTo(25f)
+        rule.setSliderProgress(25f, frSlider)
         rule.onNodeWithText("n’a pas été enregistré", substring = true).assertExists()
     }
 

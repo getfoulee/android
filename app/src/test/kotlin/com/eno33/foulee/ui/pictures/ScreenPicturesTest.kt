@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.eno33.foulee.FakeGoalStore
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.domain.LastOuting
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.domain.Streak
@@ -67,6 +68,7 @@ class ScreenPicturesTest {
         DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
     )
     private val goal30 = Goal(30, weekdays)
+    private val goalWithSteps = Goal(30, weekdays, Steps(8_000))
     // Monday kept and Tuesday under goal, as in Main.png and AccueilSombre.png (whose 34 min hero and 1/5 count disagree in the drawing).
     private val week = WeekStrip.of(mapOf(today.minusDays(1) to 40, today to 18), goal30, today)
     private val emptyWeek = WeekStrip.of(emptyMap(), goal30, today)
@@ -95,12 +97,12 @@ class ScreenPicturesTest {
 
     @Test
     fun objectif() = picture("Objectif", 915) {
-        GoalScreen(goal30, failure = null, onBack = {}, onMinutes = {}, onToggle = {})
+        GoalScreen(goalWithSteps, failure = null, onBack = {}, onMinutes = {}, onSteps = {}, onToggle = {})
     }
 
     @Test
     fun objectifSaveFailed() = picture("Objectif-saveFailed", 915) {
-        GoalScreen(goal30, failure = 1, onBack = {}, onMinutes = {}, onToggle = {})
+        GoalScreen(goalWithSteps, failure = 1, onBack = {}, onMinutes = {}, onSteps = {}, onToggle = {})
     }
 
     @Test
