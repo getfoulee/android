@@ -38,6 +38,7 @@
     <string name="goal_slider_max">%1$d min</string>
     <string name="goal_save_failed">Your choice could not be saved. The previous goal is kept.</string>
     <string name="goal_steps_title">Step goal</string>
+    <!-- Also used by home_steps_track. -->
     <string name="goal_steps_unit">steps</string>
     <string name="goal_steps_footer">Counted all day, your sessions included. They do not change your streak.</string>
     <string name="goal_read_failed">Your goal could not be read, so it cannot be changed now. Close this screen and open it again.</string>
@@ -55,7 +56,7 @@
     <string name="home_steps_track_name">Steps</string>
     <string name="home_steps_spoken">%1$s of %2$s</string>
     <string name="home_steps_unavailable">unavailable</string>
-    <string name="home_steps_track">%1$s / %2$s steps</string>
+    <string name="home_steps_track">%1$s / %2$s %3$s</string>
     <string name="home_figure_distance">On foot</string>
     <string name="home_figure_energy">Calories</string>
     <string name="home_figure_unknown" translatable="false">—</string>

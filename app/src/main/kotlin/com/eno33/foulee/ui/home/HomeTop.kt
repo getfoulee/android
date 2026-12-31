@@ -139,22 +139,25 @@ private fun dateText(day: LocalDate): String = appDate(day, "EEEEdMMMM")
 private fun stepsTrack(steps: Reading<Steps>?, goal: Goal): HeroTrack {
     val locale = appLocale()
     val name = stringResource(R.string.home_steps_track_name)
+    val unit = stringResource(R.string.goal_steps_unit)
     val color = FouleeTheme.colors.heroSteps
     return when (steps) {
-        is Reading.Value -> knownStepsTrack(steps.value, goal, locale, name, color)
-        Reading.NoData -> knownStepsTrack(Steps(0), goal, locale, name, color)
+        is Reading.Value -> knownStepsTrack(steps.value, goal, locale, name, unit, color)
+        Reading.NoData -> knownStepsTrack(Steps(0), goal, locale, name, unit, color)
         Reading.Refused, Reading.Unavailable, Reading.Failed, null -> HeroTrack(
-            stringResource(R.string.home_steps_track, stringResource(R.string.home_figure_unknown), stepsText(goal.steps, locale)),
+            stringResource(R.string.home_steps_track, stringResource(R.string.home_figure_unknown), stepsText(goal.steps, locale), unit),
             0f, color, name, stringResource(R.string.home_steps_unavailable),
         )
     }
 }
 
 @Composable
-private fun knownStepsTrack(known: Steps, goal: Goal, locale: Locale, name: String, color: Color): HeroTrack {
+private fun knownStepsTrack(known: Steps, goal: Goal, locale: Locale, name: String, unit: String, color: Color): HeroTrack {
     val progress = if (goal.steps.count > 0) known.count.toFloat() / goal.steps.count else 0f
+    val knownText = stepsText(known, locale)
+    val goalText = stepsText(goal.steps, locale)
     return HeroTrack(
-        stringResource(R.string.home_steps_track, stepsText(known, locale), stepsText(goal.steps, locale)), progress, color, name,
-        stringResource(R.string.home_steps_spoken, stepsText(known, locale), stepsText(goal.steps, locale)),
+        stringResource(R.string.home_steps_track, knownText, goalText, unit), progress, color, name,
+        stringResource(R.string.home_steps_spoken, knownText, goalText),
     )
 }
