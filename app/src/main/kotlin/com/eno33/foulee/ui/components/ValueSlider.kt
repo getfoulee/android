@@ -34,7 +34,7 @@ private val THUMB_SIZE = 18.dp
 /**
  * The value under the thumb, big, with its [unitText], then a slider that snaps to [choices], then the labels of both ends,
  * as the activity card of `design/screens/Objectif.png`. [label] names the slider for TalkBack; the figure and the end labels are hidden from it, the slider says them. [onChange] gets a value of [choices] only, once when the thumb is released (or a step is taken), and only
- * when it differs from [value]. Keyboard and TalkBack step by one choice and read `figure unitText`.
+ * when it differs from [value]. [figureText] writes a figure for the eyes and for TalkBack. Keyboard and TalkBack step by one choice and read `figure unitText`.
  * [choices] must be ascending with two values or more and [value] one of them (checked).
  */
 @Composable
@@ -49,6 +49,7 @@ fun ValueSlider(
     onChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    figureText: (Int) -> String = { "$it" },
 ) {
     val colors = FouleeTheme.colors
     val sliderColors = SliderDefaults.colors(
@@ -68,7 +69,7 @@ fun ValueSlider(
     val figure = snap(state.value)
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.align(Alignment.CenterHorizontally).semantics { hideFromAccessibility() }.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("$figure", style = FouleeTheme.type.displayGoal, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
+            Text(figureText(figure), style = FouleeTheme.type.displayGoal, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
             Text(
                 unitText,
                 style = FouleeTheme.type.title3.copy(fontWeight = FontWeight.Normal),
@@ -87,7 +88,7 @@ fun ValueSlider(
             },
             modifier = Modifier.fillMaxWidth().semantics {
                 contentDescription = label
-                stateDescription = "$figure $unitText"
+                stateDescription = "${figureText(figure)} $unitText"
             },
             enabled = enabled,
             colors = sliderColors,

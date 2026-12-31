@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -49,7 +50,7 @@ class GoalScreenLayoutTest {
         }
     }
 
-    private val slider = sliderMatcher
+    private val slider = sliderMatcher and hasContentDescription("Daily goal")
 
     @Test
     fun `at font scale 2 every control is reachable by scrolling and no text is cut`() {
@@ -106,10 +107,10 @@ class GoalScreenLayoutTest {
     fun `at font scale 2 a failed save is brought into view, again after a retry`() {
         show(fontScale = 2f, FakeGoalStore().apply { failSaves() })
         val failure = rule.onNodeWithText("could not be saved", substring = true)
-        rule.setSliderProgress(Goal.MinuteChoices.last.toFloat())
+        rule.setSliderProgress(Goal.MinuteChoices.last.toFloat(), slider)
         assertInsideRoot(failure)
         rule.onNodeWithContentDescription("Back").performScrollTo()
-        rule.setSliderProgress(Goal.MinuteChoices.first.toFloat())
+        rule.setSliderProgress(Goal.MinuteChoices.first.toFloat(), slider)
         assertInsideRoot(failure)
     }
 }

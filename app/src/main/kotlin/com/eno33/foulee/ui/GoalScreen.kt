@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Steps
+import com.eno33.foulee.domain.stepsText
 import com.eno33.foulee.domain.toggling
 import com.eno33.foulee.ui.components.CardSection
 import com.eno33.foulee.ui.components.DayChip
@@ -64,7 +66,7 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
 
     fun change(next: Goal) {
         val current = (shown as? GoalRead.Read)?.goal ?: return
-        if (save is SaveState.Saving || (next.minutes == current.minutes && next.activeDays == current.activeDays)) return
+        if (save is SaveState.Saving || next == current) return
         save = SaveState.Saving(next)
         scope.launch {
             val result = withContext(NonCancellable) { store.save(next) }
@@ -87,6 +89,7 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
                 (save as? SaveState.Failed)?.attempt,
                 onBack = onBack,
                 onMinutes = { change(goal.copy(minutes = it)) },
+                onSteps = { change(goal.copy(steps = Steps(it))) },
                 onToggle = { change(goal.copy(chosenDays = goal.activeDays.toggling(it, keepingOne = true))) },
             )
         }
@@ -121,13 +124,14 @@ private fun GoalHeader(onBack: () -> Unit, subtitle: String?) {
     }
 }
 
-/** Stateless, as `design/screens/Objectif.png` without the steps blocks. The days are ticked from [Goal.activeDays]. */
+/** Stateless, as `design/screens/Objectif.png`. The days are ticked from [Goal.activeDays]. */
 @Composable
 fun GoalScreen(
     goal: Goal,
     failure: Int?,
     onBack: () -> Unit,
     onMinutes: (Int) -> Unit,
+    onSteps: (Int) -> Unit,
     onToggle: (DayOfWeek) -> Unit,
 ) {
     val locale = appLocale()
@@ -161,6 +165,23 @@ fun GoalScreen(
                     maxLabel = stringResource(R.string.goal_slider_max, Goal.MinuteChoices.last),
                     color = colors.minutes,
                     onChange = onMinutes,
+                )
+            }
+            CardSection(
+                title = stringResource(R.string.goal_steps_title),
+                footer = stringResource(R.string.goal_steps_footer),
+                shape = FouleeTheme.shapes.inner,
+            ) {
+                ValueSlider(
+                    value = goal.steps.count,
+                    choices = Goal.StepChoices,
+                    label = stringResource(R.string.goal_steps_title),
+                    unitText = stringResource(R.string.goal_steps_unit),
+                    minLabel = stepsText(Steps(Goal.StepChoices.first), locale),
+                    maxLabel = stepsText(Steps(Goal.StepChoices.last), locale),
+                    color = colors.steps,
+                    onChange = onSteps,
+                    figureText = { stepsText(Steps(it), locale) },
                 )
             }
             if (failure != null) {
