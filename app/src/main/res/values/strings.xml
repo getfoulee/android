@@ -53,7 +53,6 @@
     <string name="home_hero_rest_moved_line">No session planned, and you\'re moving anyway: well done.</string>
     <string name="home_track_minutes">%1$d / %2$d min</string>
     <string name="home_steps_track_name">Steps</string>
-    <string name="home_steps_track_unknown">— / %1$s steps</string>
     <string name="home_steps_spoken">%1$s of %2$s</string>
     <string name="home_steps_unavailable">unavailable</string>
     <string name="home_figure_distance">On foot</string>

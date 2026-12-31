@@ -24,8 +24,10 @@ import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.domain.Streak
+import com.eno33.foulee.domain.movedOnRestDay
 import com.eno33.foulee.domain.stepsText
 import com.eno33.foulee.domain.stepsTrackText
+import com.eno33.foulee.domain.stepsTrackUnknownText
 import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.ui.components.DayHero
 import com.eno33.foulee.ui.components.HeroTrack
@@ -107,7 +109,7 @@ private fun Hero(minutes: Int, goal: Goal, today: LocalDate, steps: Reading<Step
         }
         !goal.isActive(today) -> {
             title = stringResource(R.string.home_hero_rest)
-            val moved = minutes > 0 || (steps is Reading.Value && goal.reachesSteps(steps.value))
+            val moved = movedOnRestDay(minutes, (steps as? Reading.Value)?.value, goal)
             line = stringResource(if (moved) R.string.home_hero_rest_moved_line else R.string.home_hero_rest_line)
             spoken = stringResource(R.string.home_spoken_pair, title, line)
         }
@@ -144,7 +146,7 @@ private fun stepsTrack(steps: Reading<Steps>?, goal: Goal): HeroTrack {
         is Reading.Value -> knownStepsTrack(steps.value, goal, locale, name, color)
         Reading.NoData -> knownStepsTrack(Steps(0), goal, locale, name, color)
         Reading.Refused, Reading.Unavailable, Reading.Failed, null -> HeroTrack(
-            stringResource(R.string.home_steps_track_unknown, stepsText(goal.steps, locale)),
+            stepsTrackUnknownText(goal.steps, locale),
             0f, color, name, stringResource(R.string.home_steps_unavailable),
         )
     }

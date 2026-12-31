@@ -56,6 +56,16 @@ class DayFiguresTest {
         assertEquals("0 / 6 000 pas", stepsTrackText(Steps(0), Steps(6000), french))
     }
 
+
+    @Test
+    fun `the unknown steps track uses the same word as the known one`() {
+        assertEquals("— / 8\u202f000 pas", stepsTrackUnknownText(Steps(8000), french))
+        assertEquals("— / 8,000 steps", stepsTrackUnknownText(Steps(8000), Locale.US))
+        for (locale in listOf(french, Locale.US, Locale.UK, Locale.CANADA_FRENCH)) {
+            val known = stepsTrackText(Steps(1), Steps(8000), locale).substringAfterLast(' ')
+            assertEquals(known, stepsTrackUnknownText(Steps(8000), locale).substringAfterLast(' '))
+        }
+    }
     @Test
     fun `distance follows the unit system of the region`() {
         // iOS: UnitSystemTests.systemOfALocale for UK, Canada and a French language on a US region
