@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -20,7 +21,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.domain.Streak
+import com.eno33.foulee.domain.stepsText
+import com.eno33.foulee.domain.stepsTrackText
+import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.ui.components.DayHero
 import com.eno33.foulee.ui.components.HeroTrack
 import com.eno33.foulee.ui.components.RoundButton
@@ -31,7 +36,7 @@ import java.time.LocalDate
 
 /**
  * Header, title row with the streak badge, and day hero of the home.
- * A null [streak] shows no badge. The heading speaks the title and the date, as on iOS.
+ * A null [streak] shows no badge. A null [steps] is a read not yet answered: it shows as unknown, like a refused one. The heading speaks the title and the date, as on iOS.
  */
 @Composable
 internal fun HomeTop(
@@ -39,6 +44,7 @@ internal fun HomeTop(
     goal: Goal,
     streak: HomeStreak?,
     today: LocalDate,
+    steps: Reading<Steps>?,
     onOpenGoal: () -> Unit,
 ) {
     val colors = FouleeTheme.colors
@@ -81,12 +87,12 @@ internal fun HomeTop(
                 }
             }
         }
-        Hero(minutes, goal, today)
+        Hero(minutes, goal, today, steps)
     }
 }
 
 @Composable
-private fun Hero(minutes: Int, goal: Goal, today: LocalDate) {
+private fun Hero(minutes: Int, goal: Goal, today: LocalDate, steps: Reading<Steps>?) {
     val reached = minutes >= goal.minutes
     val title: String
     val line: String
@@ -99,7 +105,8 @@ private fun Hero(minutes: Int, goal: Goal, today: LocalDate) {
         }
         !goal.isActive(today) -> {
             title = stringResource(R.string.home_hero_rest)
-            line = stringResource(if (minutes > 0) R.string.home_hero_rest_moved_line else R.string.home_hero_rest_line)
+            val moved = minutes > 0 || (steps is Reading.Value && goal.reachesSteps(steps.value))
+            line = stringResource(if (moved) R.string.home_hero_rest_moved_line else R.string.home_hero_rest_line)
             spoken = stringResource(R.string.home_spoken_pair, title, line)
         }
         else -> {
@@ -115,7 +122,7 @@ private fun Hero(minutes: Int, goal: Goal, today: LocalDate) {
         stringResource(R.string.home_track_name),
         pluralStringResource(R.plurals.home_track_spoken, minutes, minutes, goal.minutes),
     )
-    DayHero(title, line, listOf(track), spoken, isHeading = true)
+    DayHero(title, line, listOf(track, stepsTrack(steps, goal)), spoken, isHeading = true)
 }
 
 /** The streak of the badge and the sentence it speaks: one cannot exist without the other. */
@@ -124,3 +131,26 @@ internal class HomeStreak(val streak: Streak, val spoken: String)
 /** "Mardi 29 décembre": the weekday and day in the language of the app, no year. */
 @Composable
 private fun dateText(day: LocalDate): String = appDate(day, "EEEEdMMMM")
+
+/** The steps against their goal. A refused, unavailable, failed or unanswered read is unknown: never 0 (ADR 0011). */
+@Composable
+private fun stepsTrack(steps: Reading<Steps>?, goal: Goal): HeroTrack {
+    val locale = LocalConfiguration.current.locales[0]
+    val name = stringResource(R.string.home_steps_track_name)
+    val known = when (steps) {
+        is Reading.Value -> steps.value
+        Reading.NoData -> Steps(0)
+        else -> null
+    }
+    if (known == null) {
+        return HeroTrack(
+            stringResource(R.string.home_steps_track_unknown, stepsText(goal.steps, locale)),
+            0f, FouleeTheme.colors.heroSteps, name, stringResource(R.string.home_steps_unavailable),
+        )
+    }
+    val progress = if (goal.steps.count > 0) known.count.toFloat() / goal.steps.count else 0f
+    return HeroTrack(
+        stepsTrackText(known, goal.steps, locale), progress, FouleeTheme.colors.heroSteps, name,
+        stringResource(R.string.home_steps_spoken, stepsText(known, locale), stepsText(goal.steps, locale)),
+    )
+}

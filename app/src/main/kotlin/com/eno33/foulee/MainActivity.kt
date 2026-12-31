@@ -29,7 +29,10 @@ import com.eno33.foulee.usecase.CurrentAccess
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.LocalDay
 import com.eno33.foulee.usecase.localDays
+import com.eno33.foulee.domain.Steps
+import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.usecase.TodayAndStreak
+import com.eno33.foulee.usecase.TodayFigures
 import com.eno33.foulee.usecase.TodayResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -94,6 +97,7 @@ class MainActivity : ComponentActivity() {
                                 onOpenSettings = onOpenSettings,
                                 onOpenGoal = onOpenGoal,
                                 canOpenSettings = canOpenSettings,
+                                steps = shown.steps,
                             )
                         }
                     }
@@ -144,9 +148,16 @@ class MainActivity : ComponentActivity() {
         } else {
             Home(result, day, goal)
         }
+        // After the minutes are shown: the steps never feed the result, and a failed read leaves it as it is.
+        val ready = home
+        if (ready != null && ready.result.hasFigures()) {
+            home = Home(ready.result, day, goal, TodayFigures(ports.dayTotals).of(day).steps)
+        }
     }
 
-    private class Home(val result: TodayResult, val day: LocalDay, val goal: GoalRead)
+    private class Home(val result: TodayResult, val day: LocalDay, val goal: GoalRead, val steps: Reading<Steps>? = null)
+
+    private fun TodayResult.hasFigures() = this is TodayResult.Ready || this is TodayResult.NothingRecorded
 }
 
 /** Exercise gates the home; the other three feed the day figures and may be refused (ADR 0011, answer 7). */

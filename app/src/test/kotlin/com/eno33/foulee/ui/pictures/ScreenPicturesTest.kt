@@ -39,6 +39,7 @@ import com.eno33.foulee.ui.components.ValueSlider
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.GoalSave
+import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.usecase.TodayResult
 import java.io.File
 import java.time.DayOfWeek
@@ -74,25 +75,25 @@ class ScreenPicturesTest {
     private val emptyWeek = WeekStrip.of(emptyMap(), goal30, today)
 
     @Composable
-    private fun Home(result: TodayResult) = HomeScreen(
+    private fun Home(result: TodayResult, steps: Reading<Steps>? = null) = HomeScreen(
         result, today, ZoneOffset.UTC,
         onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {}, onOpenGoal = {},
-        canOpenSettings = true,
+        canOpenSettings = true, steps = steps,
     )
 
     @Test
     fun main() = picture("Main", 1130) {
-        Home(TodayResult.Ready(18, goal30, Streak(current = 12, best = 12, isAtLeast = false), readableFrom = null, canAskWhole = false, week = week, lastOuting = LastOuting(Sport.Running, Instant.parse("2026-12-29T08:00:00Z"), 18)))
+        Home(TodayResult.Ready(18, goalWithSteps, Streak(current = 12, best = 12, isAtLeast = false), readableFrom = null, canAskWhole = false, week = week, lastOuting = LastOuting(Sport.Running, Instant.parse("2026-12-29T08:00:00Z"), 18)), steps = Reading.Value(Steps(5_240)))
     }
 
     @Test
     fun accueilSombre() = picture("AccueilSombre", 1263) {
-        Home(TodayResult.Ready(34, goal30, Streak(current = 30, best = 30, isAtLeast = true), readableFrom = today.minusDays(30), canAskWhole = true, week = week, lastOuting = LastOuting(Sport.Hiking, Instant.parse("2026-12-29T08:00:00Z"), 34)))
+        Home(TodayResult.Ready(34, goalWithSteps, Streak(current = 30, best = 30, isAtLeast = true), readableFrom = today.minusDays(30), canAskWhole = true, week = week, lastOuting = LastOuting(Sport.Hiking, Instant.parse("2026-12-29T08:00:00Z"), 34)), steps = Reading.Value(Steps(9_120)))
     }
 
     @Test
     fun accueilPremierJour() = picture("AccueilPremierJour", 1104) {
-        Home(TodayResult.NothingRecorded(goal30, since = today, canAskWhole = false, week = emptyWeek))
+        Home(TodayResult.NothingRecorded(goalWithSteps, since = today, canAskWhole = false, week = emptyWeek), steps = Reading.Value(Steps(1_200)))
     }
 
     @Test

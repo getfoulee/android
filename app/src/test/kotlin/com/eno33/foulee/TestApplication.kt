@@ -27,6 +27,7 @@ class TestApplication : FouleeApplication() {
     var history: HistoryLimit = object : HistoryLimit {
         override suspend fun access() = HistoryAccess.Whole
     }
+    var steps: Reading<Steps> = Reading.NoData
     var sessions: SessionSource = object : SessionSource {
         override suspend fun sessions(days: DayRange, zone: ZoneId) = SessionRead.Read(emptyList())
     }
@@ -41,7 +42,7 @@ class TestApplication : FouleeApplication() {
                 override suspend fun sessions(days: DayRange, zone: ZoneId) = this@TestApplication.sessions.sessions(days, zone)
             },
             dayTotals = object : DayTotals {
-                override suspend fun steps(day: LocalDay): Reading<Steps> = Reading.NoData
+                override suspend fun steps(day: LocalDay): Reading<Steps> = this@TestApplication.steps
 
                 override suspend fun distance(day: LocalDay): Reading<Distance> = Reading.NoData
 

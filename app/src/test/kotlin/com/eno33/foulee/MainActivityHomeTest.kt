@@ -13,6 +13,8 @@ import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Session
 import com.eno33.foulee.ui.GoalActivity
 import org.robolectric.Shadows.shadowOf
+import com.eno33.foulee.domain.Steps
+import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.SessionRead
@@ -92,6 +94,23 @@ class MainActivityHomeTest {
         app.sessions = Source { today(25) }
         start()
         rule.onNode(said("Well done, 25 minutes of activity")).assertExists()
+    }
+
+    @Test
+    fun `a refused steps type leaves the minutes and shows the unknown track`() {
+        app.sessions = Source { today(25) }
+        app.steps = Reading.Refused
+        start()
+        rule.onNode(said("Well done, 25 minutes of activity")).assertExists()
+        rule.onNodeWithText("— / 6,000 steps", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `read steps show on the track`() {
+        app.sessions = Source { today(25) }
+        app.steps = Reading.Value(Steps(5_240))
+        start()
+        rule.onNodeWithText("5,240 / 6,000 steps", useUnmergedTree = true).assertExists()
     }
 
     @Test
