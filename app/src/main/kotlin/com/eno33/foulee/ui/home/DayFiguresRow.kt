@@ -20,17 +20,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Distance
 import com.eno33.foulee.domain.Energy
-import com.eno33.foulee.domain.UnitSystem
+import com.eno33.foulee.domain.spokenDistanceText
 import com.eno33.foulee.domain.distanceText
 import com.eno33.foulee.domain.energyText
 import com.eno33.foulee.ui.appLocale
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.Reading
-import java.util.Locale
 
 private const val MIN_TEXT_SCALE = 0.8f
 
@@ -50,16 +48,21 @@ internal fun DayFiguresRow(distance: Reading<Distance>?, energy: Reading<Energy>
     val distanceFigure = when (distance) {
         is Reading.Value -> distanceText(distance.value, locale)
         Reading.NoData -> distanceText(Distance(0.0), locale)
-        else -> null
+        Reading.Refused, Reading.Unavailable, Reading.Failed, null -> null
+    }
+    val spokenDistance = when (distance) {
+        is Reading.Value -> spokenDistanceText(distance.value, locale)
+        Reading.NoData -> spokenDistanceText(Distance(0.0), locale)
+        Reading.Refused, Reading.Unavailable, Reading.Failed, null -> null
     }
     val energyFigure = when (energy) {
         is Reading.Value -> energyText(energy.value, locale)
         Reading.NoData -> energyText(Energy(0.0), locale)
-        else -> null
+        Reading.Refused, Reading.Unavailable, Reading.Failed, null -> null
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Cell(R.drawable.ic_location, colors.distanceGlyph, distanceFigure ?: dash, distanceName, distanceFigure?.let { spokenDistance(it, locale) } ?: unavailable)
-        Box(Modifier.width(1.dp).height(20.dp).background(colors.outline))
+        Cell(R.drawable.ic_location, colors.distanceGlyph, distanceFigure ?: dash, distanceName, spokenDistance ?: unavailable)
+        Box(Modifier.width(FouleeTheme.space.figureRuleWidth).height(FouleeTheme.space.figureRuleHeight).background(colors.outline))
         Cell(R.drawable.ic_flame, colors.caloriesGlyph, energyFigure ?: dash, energyName, energyFigure ?: unavailable)
     }
 }
@@ -68,7 +71,7 @@ internal fun DayFiguresRow(distance: Reading<Distance>?, energy: Reading<Energy>
 private fun RowScope.Cell(@DrawableRes glyph: Int, tint: Color, text: String, name: String, spokenFigure: String) {
     val spoken = stringResource(R.string.home_spoken_pair, name, spokenFigure)
     Row(
-        Modifier.weight(1f).defaultMinSize(minHeight = 44.dp).clearAndSetSemantics { contentDescription = spoken },
+        Modifier.weight(1f).defaultMinSize(minHeight = FouleeTheme.space.figureCellHeight).clearAndSetSemantics { contentDescription = spoken },
         horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.tightGap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -85,12 +88,3 @@ private fun RowScope.Cell(@DrawableRes glyph: Int, tint: Color, text: String, na
     }
 }
 
-/** "4,1 km" read as "4,1 kilomètres", "2.5 mi" as "2.5 miles", as iOS `spokenDistanceText`. */
-@Composable
-private fun spokenDistance(text: String, locale: Locale): String {
-    val number = text.substringBeforeLast(' ')
-    return when (UnitSystem.of(locale)) {
-        UnitSystem.Metric -> stringResource(R.string.home_distance_spoken_km, number)
-        UnitSystem.Us, UnitSystem.Uk -> stringResource(R.string.home_distance_spoken_mi, number)
-    }
-}

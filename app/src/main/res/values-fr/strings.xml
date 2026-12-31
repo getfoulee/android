@@ -59,9 +59,6 @@
     <string name="home_steps_unavailable">indisponible</string>
     <string name="home_figure_distance">À pied</string>
     <string name="home_figure_energy">Calories</string>
-    <string name="home_figure_unknown">—</string>
-    <string name="home_distance_spoken_km">%1$s kilomètres</string>
-    <string name="home_distance_spoken_mi">%1$s miles</string>
     <string name="home_track_name">Minutes</string>
     <plurals name="home_track_spoken">
         <item quantity="one">%1$d minute sur %2$d</item>
