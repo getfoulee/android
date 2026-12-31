@@ -1,6 +1,7 @@
 package com.eno33.foulee.usecase
 
 import com.eno33.foulee.FakeAccess
+import com.eno33.foulee.FakeAsked
 import java.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -16,9 +17,9 @@ class CurrentAccessTest {
         }
     }
 
-    private suspend fun run(check: AccessState, history: HistoryAccess): Pair<AccessState, Int> {
+    private suspend fun run(check: AccessState, history: HistoryAccess, asked: FakeAsked = FakeAsked()): Pair<AccessState, Int> {
         val counting = CountingHistory(history)
-        return CurrentAccess(FakeAccess(check), counting).state() to counting.calls
+        return CurrentAccess(FakeAccess(check), counting, asked).state() to counting.calls
     }
 
     @Test
@@ -49,5 +50,29 @@ class CurrentAccessTest {
     @Test
     fun `missing with a failed history is failed`() = runTest {
         assertEquals(AccessState.Failed, run(AccessState.Missing, HistoryAccess.Failed).first)
+    }
+
+    @Test
+    fun `granted and never asked gives DayTypesNotAsked`() = runTest {
+        assertEquals(AccessState.DayTypesNotAsked, run(AccessState.Granted, HistoryAccess.Whole, FakeAsked(AskedRead.Read(false))).first)
+    }
+
+    @Test
+    fun `granted and asked stays granted`() = runTest {
+        assertEquals(AccessState.Granted, run(AccessState.Granted, HistoryAccess.Whole, FakeAsked(AskedRead.Read(true))).first)
+    }
+
+    @Test
+    fun `granted with a failed flag read stays granted`() = runTest {
+        assertEquals(AccessState.Granted, run(AccessState.Granted, HistoryAccess.Whole, FakeAsked(AskedRead.Failed)).first)
+    }
+
+    @Test
+    fun `the flag is read only on granted`() = runTest {
+        listOf(AccessState.Missing, AccessState.Unavailable, AccessState.Failed).forEach {
+            val asked = FakeAsked(AskedRead.Read(false))
+            assertEquals(it, run(it, HistoryAccess.NotAllowed, asked).first)
+            assertEquals(0, asked.reads)
+        }
     }
 }

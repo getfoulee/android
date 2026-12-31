@@ -62,8 +62,12 @@ class MainActivity : ComponentActivity() {
             val request = rememberLauncherForActivityResult(
                 PermissionController.createRequestPermissionResultContract(),
             ) {}
+            // Only the day request marks it asked: a history answer says nothing about the day types.
+            val requestDay = rememberLauncherForActivityResult(
+                PermissionController.createRequestPermissionResultContract(),
+            ) { lifecycleScope.launch { ports.asked.markAsked() } }
             FouleeTheme {
-                val onAsk = { request.launch(dayPermissions) }
+                val onAsk = { requestDay.launch(dayPermissions) }
                 val onAskWhole = { request.launch(setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY)) }
                 val onOpenSettings = { startActivity(settingsIntent) }
                 val onOpenGoal = {
@@ -93,7 +97,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
-                    AccessState.Missing, AccessState.Unavailable, AccessState.Failed ->
+                    AccessState.Missing, AccessState.DayTypesNotAsked, AccessState.Unavailable, AccessState.Failed ->
                         AccessScreen(access, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = { retries.value++ }, canOpenSettings = canOpenSettings)
                 }
             }
@@ -116,7 +120,7 @@ class MainActivity : ComponentActivity() {
         if (shown == null || shown.day != day || shown.result == TodayResult.Failed || shown.goal != emitted) {
             home = null
         }
-        val currentAccess = CurrentAccess(ports.access, ports.history)
+        val currentAccess = CurrentAccess(ports.access, ports.history, ports.asked)
         val access = currentAccess.state()
         state = access
         if (access != AccessState.Granted) {
