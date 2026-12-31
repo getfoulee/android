@@ -54,7 +54,7 @@ fun AccessScreen(
         when (state) {
             // Nothing to ask: the caller shows the home screen on Granted.
             AccessState.Granted -> Unit
-            AccessState.Missing -> AccessPage(R.string.access_missing_title, R.string.access_missing_line, rows = {
+            AccessState.Missing, AccessState.DayTypesNotAsked -> AccessPage(R.string.access_missing_title, R.string.access_missing_line, rows = {
                 PermissionRow(R.drawable.ic_heart, FouleeTheme.colors.danger, R.string.access_row_sessions, R.string.access_missing_read)
                 PermissionRow(R.drawable.ic_steps, FouleeTheme.colors.steps, R.string.access_row_steps, R.string.access_steps_line)
                 PermissionRow(R.drawable.ic_lock, FouleeTheme.colors.accent, R.string.access_row_privacy, R.string.privacy_local, iconColor = FouleeTheme.colors.accentText)

@@ -22,6 +22,7 @@ private val fixedClock: Clock = Clock.fixed(Instant.parse("2026-12-28T10:00:00Z"
 class TestApplication : FouleeApplication() {
     val access = FakeAccess()
     val goals = FakeGoalStore()
+    val asked = FakeAsked()
     var clock: Clock = fixedClock
     var history: HistoryLimit = object : HistoryLimit {
         override suspend fun access() = HistoryAccess.Whole
@@ -47,6 +48,7 @@ class TestApplication : FouleeApplication() {
                 override suspend fun energy(day: LocalDay): Reading<Energy> = Reading.NoData
             },
             goals = goals,
+            asked = asked,
             clock = { this@TestApplication.clock },
         )
     }

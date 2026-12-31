@@ -11,6 +11,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import com.eno33.foulee.usecase.AccessState
+import com.eno33.foulee.usecase.AskedRead
 import com.eno33.foulee.usecase.HistoryAccess
 import com.eno33.foulee.usecase.HistoryLimit
 import org.junit.Assert.assertTrue
@@ -107,7 +108,34 @@ class MainActivityAccessTest {
         rule.onNodeWithText("Open Health Connect settings").performClick()
         assertEquals(intent.action, shadowOf(rule.activity).nextStartedActivity.action)
     }
+
+
+    @Test
+    fun `granted but never asked shows the access screen`() {
+        app.asked.read = AskedRead.Read(false)
+        resumeWith(AccessState.Granted)
+        rule.onNodeWithText("Allow access").assertExists()
+    }
+
+    @Test
+    fun `the day request result marks asked once and the home opens`() {
+        app.asked.read = AskedRead.Read(false)
+        resumeWith(AccessState.Granted)
+        rule.onNodeWithText("Allow access").performScrollTo().performClick()
+        val request = shadowOf(rule.activity).nextStartedActivityForResult
+        // Only exercise answered: the result carries a partial set.
+        val result = Intent().putExtra(RESULT_NAMES, arrayOf("android.permission.health.READ_EXERCISE"))
+            .putExtra(RESULT_CODES, intArrayOf(0))
+        shadowOf(rule.activity).receiveResult(request.intent, android.app.Activity.RESULT_OK, result)
+        rule.waitForIdle()
+        assertEquals(1, app.asked.marks)
+        // The real return from the permission screen resumes the activity.
+        resumeWith(AccessState.Granted)
+        rule.onNodeWithText("Allow access").assertDoesNotExist()
+    }
 }
 
 // Platform extra of android.content.pm.action.REQUEST_PERMISSIONS (hidden constant PackageManager.EXTRA_REQUEST_PERMISSIONS_NAMES).
 private const val REQUEST_PERMISSIONS_NAMES = "android.content.pm.extra.REQUEST_PERMISSIONS_NAMES"
+private const val RESULT_NAMES = "android.content.pm.extra.REQUEST_PERMISSIONS_NAMES"
+private const val RESULT_CODES = "android.content.pm.extra.REQUEST_PERMISSIONS_RESULTS"
