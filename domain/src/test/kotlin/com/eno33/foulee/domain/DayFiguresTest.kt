@@ -49,6 +49,11 @@ class DayFiguresTest {
     }
 
     @Test
+    fun `steps in Canadian French use the fr-CA grouping separator`() {
+        assertEquals("5\u00A0240", stepsText(Steps(5240), Locale.CANADA_FRENCH))
+    }
+
+    @Test
     fun `distance follows the unit system of the region`() {
         // iOS: UnitSystemTests.systemOfALocale for UK, Canada and a French language on a US region
         assertEquals("4,1 km", km(4100.0, "fr-FR"))

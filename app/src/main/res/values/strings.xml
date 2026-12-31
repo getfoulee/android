@@ -55,7 +55,7 @@
     <string name="home_steps_track_name">Steps</string>
     <string name="home_steps_spoken">%1$s of %2$s</string>
     <string name="home_steps_unavailable">unavailable</string>
-    <string name="home_steps_track">%1$s / %2$s steps</string>
+    <string name="home_steps_track">%1$s / %2$s %3$s</string>
     <string name="home_figure_distance">On foot</string>
     <string name="home_figure_energy">Calories</string>
     <string name="home_figure_unknown" translatable="false">—</string>
