@@ -28,6 +28,9 @@ import com.eno33.foulee.sliderMatcher
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.GoalRead
+import com.eno33.foulee.usecase.GoalSave
+import com.eno33.foulee.usecase.PreferenceSave
+import kotlinx.coroutines.CompletableDeferred
 import com.eno33.foulee.usecase.GoalStore
 import com.eno33.foulee.usecase.PreferencesRead
 import com.eno33.foulee.usecase.PreferencesStore
@@ -223,6 +226,104 @@ class GoalsPageTest {
         rule.waitForIdle()
         rule.onNodeWithText("Your choice could not be saved. The previous goal is kept.").assertExists()
         assertEquals(FavoriteSports.Default, preferences.current.favorites)
+    }
+
+    private val note = "Your choice could not be saved. The previous goal is kept."
+
+    @Test
+    fun `a goal failure note stays when a favourites save succeeds`() {
+        goals.failSaves()
+        show()
+        rule.onNodeWithContentDescription("Saturday").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Run").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(note).assertExists()
+    }
+
+    @Test
+    fun `a favourites failure note stays when a goal save succeeds`() {
+        preferences.failSaves()
+        show()
+        rule.onNodeWithText("Run").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Saturday").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(note).assertExists()
+    }
+
+    @Test
+    fun `the note is hidden while a retry of the same store saves and comes back if it fails`() {
+        val retry = CompletableDeferred<Unit>()
+        var calls = 0
+        show(goalStore = object : GoalStore by goals {
+            override suspend fun save(goal: Goal): GoalSave {
+                if (++calls > 1) retry.await()
+                return GoalSave.Failed
+            }
+        })
+        rule.onNodeWithContentDescription("Saturday").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(note).assertExists()
+        rule.onNodeWithContentDescription("Sunday").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(note).assertDoesNotExist()
+        retry.complete(Unit)
+        rule.waitForIdle()
+        rule.onNodeWithText(note).assertExists()
+    }
+
+    @Test
+    fun `a favourites tap is saved while a goal save runs`() {
+        val gate = CompletableDeferred<Unit>()
+        show(goalStore = object : GoalStore by goals {
+            override suspend fun save(goal: Goal): GoalSave {
+                gate.await()
+                return goals.save(goal)
+            }
+        })
+        rule.onNodeWithContentDescription("Saturday").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Run").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(FavoriteSports.of(setOf(Sport.Walking, Sport.Running)), preferences.current.favorites)
+        gate.complete(Unit)
+    }
+
+    @Test
+    fun `a goal change is saved while a favourites save runs`() {
+        val gate = CompletableDeferred<Unit>()
+        show(preferenceStore = object : PreferencesStore by preferences {
+            override suspend fun saveFavorites(favorites: FavoriteSports): PreferenceSave {
+                gate.await()
+                return this@GoalsPageTest.preferences.saveFavorites(favorites)
+            }
+        })
+        rule.onNodeWithText("Run").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Saturday").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(setOf(DayOfWeek.SATURDAY), saved().activeDays - Goal.Default.activeDays)
+        gate.complete(Unit)
+    }
+
+    @Test
+    fun `a second change to the store already saving is ignored`() {
+        val gate = CompletableDeferred<Unit>()
+        var saves = 0
+        show(preferenceStore = object : PreferencesStore by preferences {
+            override suspend fun saveFavorites(favorites: FavoriteSports): PreferenceSave {
+                saves++
+                gate.await()
+                return this@GoalsPageTest.preferences.saveFavorites(favorites)
+            }
+        })
+        rule.onNodeWithText("Run").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Walk").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(1, saves)
+        gate.complete(Unit)
     }
 
     @Test

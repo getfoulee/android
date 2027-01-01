@@ -86,12 +86,12 @@ private fun GoalFrame(mode: GoalMode, body: @Composable () -> Unit) {
 private fun gutterFor(mode: GoalMode) = if (mode is GoalMode.FirstLaunch) FouleeTheme.space.onboardingGutter else FouleeTheme.space.gutter
 
 /** What the route is doing with the store. [Failed.attempt] counts failures, so each one is a new live region. */
-private sealed interface SaveState {
-    data object Idle : SaveState
+internal sealed interface SaveState<out T> {
+    data object Idle : SaveState<Nothing>
 
-    data class Saving(val next: Goal) : SaveState
+    data class Saving<out T>(val next: T) : SaveState<T>
 
-    data class Failed(val attempt: Int) : SaveState
+    data class Failed(val attempt: Int) : SaveState<Nothing>
 }
 
 /**
@@ -101,14 +101,14 @@ private sealed interface SaveState {
 @Composable
 fun GoalRoute(store: GoalStore, onBack: () -> Unit, mode: GoalMode = GoalMode.Settings) {
     var shown by remember { mutableStateOf<GoalRead?>(null) }
-    var save by remember { mutableStateOf<SaveState>(SaveState.Idle) }
+    var save by remember { mutableStateOf<SaveState<Goal>>(SaveState.Idle) }
     var failures by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(store) { store.goal.collect { shown = it } }
 
     fun change(next: Goal) {
         val current = (shown as? GoalRead.Read)?.goal ?: return
-        if (save is SaveState.Saving || next == current) return
+        if (save is SaveState.Saving<*> || next == current) return
         save = SaveState.Saving(next)
         scope.launch {
             val result = withContext(NonCancellable) { store.save(next) }
@@ -125,7 +125,7 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit, mode: GoalMode = GoalMode.Se
         null -> Unit
         GoalRead.Failed -> GoalReadFailed(onBack, mode)
         is GoalRead.Read -> {
-            val goal = (save as? SaveState.Saving)?.next ?: read.goal
+            val goal = (save as? SaveState.Saving<Goal>)?.next ?: read.goal
             GoalScreen(
                 goal,
                 (save as? SaveState.Failed)?.attempt,
