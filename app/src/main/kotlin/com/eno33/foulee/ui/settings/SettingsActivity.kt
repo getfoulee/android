@@ -25,6 +25,7 @@ import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.DayTypesRead
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.PreferencesRead
+import com.eno33.foulee.usecase.ResetFoulee
 
 private enum class Page { List, Goals, Display, Access, About }
 
@@ -62,7 +63,7 @@ private fun SettingsHost(ports: Ports, onClose: () -> Unit) {
         Page.Goals -> GoalsRoute(ports.goals, ports.preferences, onBack = { page = Page.List })
         Page.Display -> DisplayRoute(ports.preferences, ports.theme, onBack = { page = Page.List })
         Page.Access -> AccessRoute(onBack = { page = Page.List })
-        Page.About -> AboutRoute(ports.version.name, onBack = { page = Page.List })
+        Page.About -> AboutRoute(ports.version.name, ResetFoulee(ports.preferences, ports.goals, ports.asked, ports.theme), onReset = onClose, onBack = { page = Page.List })
         Page.List -> SettingsScreen(
             summary, accessSummary, displaySummary, aboutSummary,
             onOpenGoals = { page = Page.Goals }, onOpenDisplay = { page = Page.Display }, onOpenAccess = { page = Page.Access }, onOpenAbout = { page = Page.About }, onClose = onClose,

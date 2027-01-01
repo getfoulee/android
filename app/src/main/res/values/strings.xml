@@ -197,6 +197,14 @@
     <string name="about_source">Source code</string>
     <string name="about_copy_version">Copy the version</string>
     <string name="about_opens_in_browser">Opens in the browser</string>
+    <string name="reset_title">Reset Foulée</string>
+    <string name="reset_summary">Puts the settings back to their defaults</string>
+    <string name="reset_footer">Your Health Connect data is not touched.</string>
+    <string name="reset_dialog_title">Reset Foulée?</string>
+    <string name="reset_dialog_message">Your settings go back to zero. Your Health Connect data stays intact.</string>
+    <string name="reset_cancel">Cancel</string>
+    <string name="reset_confirm">Reset</string>
+    <string name="reset_failed">The reset did not finish. Try again.</string>
     <string name="display_title">Display</string>
     <string name="display_theme_title">Theme</string>
     <string name="display_theme_light">Light</string>

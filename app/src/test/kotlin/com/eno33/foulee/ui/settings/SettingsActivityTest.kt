@@ -1,5 +1,7 @@
 package com.eno33.foulee.ui.settings
 
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +20,7 @@ import java.time.DayOfWeek
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -83,6 +86,18 @@ class SettingsActivityTest {
         rule.onNodeWithText("Long press the version to copy it.").assertExists()
         back()
         rule.onNodeWithText("Settings").assertExists()
+    }
+
+    @Test
+    fun `a confirmed reset clears the stores and closes the settings`() {
+        start()
+        rule.onNodeWithText("About", substring = true).performScrollTo().performClick()
+        rule.onNodeWithText("Reset Foulée").performScrollTo().performClick()
+        rule.onNode(hasText("Reset") and hasClickAction()).performClick()
+        rule.waitForIdle()
+        assertFalse(app.preferences.current.firstLaunchDone)
+        assertEquals(listOf(Theme.System), app.theme.applied)
+        assertFinishing()
     }
 
     @Test

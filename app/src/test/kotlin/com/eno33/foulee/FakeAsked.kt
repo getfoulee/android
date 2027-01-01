@@ -14,6 +14,14 @@ class FakeAsked(var read: AskedRead = AskedRead.Read(true)) : AccessAsked {
         return read
     }
 
+    var failClear = false
+
+    override suspend fun clear(): AskedSave {
+        if (failClear) return AskedSave.Failed
+        read = AskedRead.Read(false)
+        return AskedSave.Saved
+    }
+
     override suspend fun markAsked(): AskedSave {
         marks++
         read = AskedRead.Read(true)

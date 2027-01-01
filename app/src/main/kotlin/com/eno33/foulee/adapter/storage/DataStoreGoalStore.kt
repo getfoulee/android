@@ -39,6 +39,13 @@ class DataStoreGoalStore(private val store: DataStore<Preferences>) : GoalStore 
         GoalSave.Failed
     }
 
+    override suspend fun clear(): GoalSave = try {
+        store.edit { it.clear() }
+        GoalSave.Saved
+    } catch (_: IOException) {
+        GoalSave.Failed
+    }
+
     private fun toGoal(prefs: Preferences): Goal {
         val minutes = prefs[Minutes]
         val mask = prefs[Days]

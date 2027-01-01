@@ -11,8 +11,10 @@ import com.eno33.foulee.usecase.Theme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
+private val Fresh = Preferences(FavoriteSports.Default, Theme.System, FirstLaunchStep.Welcome, false, null)
+
 class FakePreferencesStore(
-    initial: Preferences = Preferences(FavoriteSports.Default, Theme.System, FirstLaunchStep.Welcome, false, null),
+    initial: Preferences = Fresh,
 ) : PreferencesStore {
     private val state = MutableStateFlow(initial)
     private var failingSaves = false
@@ -52,6 +54,8 @@ class FakePreferencesStore(
         state.value = change(state.value)
         return PreferenceSave.Saved
     }
+
+    override suspend fun clear() = update { Fresh }
 
     override suspend fun saveFavorites(favorites: FavoriteSports) = update { it.copy(favorites = favorites) }
 
