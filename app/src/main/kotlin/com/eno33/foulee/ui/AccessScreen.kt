@@ -73,7 +73,7 @@ private fun AccessPage(
     pills: @Composable () -> Unit,
 ) {
     val space = FouleeTheme.space
-    OnboardingPage(top = space.onboardingTop, pills = { pills() }) {
+    OnboardingPage(top = space.onboardingTop, gapAbovePills = space.onboardingGap, pills = { pills() }) {
         AppMark(Modifier.align(Alignment.CenterHorizontally))
         Spacer(Modifier.height(space.onboardingGap))
         Column(verticalArrangement = Arrangement.spacedBy(space.tightGap)) {
@@ -84,7 +84,6 @@ private fun AccessPage(
             Spacer(Modifier.height(space.onboardingGap))
             Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) { rows() }
         }
-        Spacer(Modifier.height(space.onboardingGap))
     }
 }
 

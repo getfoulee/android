@@ -27,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.performClick
+import com.eno33.foulee.scrollViewportToMiddle
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
@@ -48,16 +49,19 @@ class AccessScreenTest {
     private val calls = mutableListOf<String>()
 
     // Any host activity does: the screen replaces its content.
-    private fun show(state: AccessState, canOpenSettings: Boolean = true) = rule.runOnUiThread {
+    private fun show(state: AccessState, canOpenSettings: Boolean = true, fontScale: Float? = null) = rule.runOnUiThread {
         rule.activity.setContent {
-            FouleeTheme {
-                AccessScreen(
-                    state,
-                    onAsk = { calls += "ask" },
-                    onOpenSettings = { calls += "settings" },
-                    onRetry = { calls += "retry" },
-                    canOpenSettings = canOpenSettings,
-                )
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale ?: density.fontScale)) {
+                FouleeTheme {
+                    AccessScreen(
+                        state,
+                        onAsk = { calls += "ask" },
+                        onOpenSettings = { calls += "settings" },
+                        onRetry = { calls += "retry" },
+                        canOpenSettings = canOpenSettings,
+                    )
+                }
             }
         }
     }
@@ -137,14 +141,7 @@ class AccessScreenTest {
 
     @Test
     fun `at font scale 2 both pills can be reached`() {
-        rule.runOnUiThread {
-            rule.activity.setContent {
-                val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
-                    FouleeTheme { AccessScreen(AccessState.Missing, {}, {}, {}, canOpenSettings = true) }
-                }
-            }
-        }
+        show(AccessState.Missing, fontScale = 2f)
         rule.onNodeWithText("Open Health Connect").assertIsDisplayed()
         rule.onNodeWithText("Allow access").assertIsDisplayed()
     }
@@ -210,7 +207,7 @@ class AccessScreenTest {
         }
         rule.waitForIdle()
         // The title can be scrolled out of a short window: the scrolling viewport is what must clear the status bar.
-        val viewport = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode().boundsInRoot
+        val viewport = rule.scrollViewport().fetchSemanticsNode().boundsInRoot
         val lastButton = rule.onNodeWithText("Open Health Connect").fetchSemanticsNode().boundsInRoot
         val rootHeight = rule.onRoot().fetchSemanticsNode().size.height
         if (titleInView) {
@@ -243,12 +240,11 @@ class AccessScreenTest {
     @Config(qualifiers = "en-w412dp-h600dp")
     fun `the last card ends at least the onboarding gap above the pill`() {
         show(AccessState.Missing)
-        val scrolling = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        val scrolling = rule.scrollViewport()
         assertTrue("content must overflow for this guard to mean anything", scrolling.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue() > 0f)
         val card = rule.onNode(hasText("Your health data stays here") and hasText("Nothing leaves your phone", substring = true))
         // Scroll to the very end: performScrollTo only brings the card to the viewport edge.
-        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-            .performSemanticsAction(SemanticsActions.ScrollBy) { check(it(0f, 100_000f)) }
+        scrolling.performSemanticsAction(SemanticsActions.ScrollBy) { check(it(0f, 100_000f)) }
         rule.waitForIdle()
         val gap = rule.onNodeWithText("Allow access").getBoundsInRoot().top - card.getBoundsInRoot().bottom
         assertTrue("gap $gap", gap >= 28.dp)
@@ -257,16 +253,9 @@ class AccessScreenTest {
     @Test
     @Config(qualifiers = "en-w412dp-h500dp")
     fun `at font scale 2 in a short window the scrolling viewport keeps a line of body text`() {
-        rule.runOnUiThread {
-            rule.activity.setContent {
-                val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
-                    FouleeTheme { AccessScreen(AccessState.Missing, {}, {}, {}, canOpenSettings = true) }
-                }
-            }
-        }
+        show(AccessState.Missing, fontScale = 2f)
         // One body line: 22 sp at font scale 2.
-        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).assertHeightIsAtLeast(44.dp)
+        rule.scrollViewport().assertHeightIsAtLeast(44.dp)
     }
 
     @Test
@@ -277,14 +266,7 @@ class AccessScreenTest {
             Triple(AccessState.Unavailable, "Health Connect is missing or needs an update. Update or install it, then come back.", listOf("Open Health Connect settings")),
             Triple(AccessState.Failed, "Foulée could not check its access to Health Connect. Try again.", listOf("Try again")),
         ).forEach { (state, last, pills) ->
-            rule.runOnUiThread {
-                rule.activity.setContent {
-                    val density = LocalDensity.current
-                    CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
-                        FouleeTheme { AccessScreen(state, {}, {}, {}, canOpenSettings = true) }
-                    }
-                }
-            }
+            show(state, fontScale = 2f)
             // The content above the pills scrolls: its last line is reached by scrolling, the pills stay in view.
             rule.onNodeWithText(last).performScrollTo().assertIsDisplayed()
             val root = rule.onRoot().getBoundsInRoot()
@@ -293,5 +275,14 @@ class AccessScreenTest {
                 assertTrue("$state $it $pill root $root", pill.bottom <= root.bottom && pill.bottom - pill.top >= 48.dp)
             }
         }
+    }
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h500dp")
+    fun `at font scale 2 the onboarding gap stays above the pill when scrolled to the middle`() {
+        show(AccessState.Missing, fontScale = 2f)
+        rule.scrollViewportToMiddle()
+        val gap = rule.onNodeWithText("Allow access").getBoundsInRoot().top - rule.scrollViewport().getBoundsInRoot().bottom
+        assertEquals(28.dp, gap)
     }
 }
