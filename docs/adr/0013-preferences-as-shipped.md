@@ -1,8 +1,18 @@
 # ADR 0013: the preferences store as shipped, amending ADR 0012
 
 - Status: accepted (2027-01)
-- Amends: ADR 0012, sections "Storage", the first-launch save of "First launch", step 1 of "Reset",
-  and the first two "Rejected" items.
+- Amends ADR 0012, only these parts:
+  - "Storage": the `firstLaunch` key, the `DataMigration` bullet and the single `save(Preferences)`
+    bullet. The corruption handler, the `favoriteSports` and `theme` keys and "one instance per
+    file" stand.
+  - "First launch": the "Resume" and "Back gesture" bullets name a `firstLaunch` key and its value
+    `done`; they now read `firstLaunchStep` and `firstLaunchDone`.
+  - "What is new": "in the same save as `firstLaunch = done`" now reads "written just before
+    `firstLaunchDone = true`".
+  - Step 1 of "Reset" and the first two "Rejected" items.
+
+Decision bullets "M3 detection is bounded" and "Shared key names" are not on `main` yet: #354 does
+them. The rest describes `main` at 27daaed.
 
 ## Context
 
@@ -25,7 +35,8 @@ settings stories were then built on it (issue #354). Checked on `main` at 27daae
 The two risks ADR 0012 named are handled by ordering instead of by one `edit`:
 
 - A kill between the two writes at the end of the first launch leaves "seen" without "done": the
-  first launch shows again, never "Nouveautés" on a new install (#355 AC2).
+  first launch shows again, and a kill never shows "Nouveautés" on a new install (#355 AC2). A
+  failed "seen" write is another case: see "Rejected".
 - A reset that fails half way has already stored `firstLaunchDone = true`, so the M3 rule cannot
   read a half-cleared install; the first launch shows again only once every store is cleared.
 
@@ -36,14 +47,18 @@ and their tests for no behaviour the user can see.
 
 - Keep the shipped design: keys `firstLaunchStep` (`welcome`, `sports`, `goal`) and
   `firstLaunchDone` (boolean), one save per field, `clear()`. No `DataMigration`.
-- **M3 detection is bounded.** The adapter reads `goal` and `access` only while `firstLaunchDone`
+- **M3 detection is bounded** (to do in #354). The adapter reads `goal` and `access` only while `firstLaunchDone`
   is absent from the `preferences` file. Once the key is stored (`false` after the first step,
   `true` at the end or at the start of a reset) the flow depends on the `preferences` file alone,
   so an `IOException` on `goal` or `access` no longer fails it and a goal write no longer re-emits
   it. The flow ends with `distinctUntilChanged()`. While the key is absent (a fresh install on the
-  welcome step, an M3 install that never wrote it) an `IOException` on either file still gives
-  `PreferencesRead.Failed`, which `FirstLaunch` maps to `Entry.Failed`, that is the app: accepted.
-- **Shared key names.** `minutes` and `dayTypesAsked` are declared once, in `adapter.storage`, and
+  welcome step, a reset install, an M3 install that never wrote it) an `IOException` on either file
+  still gives `PreferencesRead.Failed`, which `FirstLaunch` maps to `Entry.Failed`, that is the app:
+  accepted. Lasting effect: on a fresh install, a transient `IOException` on `goal` gives an app
+  without first launch; once the user sets a goal, the M3 rule reads "done" for good. An M3 install
+  never writes `firstLaunchDone` by itself, so its read stays coupled to the three files; writing
+  `true` once when M3 is detected would end that, a choice left to #354.
+- **Shared key names** (to do in #354). `minutes` and `dayTypesAsked` are declared once, in `adapter.storage`, and
   used by `DataStoreGoalStore`, `DataStoreAccessAsked` and `DataStorePreferencesStore`, so a rename
   cannot silently break M3 detection.
 - Ordering is the rule where ADR 0012 relied on one `edit`: at the end of the first launch "seen"
@@ -56,8 +71,11 @@ and their tests for no behaviour the user can see.
   code and tests for two risks the ordering already handles.
 - **Keeping the three-file combine on every read**: couples the first-launch state to two other
   files for ever, which is what ADR 0012 objected to.
-- **An atomic "finish and mark seen" port method**: the ordering above gives the same user-visible
-  result without a second write path for `whatsNewLastSeen`.
+- **An atomic "finish and mark seen" port method**: the ordering covers the kill case without a
+  second write path for `whatsNewLastSeen`. It does not cover a failed write: `FirstLaunch` drops
+  the result of the "seen" write, so if that write fails and the finish succeeds, a new install
+  shows "Nouveautés" once. One `edit` would avoid it. Accepted in #355 (decision comment, point 2,
+  AC2): it costs one sheet at most.
 
 ## Consequences
 
