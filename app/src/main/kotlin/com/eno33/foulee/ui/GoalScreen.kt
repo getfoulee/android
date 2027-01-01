@@ -80,6 +80,10 @@ private fun GoalFrame(mode: GoalMode, body: @Composable () -> Unit) {
     }
 }
 
+/** The onboarding gutter in first launch, so the content lines up with the footer pill. */
+@Composable
+private fun gutterFor(mode: GoalMode) = if (mode is GoalMode.FirstLaunch) FouleeTheme.space.onboardingGutter else FouleeTheme.space.gutter
+
 /** What the route is doing with the store. [Failed.attempt] counts failures, so each one is a new live region. */
 private sealed interface SaveState {
     data object Idle : SaveState
@@ -138,7 +142,7 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit, mode: GoalMode = GoalMode.Se
 @Composable
 private fun GoalReadFailed(onBack: () -> Unit, mode: GoalMode) {
     GoalFrame(mode) {
-        ScreenColumn(title = null, spacing = FouleeTheme.space.sectionGap) {
+        ScreenColumn(title = null, spacing = FouleeTheme.space.sectionGap, gutter = gutterFor(mode)) {
             GoalHeader(onBack, mode, subtitle = null)
             Text(stringResource(R.string.goal_read_failed), style = FouleeTheme.type.body, color = FouleeTheme.colors.danger)
         }
@@ -151,7 +155,10 @@ private fun GoalHeader(onBack: () -> Unit, mode: GoalMode, subtitle: String?) {
     Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.sectionGap)) {
         when (mode) {
             GoalMode.Settings -> RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
-            is GoalMode.FirstLaunch -> StepIndicator(current = 2, count = 3)
+            // ScreenColumn already pads the top by the gutter; add the rest to reach the sports step's top.
+            is GoalMode.FirstLaunch -> Box(Modifier.padding(top = FouleeTheme.space.sportsTop - FouleeTheme.space.onboardingGutter)) {
+                StepIndicator(current = 2, count = 3)
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.tightGap)) {
             Text(
@@ -180,7 +187,7 @@ fun GoalScreen(
     val colors = FouleeTheme.colors
     val space = FouleeTheme.space
     GoalFrame(mode) {
-        ScreenColumn(title = null, spacing = space.blockGap) {
+        ScreenColumn(title = null, spacing = space.blockGap, gutter = gutterFor(mode)) {
             GoalHeader(onBack, mode, stringResource(R.string.goal_subtitle))
             Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) {
                 SectionEyebrow(stringResource(R.string.goal_days_title))

@@ -13,8 +13,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
+import com.eno33.foulee.ui.GoalMode
 import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.domain.Goal
@@ -42,11 +45,11 @@ class GoalScreenLayoutTest {
     @get:Rule
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
-    private fun show(fontScale: Float, store: GoalStore = FakeGoalStore()) = rule.runOnUiThread {
+    private fun show(fontScale: Float, store: GoalStore = FakeGoalStore(), mode: GoalMode = GoalMode.Settings) = rule.runOnUiThread {
         rule.activity.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                FouleeTheme { GoalRoute(store, onBack = {}) }
+                FouleeTheme { GoalRoute(store, onBack = {}, mode = mode) }
             }
         }
     }
@@ -138,5 +141,25 @@ class GoalScreenLayoutTest {
         rule.onNodeWithContentDescription("Back").performScrollTo()
         rule.setSliderProgress(Goal.MinuteChoices.first.toFloat(), slider)
         assertInsideRoot(failure)
+    }
+
+    @Test
+    fun `first launch at font scale 2 reaches every control, shows Continue and a failed save above the footer`() {
+        var continued = 0
+        show(fontScale = 2f, FakeGoalStore().apply { failSaves() }, GoalMode.FirstLaunch { continued++ })
+        rule.onNodeWithContentDescription("Back").assertDoesNotExist()
+        DayOfWeek.entries.forEach {
+            rule.onNodeWithContentDescription(it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)).performScrollTo().assertIsDisplayed()
+        }
+        rule.onNode(slider).performScrollTo().assertIsDisplayed()
+        rule.onNode(sliderMatcher and hasContentDescription(english.steps)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(english.footer, substring = true).performScrollTo().assertIsDisplayed()
+        rule.setSliderProgress(Goal.MinuteChoices.last.toFloat(), slider)
+        val footerTop = rule.onNodeWithText("Continue").fetchSemanticsNode().positionInRoot.y
+        val failure = rule.onNodeWithText("could not be saved", substring = true).fetchSemanticsNode()
+        assertTrue("failure overlaps the footer", failure.positionInRoot.y + failure.size.height <= footerTop)
+        rule.onNodeWithText("Continue").assertIsDisplayed().assertHasClickAction().performClick()
+        assertEquals(1, continued)
+        rule.assertNoTextCut()
     }
 }
