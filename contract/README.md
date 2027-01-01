@@ -12,6 +12,8 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
 | `last-outing.json` | The last outing of the home, from those rows | 15 |
 | `day-figures.json` | Steps, distance, spoken distance and energy of the day as text | 31 |
 | `steps-goal.json` | Steps goal reached, and a rest day the user moved on anyway | 14 |
+| `favorite-sports.json` | Ticking a favourite sport, and the order of the sports | 7 |
+| `whats-new.json` | The release shown by "what is new" after an update | 14 |
 | [`garmin/`](garmin/README.md) | The messages of the Garmin watch app, for M11, with their own format | 109 |
 
 ## Format
@@ -36,6 +38,12 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
   is `en-FR`, whose decimal separator changes with the version of CLDR.
 - In `steps-goal.json`, `kind` is `reached` or `movedOnRestDay`. `steps` is `null` when the figure is
   unknown, which only Android has: it counts as not reached.
+- In `favorite-sports.json`, sports are names of the Android `Sport`. `kind` is `toggle`, where `expected`
+  is a set, or `order`, where it is the full list. The order of `favorites` never matters, and the list is
+  the one of iOS with `device = .watch`, which holds every sport.
+- In `whats-new.json`, `releases`, `current`, `lastSeen` and `expected` are version names. `lastSeen` is
+  `null` on an install from before the screen, `expected` is `null` when nothing is shown. The iOS source
+  `comparison` pins the order of the versions, not the release shown.
 
 ## Known differences with iOS
 

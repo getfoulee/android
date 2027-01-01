@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "a sport not ticked is added", "source": "ios:SportChoiceTests.toggling", "kind": "toggle", "favorites": ["Walking"], "sport": "Hiking", "expected": ["Walking", "Hiking"]},
+    {"name": "a ticked sport is removed", "source": "ios:SportChoiceTests.toggling", "kind": "toggle", "favorites": ["Walking", "Hiking"], "sport": "Walking", "expected": ["Hiking"]},
+    {"name": "the last favourite stays", "source": "ios:SportChoiceTests.toggling", "kind": "toggle", "favorites": ["Hiking"], "sport": "Hiking", "expected": ["Hiking"]},
+    {"name": "favourites first, then every other sport", "source": "ios:SportChoiceTests.sections", "kind": "order", "favorites": ["Running", "Hiking"], "expected": ["Running", "Hiking", "Walking", "TrailRunning", "Strength", "Hiit", "Yoga", "Rowing", "Elliptical", "IndoorRunning", "Cycling", "IndoorCycling", "PoolSwimming", "OpenWaterSwimming", "Triathlon", "DownhillSkiing", "CrossCountrySkiing", "Snowboarding"]},
+    {"name": "every sport a favourite gives the catalogue order", "source": "ios:SportChoiceTests.sections", "kind": "order", "favorites": ["Walking", "Running", "Hiking", "TrailRunning", "Strength", "Hiit", "Yoga", "Rowing", "Elliptical", "IndoorRunning", "Cycling", "IndoorCycling", "PoolSwimming", "OpenWaterSwimming", "Triathlon", "DownhillSkiing", "CrossCountrySkiing", "Snowboarding"], "expected": ["Walking", "Running", "Hiking", "TrailRunning", "Strength", "Hiit", "Yoga", "Rowing", "Elliptical", "IndoorRunning", "Cycling", "IndoorCycling", "PoolSwimming", "OpenWaterSwimming", "Triathlon", "DownhillSkiing", "CrossCountrySkiing", "Snowboarding"]},
+    {"name": "favourites follow the catalogue, not the order ticked", "source": "ios:SportChoiceTests.favoriteOrderDoesNotMatter", "kind": "order", "favorites": ["Yoga", "Running", "Cycling"], "expected": ["Running", "Yoga", "Cycling", "Walking", "Hiking", "TrailRunning", "Strength", "Hiit", "Rowing", "Elliptical", "IndoorRunning", "IndoorCycling", "PoolSwimming", "OpenWaterSwimming", "Triathlon", "DownhillSkiing", "CrossCountrySkiing", "Snowboarding"]},
+    {"name": "the same favourites ticked in another order", "source": "ios:SportChoiceTests.favoriteOrderDoesNotMatter", "kind": "order", "favorites": ["Cycling", "Running", "Yoga"], "expected": ["Running", "Yoga", "Cycling", "Walking", "Hiking", "TrailRunning", "Strength", "Hiit", "Rowing", "Elliptical", "IndoorRunning", "IndoorCycling", "PoolSwimming", "OpenWaterSwimming", "Triathlon", "DownhillSkiing", "CrossCountrySkiing", "Snowboarding"]}
+  ]
+}
