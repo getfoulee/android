@@ -19,7 +19,12 @@ import com.eno33.foulee.domain.FavoriteSports
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,6 +68,33 @@ class SportsStepTest {
         rule.onNodeWithText("Course").performClick()
         assertEquals(1, continues)
         assertEquals(listOf(Sport.Running), toggled)
+    }
+
+    @Test
+    fun `the pill sits at the bottom edge on the gutter, the indicator under the sports top`() {
+        show()
+        val root = rule.onRoot().getBoundsInRoot()
+        val pill = rule.onNodeWithText("Continuer").getBoundsInRoot()
+        assertEquals(root.bottom - 32.dp, pill.bottom)
+        assertEquals(24.dp, pill.left)
+        assertEquals(56.dp, rule.onNodeWithContentDescription("Étape 1 sur 3").getBoundsInRoot().top)
+    }
+
+    @Test
+    fun `a block gap of background separates the scrolling viewport from the pill`() {
+        show()
+        val viewport = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).getBoundsInRoot()
+        val pill = rule.onNodeWithText("Continuer").getBoundsInRoot()
+        assertTrue("gap ${pill.top - viewport.bottom}", pill.top - viewport.bottom >= 24.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w412dp-h500dp-night-mdpi")
+    fun `at font scale 2 in a short window the scrolling viewport keeps a line of body text`() {
+        show(fontScale = 2f)
+        // One body line: 22 sp at font scale 2.
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).assertHeightIsAtLeast(44.dp)
+        rule.onNodeWithText("Continuer").assertIsDisplayed()
     }
 
     @Test

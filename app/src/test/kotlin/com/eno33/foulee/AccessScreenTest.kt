@@ -20,7 +20,9 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -28,6 +30,7 @@ import androidx.compose.ui.test.performClick
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -187,7 +190,13 @@ class AccessScreenTest {
 
     @Test
     @Config(qualifiers = "en-h915dp")
-    fun `missing content sits between the system bars`() {
+    fun `missing content sits between the system bars`() = assertBetweenTheBars(titleInView = true)
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h500dp")
+    fun `missing content sits between the system bars in a short window`() = assertBetweenTheBars(titleInView = false)
+
+    private fun assertBetweenTheBars(titleInView: Boolean) {
         rule.runOnUiThread {
             val host = FixedInsetsHost(rule.activity)
             host.addView(
@@ -200,10 +209,15 @@ class AccessScreenTest {
             rule.activity.setContentView(host)
         }
         rule.waitForIdle()
-        val title = rule.onNodeWithText("Let’s connect", substring = true).fetchSemanticsNode().boundsInRoot
+        // The title can be scrolled out of a short window: the scrolling viewport is what must clear the status bar.
+        val viewport = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode().boundsInRoot
         val lastButton = rule.onNodeWithText("Open Health Connect").fetchSemanticsNode().boundsInRoot
         val rootHeight = rule.onRoot().fetchSemanticsNode().size.height
-        assertTrue("title ${title.top} is under the status bar", title.top >= STATUS_BAR)
+        if (titleInView) {
+            val title = rule.onNodeWithText("Let’s connect", substring = true).fetchSemanticsNode().boundsInRoot
+            assertTrue("title ${title.top} is under the status bar", title.top >= STATUS_BAR)
+        }
+        assertTrue("viewport ${viewport.top} is under the status bar", viewport.top >= STATUS_BAR)
         assertTrue("button ${lastButton.bottom} is under the navigation bar", lastButton.bottom <= rootHeight - NAVIGATION_BAR)
     }
 
@@ -223,6 +237,36 @@ class AccessScreenTest {
     private companion object {
         const val STATUS_BAR = 100
         const val NAVIGATION_BAR = 150
+    }
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h600dp")
+    fun `the last card ends at least the onboarding gap above the pill`() {
+        show(AccessState.Missing)
+        val scrolling = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        assertTrue("content must overflow for this guard to mean anything", scrolling.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue() > 0f)
+        val card = rule.onNode(hasText("Your health data stays here") and hasText("Nothing leaves your phone", substring = true))
+        // Scroll to the very end: performScrollTo only brings the card to the viewport edge.
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performSemanticsAction(SemanticsActions.ScrollBy) { check(it(0f, 100_000f)) }
+        rule.waitForIdle()
+        val gap = rule.onNodeWithText("Allow access").getBoundsInRoot().top - card.getBoundsInRoot().bottom
+        assertTrue("gap $gap", gap >= 28.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h500dp")
+    fun `at font scale 2 in a short window the scrolling viewport keeps a line of body text`() {
+        rule.runOnUiThread {
+            rule.activity.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                    FouleeTheme { AccessScreen(AccessState.Missing, {}, {}, {}, canOpenSettings = true) }
+                }
+            }
+        }
+        // One body line: 22 sp at font scale 2.
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).assertHeightIsAtLeast(44.dp)
     }
 
     @Test
