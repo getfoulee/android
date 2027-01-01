@@ -3,6 +3,7 @@ package com.eno33.foulee.usecase
 import com.eno33.foulee.FakePreferencesStore
 import com.eno33.foulee.domain.AppVersion
 import com.eno33.foulee.domain.FavoriteSports
+import com.eno33.foulee.domain.Release
 import com.eno33.foulee.domain.Sport
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -19,7 +20,7 @@ class FirstLaunchTest {
 
     private fun useCase(
         store: FakePreferencesStore,
-        markSeen: suspend () -> PreferenceSave = { store.saveWhatsNewSeen(current) },
+        markSeen: suspend () -> PreferenceSave = WhatsNew(store, emptyList<Release<Unit>>(), current)::markSeen,
     ) = FirstLaunch(store, markSeen) { clock }
 
     @Test

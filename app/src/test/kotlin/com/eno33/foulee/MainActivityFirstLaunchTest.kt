@@ -70,6 +70,7 @@ class MainActivityFirstLaunchTest {
         rule.onNodeWithText("The days you want to move, and how much.").assertExists()
         tap("Continue")
         assertTrue(app.preferences.current.firstLaunchDone)
+        assertEquals(app.version, app.preferences.current.whatsNewLastSeen)
         rule.onNodeWithText("Allow access").assertExists()
     }
 
