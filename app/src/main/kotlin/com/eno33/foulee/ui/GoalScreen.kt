@@ -6,11 +6,9 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +25,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Goal
@@ -36,6 +35,7 @@ import com.eno33.foulee.domain.toggling
 import com.eno33.foulee.ui.components.CardSection
 import com.eno33.foulee.ui.components.DayChip
 import com.eno33.foulee.ui.components.DayChipStyle
+import com.eno33.foulee.ui.components.OnboardingPage
 import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.PrimaryPill
 import com.eno33.foulee.ui.components.SectionEyebrow
@@ -56,33 +56,27 @@ sealed interface GoalMode {
     data class FirstLaunch(val onContinue: () -> Unit) : GoalMode
 }
 
-/** Puts [body] in the screen; in first launch the "Continue" pill stays at the bottom edge under the scrolling [body]. */
+/**
+ * Puts [content] in the screen, [spacing] apart. Settings is the usual [ScreenColumn]; first launch is an [OnboardingPage] like the sports step,
+ * so the "Continue" pill stays at the bottom edge under the one scroll, and the content goes straight in its slot.
+ */
 @Composable
-private fun GoalFrame(mode: GoalMode, body: @Composable () -> Unit) {
+private fun GoalFrame(mode: GoalMode, spacing: Dp, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier = Modifier.fillMaxSize()) {
         when (mode) {
-            GoalMode.Settings -> body()
+            GoalMode.Settings -> ScreenColumn(title = null, spacing = spacing, content = content)
             is GoalMode.FirstLaunch -> {
                 val space = FouleeTheme.space
-                Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    Box(Modifier.weight(1f)) { body() }
-                    PrimaryPill(
-                        stringResource(R.string.sports_continue),
-                        onClick = mode.onContinue,
-                        modifier = Modifier.fillMaxWidth()
-                            .padding(start = space.onboardingGutter, end = space.onboardingGutter, bottom = space.onboardingBottom),
-                    )
+                OnboardingPage(
+                    top = space.sportsTop,
+                    gapAbovePills = space.blockGap,
+                    pills = { PrimaryPill(stringResource(R.string.sports_continue), onClick = mode.onContinue, modifier = Modifier.fillMaxWidth()) },
+                ) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
                 }
             }
         }
     }
-}
-
-/** The onboarding gutter in first launch, so the content lines up with the footer pill. */
-@Composable
-private fun gutterFor(mode: GoalMode) = when (mode) {
-    GoalMode.Settings -> FouleeTheme.space.gutter
-    is GoalMode.FirstLaunch -> FouleeTheme.space.onboardingGutter
 }
 
 /** What the route is doing with the store. [Failed.attempt] counts failures, so each one is a new live region. */
@@ -131,11 +125,9 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit, mode: GoalMode = GoalMode.Se
 /** Only the back button (the step indicator and Continue on first launch): nothing may be saved on top of a goal the app could not read. */
 @Composable
 private fun GoalReadFailed(onBack: () -> Unit, mode: GoalMode) {
-    GoalFrame(mode) {
-        ScreenColumn(title = null, spacing = FouleeTheme.space.sectionGap, gutter = gutterFor(mode)) {
-            GoalHeader(onBack, mode, subtitle = null)
-            Text(stringResource(R.string.goal_read_failed), style = FouleeTheme.type.body, color = FouleeTheme.colors.danger)
-        }
+    GoalFrame(mode, spacing = FouleeTheme.space.sectionGap) {
+        GoalHeader(onBack, mode, subtitle = null)
+        Text(stringResource(R.string.goal_read_failed), style = FouleeTheme.type.body, color = FouleeTheme.colors.danger)
     }
 }
 
@@ -150,10 +142,7 @@ private fun GoalHeader(onBack: () -> Unit, mode: GoalMode, subtitle: String?) {
     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
         when (mode) {
             GoalMode.Settings -> RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
-            // ScreenColumn already pads the top by the gutter; add the rest to reach the sports step's top.
-            is GoalMode.FirstLaunch -> Box(Modifier.padding(top = FouleeTheme.space.sportsTop - FouleeTheme.space.onboardingGutter)) {
-                StepIndicator(current = 2, count = 3)
-            }
+            is GoalMode.FirstLaunch -> StepIndicator(current = 2, count = 3)
         }
         Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.tightGap)) {
             Text(
@@ -181,53 +170,51 @@ fun GoalScreen(
     val locale = appLocale()
     val colors = FouleeTheme.colors
     val space = FouleeTheme.space
-    GoalFrame(mode) {
-        ScreenColumn(title = null, spacing = space.blockGap, gutter = gutterFor(mode)) {
-            GoalHeader(onBack, mode, stringResource(R.string.goal_subtitle))
-            Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) {
-                SectionEyebrow(stringResource(R.string.goal_days_title))
-                Row(horizontalArrangement = Arrangement.spacedBy(space.dayChipGap)) {
-                    DayOfWeek.entries.forEach { day ->
-                        DayChip(
-                            label = weekdayName(day, WeekdayStyle.Narrow, locale, capitalise = false),
-                            style = if (day in goal.activeDays) DayChipStyle.Selected else DayChipStyle.Unselected,
-                            contentDescription = weekdayName(day, WeekdayStyle.Full, locale, capitalise = false),
-                            onClick = { onToggle(day) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+    GoalFrame(mode, spacing = space.blockGap) {
+        GoalHeader(onBack, mode, stringResource(R.string.goal_subtitle))
+        Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) {
+            SectionEyebrow(stringResource(R.string.goal_days_title))
+            Row(horizontalArrangement = Arrangement.spacedBy(space.dayChipGap)) {
+                DayOfWeek.entries.forEach { day ->
+                    DayChip(
+                        label = weekdayName(day, WeekdayStyle.Narrow, locale, capitalise = false),
+                        style = if (day in goal.activeDays) DayChipStyle.Selected else DayChipStyle.Unselected,
+                        contentDescription = weekdayName(day, WeekdayStyle.Full, locale, capitalise = false),
+                        onClick = { onToggle(day) },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
-                Text(stringResource(R.string.goal_days_note), style = FouleeTheme.type.footnote, color = colors.secondaryText)
             }
-            CardSection(title = stringResource(R.string.goal_activity_title), footer = null, shape = FouleeTheme.shapes.inner) {
-                ValueSlider(
-                    value = goal.minutes,
-                    choices = Goal.MinuteChoices,
-                    label = stringResource(R.string.goal_slider_label),
-                    unitText = stringResource(R.string.goal_minutes_unit),
-                    style = ValueSliderStyle.Centered(minLabel = stringResource(R.string.goal_slider_min, Goal.MinuteChoices.first), maxLabel = stringResource(R.string.goal_slider_max, Goal.MinuteChoices.last)),
-                    color = colors.minutes,
-                    onChange = onMinutes,
-                )
-            }
-            CardSection(
-                title = stringResource(R.string.goal_steps_title),
-                footer = stringResource(R.string.goal_steps_footer),
-                shape = FouleeTheme.shapes.inner,
-            ) {
-                ValueSlider(
-                    value = goal.steps.count,
-                    choices = Goal.StepChoices,
-                    label = stringResource(R.string.goal_steps_title),
-                    unitText = stringResource(R.string.goal_steps_unit),
-                    style = ValueSliderStyle.Centered(minLabel = stepsText(Steps(Goal.StepChoices.first), locale), maxLabel = stepsText(Steps(Goal.StepChoices.last), locale)),
-                    color = colors.steps,
-                    onChange = { onSteps(Steps(it)) },
-                    figureText = { stepsText(Steps(it), locale) },
-                )
-            }
-            SaveFailedNote(failure)
+            Text(stringResource(R.string.goal_days_note), style = FouleeTheme.type.footnote, color = colors.secondaryText)
         }
+        CardSection(title = stringResource(R.string.goal_activity_title), footer = null, shape = FouleeTheme.shapes.inner) {
+            ValueSlider(
+                value = goal.minutes,
+                choices = Goal.MinuteChoices,
+                label = stringResource(R.string.goal_slider_label),
+                unitText = stringResource(R.string.goal_minutes_unit),
+                style = ValueSliderStyle.Centered(minLabel = stringResource(R.string.goal_slider_min, Goal.MinuteChoices.first), maxLabel = stringResource(R.string.goal_slider_max, Goal.MinuteChoices.last)),
+                color = colors.minutes,
+                onChange = onMinutes,
+            )
+        }
+        CardSection(
+            title = stringResource(R.string.goal_steps_title),
+            footer = stringResource(R.string.goal_steps_footer),
+            shape = FouleeTheme.shapes.inner,
+        ) {
+            ValueSlider(
+                value = goal.steps.count,
+                choices = Goal.StepChoices,
+                label = stringResource(R.string.goal_steps_title),
+                unitText = stringResource(R.string.goal_steps_unit),
+                style = ValueSliderStyle.Centered(minLabel = stepsText(Steps(Goal.StepChoices.first), locale), maxLabel = stepsText(Steps(Goal.StepChoices.last), locale)),
+                color = colors.steps,
+                onChange = { onSteps(Steps(it)) },
+                figureText = { stepsText(Steps(it), locale) },
+            )
+        }
+        SaveFailedNote(failure)
     }
 }
 
