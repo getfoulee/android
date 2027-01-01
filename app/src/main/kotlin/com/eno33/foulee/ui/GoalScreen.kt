@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,9 +45,6 @@ import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
 import java.time.DayOfWeek
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Where the goal screen is shown: as the settings page, or as the third step of the first launch. */
 sealed interface GoalMode {
@@ -101,34 +97,23 @@ internal sealed interface SaveState<out T> {
 @Composable
 fun GoalRoute(store: GoalStore, onBack: () -> Unit, mode: GoalMode = GoalMode.Settings) {
     var shown by remember { mutableStateOf<GoalRead?>(null) }
-    var save by remember { mutableStateOf<SaveState<Goal>>(SaveState.Idle) }
-    var failures by remember { mutableIntStateOf(0) }
+    val slot = remember { SaveSlot<Goal>() }
     val scope = rememberCoroutineScope()
     LaunchedEffect(store) { store.goal.collect { shown = it } }
 
     fun change(next: Goal) {
         val current = (shown as? GoalRead.Read)?.goal ?: return
-        if (save is SaveState.Saving<*> || next == current) return
-        save = SaveState.Saving(next)
-        scope.launch {
-            val result = withContext(NonCancellable) { store.save(next) }
-            if (result == GoalSave.Saved) {
-                shown = GoalRead.Read(next)
-                save = SaveState.Idle
-            } else {
-                save = SaveState.Failed(++failures)
-            }
-        }
+        slot.change(scope, current, next, save = { store.save(it) == GoalSave.Saved }, onSaved = { shown = GoalRead.Read(it) })
     }
 
     when (val read = shown) {
         null -> Unit
         GoalRead.Failed -> GoalReadFailed(onBack, mode)
         is GoalRead.Read -> {
-            val goal = (save as? SaveState.Saving<Goal>)?.next ?: read.goal
+            val goal = slot.shown(read.goal)
             GoalScreen(
                 goal,
-                (save as? SaveState.Failed)?.attempt,
+                slot.failure,
                 onBack = onBack,
                 mode = mode,
                 onMinutes = { change(goal.copy(minutes = it)) },
