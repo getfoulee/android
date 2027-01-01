@@ -197,4 +197,12 @@
     <string name="about_source">Source code</string>
     <string name="about_copy_version">Copy the version</string>
     <string name="about_opens_in_browser">Opens in the browser</string>
+    <string name="access_title">Permissions</string>
+    <string name="access_page_health_line">If a figure is missing, check Foulée’s access in Health Connect.</string>
+    <string name="settings_access_all">All allowed</string>
+    <string name="settings_access_missing">To allow: %1$s</string>
+    <string name="day_type_exercise">Sessions</string>
+    <string name="day_type_steps">Steps</string>
+    <string name="day_type_distance">Distance</string>
+    <string name="day_type_calories">Calories</string>
 </resources>

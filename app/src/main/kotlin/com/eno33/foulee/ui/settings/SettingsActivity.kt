@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -13,14 +14,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.eno33.foulee.FouleeApplication
 import com.eno33.foulee.Ports
 import com.eno33.foulee.R
 import com.eno33.foulee.ui.appLocale
 import com.eno33.foulee.ui.theme.FouleeTheme
+import com.eno33.foulee.usecase.DayTypesRead
 import com.eno33.foulee.usecase.GoalRead
 
-private enum class Page { List, Goals, About }
+private enum class Page { List, Goals, Access, About }
 
 /**
  * Hosts the settings list and its pages in one activity, with one page state: system back goes page, list, home.
@@ -39,13 +44,24 @@ class SettingsActivity : ComponentActivity() {
 private fun SettingsHost(ports: Ports, onClose: () -> Unit) {
     var page by rememberSaveable { mutableStateOf(Page.List) }
     val read by produceState<GoalRead?>(null, ports.goals) { ports.goals.goal.collect { value = it } }
+    // Read again on every resume: the grants change in Health Connect, outside the app (ADR 0006).
+    var missing by remember { mutableStateOf<DayTypesRead?>(null) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner, ports.access) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { missing = ports.access.missingDayTypes() }
+    }
     val resources = LocalResources.current
     val locale = appLocale()
     val aboutSummary = stringResource(R.string.settings_about_summary, ports.version.name)
     val summary = remember(read, locale) { (read as? GoalRead.Read)?.let { goalsSummary(it.goal, locale, resources) } }
+    val accessSummary = remember(missing, locale) { accessSummary(missing, locale, resources) }
     when (page) {
         Page.Goals -> GoalsRoute(ports.goals, ports.preferences, onBack = { page = Page.List })
+        Page.Access -> AccessRoute(onBack = { page = Page.List })
         Page.About -> AboutRoute(ports.version.name, onBack = { page = Page.List })
-        Page.List -> SettingsScreen(summary, aboutSummary, onOpenGoals = { page = Page.Goals }, onOpenAbout = { page = Page.About }, onClose = onClose)
+        Page.List -> SettingsScreen(
+            summary, accessSummary, aboutSummary,
+            onOpenGoals = { page = Page.Goals }, onOpenAccess = { page = Page.Access }, onOpenAbout = { page = Page.About }, onClose = onClose,
+        )
     }
 }

@@ -23,9 +23,17 @@ import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.SettingsRow
 import com.eno33.foulee.ui.theme.FouleeTheme
 
-/** Stateless, as `design/screens/Reglages.png`. [aboutSummary] is "Version <name>"; [goalsSummary] is null while the goal is unread or could not be read. */
+/** Stateless, as `design/screens/Reglages.png`. [aboutSummary] is "Version <name>"; [goalsSummary] is null while the goal is unread or could not be read, [accessSummary] while the grants are unknown, unavailable or unreadable. */
 @Composable
-fun SettingsScreen(goalsSummary: String?, aboutSummary: String, onOpenGoals: () -> Unit, onOpenAbout: () -> Unit, onClose: () -> Unit) {
+fun SettingsScreen(
+    goalsSummary: String?,
+    accessSummary: String?,
+    aboutSummary: String,
+    onOpenGoals: () -> Unit,
+    onOpenAccess: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onClose: () -> Unit,
+) {
     val space = FouleeTheme.space
     Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
         ScreenColumn(title = null, spacing = space.cardGap) {
@@ -44,6 +52,9 @@ fun SettingsScreen(goalsSummary: String?, aboutSummary: String, onOpenGoals: () 
             }
             SettingsCard {
                 SettingsRow(R.drawable.ic_goal, FouleeTheme.colors.success, stringResource(R.string.goals_title), goalsSummary, onOpenGoals)
+            }
+            SettingsCard {
+                SettingsRow(R.drawable.ic_shield_check, FouleeTheme.colors.accessTint, stringResource(R.string.access_title), accessSummary, onOpenAccess)
             }
             SettingsCard {
                 SettingsRow(R.drawable.ic_info, FouleeTheme.colors.aboutTint, stringResource(R.string.about_title), aboutSummary, onOpenAbout)

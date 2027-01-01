@@ -10,6 +10,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.eno33.foulee.TestApplication
 import com.eno33.foulee.domain.AppVersion
 import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.usecase.DayType
+import com.eno33.foulee.usecase.DayTypesRead
+import androidx.lifecycle.Lifecycle
 import java.time.DayOfWeek
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -85,5 +88,28 @@ class SettingsActivityTest {
         start()
         rule.onNodeWithContentDescription("Close").performClick()
         assertFinishing()
+    }
+
+    @Test
+    fun `the access row names what is missing and opens the page`() {
+        app.access.missing = DayTypesRead.Read(setOf(DayType.Steps, DayType.Distance))
+        start()
+        rule.onNodeWithText("To allow: Steps and Distance").assertExists()
+        rule.onNodeWithText("Permissions", substring = true).performClick()
+        rule.onNodeWithText("If a figure is missing, check Foulée’s access in Health Connect.").assertExists()
+        back()
+        rule.onNodeWithText("Settings").assertExists()
+    }
+
+    @Test
+    fun `coming back from health connect reads the grants again`() {
+        app.access.missing = DayTypesRead.Read(setOf(DayType.Steps))
+        start()
+        rule.onNodeWithText("To allow: Steps").assertExists()
+        app.access.missing = DayTypesRead.Read(emptySet())
+        scenario.moveToState(Lifecycle.State.STARTED)
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        rule.onNodeWithText("All allowed").assertExists()
     }
 }
