@@ -156,4 +156,13 @@
     <string name="welcome_row_record">Your phone or your watch records your sessions</string>
     <string name="welcome_row_goal">A simple goal, not a score</string>
     <string name="welcome_start">Get started</string>
+    <string name="sports_title">What are\nyour sports?</string>
+    <string name="sports_line">Pick your favorites: they come first. Your streak counts all your activities.</string>
+    <string name="sports_last_note">You need at least one favorite sport.</string>
+    <string name="sports_favorite">Favorite</string>
+    <string name="sports_not_favorite">Not a favorite</string>
+    <string name="sports_hint_remove">Removes from favorites</string>
+    <string name="sports_hint_add">Adds to favorites</string>
+    <string name="sports_continue">Continue</string>
+    <string name="step_indicator">Step %1$d of %2$d</string>
 </resources>

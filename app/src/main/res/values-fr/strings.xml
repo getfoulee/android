@@ -161,4 +161,13 @@
     <string name="welcome_row_record">Ton téléphone ou ta montre enregistre tes séances</string>
     <string name="welcome_row_goal">Un objectif simple, pas un score</string>
     <string name="welcome_start">Commencer</string>
+    <string name="sports_title">Quels sont\ntes sports&#160;?</string>
+    <string name="sports_line">Coche tes favoris&#160;: ils passent en tête. Tes jours d’affilée, eux, comptent toutes tes activités.</string>
+    <string name="sports_last_note">Il te faut au moins un sport favori.</string>
+    <string name="sports_favorite">Favori</string>
+    <string name="sports_not_favorite">Pas favori</string>
+    <string name="sports_hint_remove">Retire des favoris</string>
+    <string name="sports_hint_add">Ajoute aux favoris</string>
+    <string name="sports_continue">Continuer</string>
+    <string name="step_indicator">Étape %1$d sur %2$d</string>
 </resources>
