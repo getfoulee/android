@@ -26,6 +26,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.FavoriteSports
 import com.eno33.foulee.domain.Sport
@@ -69,7 +71,7 @@ private fun SportRow(sport: Sport, ticked: Boolean, only: Boolean, onClick: () -
             .clip(FouleeTheme.shapes.inner).background(colors.card)
             .border(space.sportRowBorder, if (ticked) colors.accent else Color.Transparent, FouleeTheme.shapes.inner)
             .clickable(role = Role.Checkbox, onClickLabel = hint, onClick = onClick)
-            .semantics { stateDescription = state }
+            .semantics { stateDescription = state; toggleableState = ToggleableState(ticked) }
             .padding(space.sportRowInset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(space.welcomeRowIconGap),
