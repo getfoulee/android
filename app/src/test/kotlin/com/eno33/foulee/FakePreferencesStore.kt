@@ -16,12 +16,24 @@ class FakePreferencesStore(
 ) : PreferencesStore {
     private val state = MutableStateFlow(initial)
     private var failingSaves = false
+    private var failingReads = false
 
     val current: Preferences get() = state.value
 
+    /** Number of write attempts, failed ones included. */
+    var saveCount = 0
+        private set
+
     override val preferences: Flow<PreferencesRead> = object : Flow<PreferencesRead> {
-        override suspend fun collect(collector: kotlinx.coroutines.flow.FlowCollector<PreferencesRead>) =
+        override suspend fun collect(collector: kotlinx.coroutines.flow.FlowCollector<PreferencesRead>) {
+            if (failingReads) return collector.emit(PreferencesRead.Failed)
             state.collect { collector.emit(PreferencesRead.Read(it)) }
+        }
+    }
+
+    /** The flow emits [PreferencesRead.Failed] and ends. */
+    fun failReads() {
+        failingReads = true
     }
 
     /** Every write fails and stores nothing. */
@@ -30,6 +42,7 @@ class FakePreferencesStore(
     }
 
     private fun update(change: (Preferences) -> Preferences): PreferenceSave {
+        saveCount++
         if (failingSaves) return PreferenceSave.Failed
         state.value = change(state.value)
         return PreferenceSave.Saved
