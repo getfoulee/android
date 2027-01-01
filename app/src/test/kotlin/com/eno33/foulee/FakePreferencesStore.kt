@@ -31,6 +31,11 @@ class FakePreferencesStore(
         }
     }
 
+    /** Replaces the stored preferences without counting a write. */
+    fun seed(preferences: Preferences) {
+        state.value = preferences
+    }
+
     /** The flow emits [PreferencesRead.Failed] and ends. */
     fun failReads() {
         failingReads = true

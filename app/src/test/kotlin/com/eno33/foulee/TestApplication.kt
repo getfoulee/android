@@ -1,6 +1,10 @@
 package com.eno33.foulee
 
 import com.eno33.foulee.domain.AppVersion
+import com.eno33.foulee.domain.FavoriteSports
+import com.eno33.foulee.usecase.FirstLaunchStep
+import com.eno33.foulee.usecase.Preferences
+import com.eno33.foulee.usecase.Theme
 import com.eno33.foulee.domain.Release
 import com.eno33.foulee.ui.whatsnew.Note
 import com.eno33.foulee.domain.Distance
@@ -26,7 +30,7 @@ class TestApplication : FouleeApplication() {
     val access = FakeAccess()
     val goals = FakeGoalStore()
     val asked = FakeAsked()
-    val preferences = FakePreferencesStore()
+    val preferences = FakePreferencesStore(Preferences(FavoriteSports.Default, Theme.System, FirstLaunchStep.Goal, true, null))
     val theme = FakeAppTheme()
     var clock: Clock = fixedClock
     var releases: List<Release<Note>> = emptyList()
