@@ -54,7 +54,7 @@ internal fun themeLabel(theme: Theme): String = stringResource(
 @Composable
 fun DisplayRoute(preferences: PreferencesStore, appTheme: AppTheme, onBack: () -> Unit) {
     var read by remember { mutableStateOf<PreferencesRead?>(null) }
-    val save = remember { SaveSlot<Theme>() }
+    val themeSave = remember { SaveSlot<Theme>() }
     val scope = rememberCoroutineScope()
     BackHandler(onBack = onBack)
     LaunchedEffect(preferences) { preferences.preferences.collect { read = it } }
@@ -65,11 +65,11 @@ fun DisplayRoute(preferences: PreferencesStore, appTheme: AppTheme, onBack: () -
             Text(stringResource(R.string.display_read_failed), style = FouleeTheme.type.body, color = FouleeTheme.colors.danger)
         }
         is PreferencesRead.Read -> {
-            val theme = save.shown(now.preferences.theme)
+            val theme = themeSave.shown(now.preferences.theme)
             DisplayPage(
                 theme = theme,
                 onTheme = { next ->
-                    save.change(scope, theme, next, save = { preferences.saveTheme(it) == PreferenceSave.Saved }, onSaved = {
+                    themeSave.change(scope, theme, next, save = { preferences.saveTheme(it) == PreferenceSave.Saved }, onSaved = {
                         // The other fields come from the latest read, not from the one at tap time.
                         val latest = read
                         if (latest is PreferencesRead.Read) read = PreferencesRead.Read(latest.preferences.copy(theme = it))
@@ -77,7 +77,7 @@ fun DisplayRoute(preferences: PreferencesStore, appTheme: AppTheme, onBack: () -
                     })
                 },
                 onBack = onBack,
-                failure = save.failure,
+                failure = themeSave.failure,
             )
         }
     }
