@@ -65,4 +65,10 @@ class WhatsNewTest {
         assertNull(WhatsNew(store, listOf(r020), v020).pending())
         assertEquals(0, store.saveCount)
     }
+
+    @Test
+    fun `an empty newer release does not hide an older one with notes`() = runTest {
+        val store = store(null)
+        assertEquals(r010, WhatsNew(store, listOf(r010, Release(v020, emptyList())), v020).pending())
+    }
 }

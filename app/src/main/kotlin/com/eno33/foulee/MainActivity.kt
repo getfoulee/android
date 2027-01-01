@@ -55,6 +55,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Marked seen before a recreation (rotation, dark mode): the open sheet must come back.
+        whatsNew = savedInstanceState?.getString(WHATS_NEW_OPEN)?.let { name -> ports.releases.firstOrNull { it.version.name == name } }
         enableEdgeToEdge()
         // Today's minutes and the streak are health data: keep them out of the recent-apps thumbnail.
         setRecentsScreenshotEnabled(false)
@@ -115,6 +117,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        whatsNew?.let { outState.putString(WHATS_NEW_OPEN, it.version.name) }
+    }
+
     override fun onResume() {
         super.onResume()
         goalOpening = false
@@ -172,7 +179,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val useCase = WhatsNew(ports.preferences, ports.releases, ports.version)
             // A release without notes shows nothing.
-            val release = useCase.pending()?.takeIf { it.items.isNotEmpty() } ?: return@launch
+            val release = useCase.pending() ?: return@launch
             // Saved as soon as the sheet appears, so a process death while it is open does not show it again.
             useCase.markSeen()
             whatsNew = release
@@ -183,6 +190,8 @@ class MainActivity : ComponentActivity() {
 
     private fun TodayResult.hasFigures() = this is TodayResult.Ready || this is TodayResult.NothingRecorded
 }
+
+private const val WHATS_NEW_OPEN = "whatsNewOpen"
 
 /** Exercise gates the home; the other three feed the day figures and may be refused (ADR 0011, answer 7). */
 internal val dayPermissions = setOf(

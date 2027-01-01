@@ -62,6 +62,10 @@ data class FouleeSpace(
     val welcomeIconSquare: Dp = 36.dp,
     /** Sports step, `ChoixSports.html`. */
     val sportsTop: Dp = 56.dp,
+    val whatsNewTop: Dp = 32.dp,
+    val whatsNewRowGap: Dp = 24.dp,
+    val whatsNewIconGap: Dp = 16.dp,
+    val whatsNewIcon: Dp = 24.dp,
     val sportRowMin: Dp = 68.dp,
     val sportRowGap: Dp = 10.dp,
     val sportRowInset: Dp = 12.dp,
