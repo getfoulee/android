@@ -10,6 +10,8 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
 | `day-toggle.json` | Choosing the active days, with or without keeping at least one | 6 |
 | `outing-rows.json` | Overlapping sessions shown as one row, newest first | 11 |
 | `last-outing.json` | The last outing of the home, from those rows | 15 |
+| `day-figures.json` | Steps, distance, spoken distance and energy of the day as text | 31 |
+| `steps-goal.json` | Steps goal reached, and a rest day the user moved on anyway | 14 |
 | [`garmin/`](garmin/README.md) | The messages of the Garmin watch app, for M11, with their own format | 109 |
 
 ## Format
@@ -27,6 +29,13 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
   `activeSeconds`. The order of `sessions` never changes `expected`, itself `null` without an outing.
 - `readableFrom` is the first day the system lets the app read, `null` with the whole history.
 - A day without a session is absent from `expected` in `active-minutes.json`.
+- In `day-figures.json`, `kind` is `steps`, `distance`, `spokenDistance` or `energy`, `locale` a BCP 47
+  tag, `input` the value (`steps`, `metres` or `kilocalories`) and `expected` the text. The narrow no-break
+  space of French is written `\u202f`. When `source` is `systemOfALocale` or `chosenSystem`, iOS pins the
+  unit system, not the whole text. Ties (4.05 km) are left out, and so
+  is `en-FR`, whose decimal separator changes with the version of CLDR.
+- In `steps-goal.json`, `kind` is `reached` or `movedOnRestDay`. `steps` is `null` when the figure is
+  unknown, which only Android has: it counts as not reached.
 
 ## Known differences with iOS
 
@@ -34,6 +43,11 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
   (`RecapStore.latestOuting`, 4e8c9d2) has no such filter and would show it.
 - iOS prefers its own recording in a merged row (#1221). Android records nothing yet, so no case
   covers it.
+- The distance of the day is the total of Health Connect `DistanceRecord`, whatever the activity. iOS
+  counts walking and running only (`HKQuantityTypeIdentifierDistanceWalkingRunning`, `MetricID.swift`,
+  4e8c9d2). ADR 0011, answer 4.
+- A figure that fails to read shows "—" on Android. iOS keeps the previous figure
+  (`TodayStore.refresh`). ADR 0011, answer 6.
 
 ## Changing a rule
 

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "one step under the goal", "source": "ios:DailyGoalsTests.thresholds", "kind": "reached", "steps": 7999, "stepsGoal": 8000, "expected": false},
+    {"name": "the goal itself", "source": "ios:DailyGoalsTests.thresholds", "kind": "reached", "steps": 8000, "stepsGoal": 8000, "expected": true},
+    {"name": "past the goal", "source": "android", "kind": "reached", "steps": 8250, "stepsGoal": 8000, "expected": true},
+    {"name": "a goal of zero without steps", "source": "android", "kind": "reached", "steps": 0, "stepsGoal": 0, "expected": false},
+    {"name": "a goal of zero is never reached", "source": "android", "kind": "reached", "steps": 5000, "stepsGoal": 0, "expected": false},
+    {"name": "rest day, steps goal passed", "source": "ios:HeroLineTests.movedOnRestDay", "kind": "movedOnRestDay", "restDay": true, "minutes": 0, "steps": 9530, "stepsGoal": 7500, "expected": true},
+    {"name": "rest day, some minutes, steps under the goal", "source": "ios:HeroLineTests.movedOnRestDay", "kind": "movedOnRestDay", "restDay": true, "minutes": 12, "steps": 1000, "stepsGoal": 7500, "expected": true},
+    {"name": "rest day, steps under the goal", "source": "ios:HeroLineTests.movedOnRestDay", "kind": "movedOnRestDay", "restDay": true, "minutes": 0, "steps": 1000, "stepsGoal": 7500, "expected": false},
+    {"name": "an active day is never a moved rest day", "source": "ios:HeroLineTests.movedOnRestDay", "kind": "movedOnRestDay", "restDay": false, "minutes": 0, "steps": 9530, "stepsGoal": 7500, "expected": false},
+    {"name": "rest day, exactly the steps goal", "source": "android", "kind": "movedOnRestDay", "restDay": true, "minutes": 0, "steps": 7500, "stepsGoal": 7500, "expected": true},
+    {"name": "rest day, one minute and no steps", "source": "android", "kind": "movedOnRestDay", "restDay": true, "minutes": 1, "steps": 0, "stepsGoal": 7500, "expected": true},
+    {"name": "rest day, steps with a goal of zero", "source": "android", "kind": "movedOnRestDay", "restDay": true, "minutes": 0, "steps": 1000, "stepsGoal": 0, "expected": false},
+    {"name": "rest day, unknown steps and no minutes", "source": "android", "kind": "movedOnRestDay", "restDay": true, "minutes": 0, "steps": null, "stepsGoal": 7500, "expected": false},
+    {"name": "rest day, unknown steps and one minute", "source": "android", "kind": "movedOnRestDay", "restDay": true, "minutes": 1, "steps": null, "stepsGoal": 7500, "expected": true}
+  ]
+}
