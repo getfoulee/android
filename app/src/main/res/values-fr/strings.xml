@@ -170,4 +170,7 @@
     <string name="sports_hint_add">Ajoute aux favoris</string>
     <string name="sports_continue">Continuer</string>
     <string name="step_indicator">Étape %1$d sur %2$d</string>
+    <string name="whats_new_version">Version %1$s</string>
+    <string name="whats_new_title">Nouveautés</string>
+    <string name="whats_new_close">Fermer</string>
 </resources>

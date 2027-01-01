@@ -1,5 +1,8 @@
 package com.eno33.foulee
 
+import com.eno33.foulee.domain.AppVersion
+import com.eno33.foulee.domain.Release
+import com.eno33.foulee.ui.whatsnew.Note
 import com.eno33.foulee.domain.Distance
 import com.eno33.foulee.domain.Energy
 import com.eno33.foulee.domain.Steps
@@ -25,6 +28,8 @@ class TestApplication : FouleeApplication() {
     val asked = FakeAsked()
     val preferences = FakePreferencesStore()
     var clock: Clock = fixedClock
+    var releases: List<Release<Note>> = emptyList()
+    var version = AppVersion("1.0")
     var history: HistoryLimit = object : HistoryLimit {
         override suspend fun access() = HistoryAccess.Whole
     }
@@ -67,6 +72,8 @@ class TestApplication : FouleeApplication() {
             goals = goals,
             asked = asked,
             preferences = preferences,
+            releases = this@TestApplication.releases,
+            version = this@TestApplication.version,
             clock = { this@TestApplication.clock },
         )
     }

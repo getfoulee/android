@@ -22,6 +22,8 @@ import com.eno33.foulee.domain.LastOuting
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.WeekStrip
+import com.eno33.foulee.sampleRelease
+import com.eno33.foulee.ui.whatsnew.WhatsNewContent
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.GoalMode
@@ -127,6 +129,9 @@ class ScreenPicturesTest {
     fun objectifPremierLancement() = picture("ObjectifPremierLancement", 915) {
         GoalScreen(goalWithSteps, failure = null, onBack = {}, onMinutes = {}, onSteps = {}, onToggle = {}, mode = GoalMode.FirstLaunch {})
     }
+
+    @Test
+    fun nouveautes() = picture("Nouveautes", 915) { WhatsNewContent(sampleRelease, onClose = {}, Modifier.fillMaxSize()) }
 
     @Test
     fun bienvenue() = picture("Bienvenue", 915) { WelcomeStep(onStart = {}) }
