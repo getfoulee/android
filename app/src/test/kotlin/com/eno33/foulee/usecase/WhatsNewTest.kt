@@ -22,14 +22,14 @@ class WhatsNewTest {
     fun `nothing is due and nothing written when last seen is current`() = runTest {
         val store = store(v020)
         assertNull(WhatsNew(store, listOf(r020), v020).pending())
-        assertEquals(v020, store.current.whatsNewLastSeen)
+        assertEquals(0, store.saveCount)
     }
 
     @Test
     fun `a newer release is returned and last seen is not written`() = runTest {
         val store = store(v010)
         assertEquals(r020, WhatsNew(store, listOf(r010, r020), v020).pending())
-        assertEquals(v010, store.current.whatsNewLastSeen)
+        assertEquals(0, store.saveCount)
     }
 
     @Test
@@ -41,7 +41,9 @@ class WhatsNewTest {
 
     @Test
     fun `unknown last seen returns the newest release up to current`() = runTest {
-        assertEquals(r010, WhatsNew(store(null), listOf(r010, r020), v010).pending())
+        val store = store(null)
+        assertEquals(r010, WhatsNew(store, listOf(r010, r020), v010).pending())
+        assertEquals(0, store.saveCount)
     }
 
     @Test
@@ -61,6 +63,6 @@ class WhatsNewTest {
     fun `a read failure shows nothing and writes nothing`() = runTest {
         val store = store(v010).apply { failReads() }
         assertNull(WhatsNew(store, listOf(r020), v020).pending())
-        assertEquals(v010, store.current.whatsNewLastSeen)
+        assertEquals(0, store.saveCount)
     }
 }

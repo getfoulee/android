@@ -13,9 +13,11 @@ class WhatsNew<T>(
 ) {
     /** The release to show now, or null. Nothing to show marks [current] as seen at once. */
     suspend fun pending(): Release<T>? {
-        val read = store.preferences.first()
-        if (read !is PreferencesRead.Read) return null
-        val lastSeen = read.preferences.whatsNewLastSeen
+        val prefs = when (val read = store.preferences.first()) {
+            is PreferencesRead.Read -> read.preferences
+            PreferencesRead.Failed -> return null
+        }
+        val lastSeen = prefs.whatsNewLastSeen
         if (lastSeen == current) return null
         val release = releases.toShow(current, lastSeen)
         if (release == null) store.saveWhatsNewSeen(current)
