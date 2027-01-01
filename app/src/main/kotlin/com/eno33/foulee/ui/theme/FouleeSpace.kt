@@ -33,10 +33,13 @@ data class FouleeSpace(
     val cardPadding: Dp = 14.dp,
     /** Sides of a card, from `Objectif.html`: TOKENS has no role for it. */
     val cardInset: Dp = 18.dp,
-    /** Cards of Settings > Objectifs, `ReglageObjectifs.html`: the inset, the gap between title and content, and the gap above the footer of the days card. */
+    /** Settings > Objectifs (`ReglageObjectifs.html`): inset of a card. */
     val settingsCardInset: Dp = 16.dp,
+    /** Settings > Objectifs: extra space above the back button. */
     val settingsTop: Dp = 32.dp,
+    /** Settings > Objectifs: gap between a card title and its content. */
     val settingsCardGap: Dp = 10.dp,
+    /** Settings > Objectifs: gap between the days card title, the chips and the footer. */
     val settingsDaysGap: Dp = 14.dp,
     /** Pill text padding, `Acces.html`. */
     val pillPaddingX: Dp = 20.dp,

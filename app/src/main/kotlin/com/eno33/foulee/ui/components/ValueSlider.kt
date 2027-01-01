@@ -143,6 +143,11 @@ fun ValueSlider(
 
 /** Widens the slider by [extra] (half each side) without taking more room, so the track spans the content and the thumb overhangs it at both ends. */
 private fun Modifier.overhang(extra: Dp): Modifier = layout { measurable, constraints ->
+    // Unbounded width (scroll, intrinsics): nothing to widen against, measure as given.
+    if (!constraints.hasBoundedWidth) {
+        val placeable = measurable.measure(constraints)
+        return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
     val more = extra.roundToPx()
     val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + more, maxWidth = constraints.maxWidth + more))
     layout(constraints.maxWidth, placeable.height) { placeable.place(-more / 2, 0) }

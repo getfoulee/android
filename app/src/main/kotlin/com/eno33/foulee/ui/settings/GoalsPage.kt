@@ -1,5 +1,6 @@
 package com.eno33.foulee.ui.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,6 +47,7 @@ import com.eno33.foulee.ui.weekdayName
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
+import com.eno33.foulee.usecase.Preferences
 import com.eno33.foulee.usecase.PreferenceSave
 import com.eno33.foulee.usecase.PreferencesRead
 import com.eno33.foulee.usecase.PreferencesStore
@@ -58,41 +60,58 @@ import kotlinx.coroutines.withContext
  * Owns what the page shows: the goal and the favourites come from the two stores and every change is saved to them.
  * Nothing is drawn until both have answered. If either read failed, only the back button, the title and the message show:
  * nothing may be saved on top of a value the app could not read. An event during a save is ignored, so every change
- * builds on what the stores hold (accepted gap: ADR 0009, point 3). The shown value moves when the store emits it.
+ * builds on what is shown: the value being saved is shown at once and kept when the write succeeds (as `GoalRoute`).
  */
 @Composable
 fun GoalsRoute(goals: GoalStore, preferences: PreferencesStore, onBack: () -> Unit) {
     var goalRead by remember { mutableStateOf<GoalRead?>(null) }
     var preferencesRead by remember { mutableStateOf<PreferencesRead?>(null) }
-    var saving by remember { mutableStateOf(false) }
+    var pendingGoal by remember { mutableStateOf<Goal?>(null) }
+    var pendingFavorites by remember { mutableStateOf<FavoriteSports?>(null) }
     var failures by remember { mutableIntStateOf(0) }
     var failure by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
+    BackHandler(onBack = onBack)
     LaunchedEffect(goals) { goals.goal.collect { goalRead = it } }
     LaunchedEffect(preferences) { preferences.preferences.collect { preferencesRead = it } }
 
-    fun save(write: suspend () -> Boolean) {
-        if (saving) return
-        saving = true
+    val goalNow = goalRead
+    val preferencesNow = preferencesRead
+
+    // A change that alters nothing is not written; a write in flight blocks the next one, so each change builds on what is shown.
+    fun changeGoal(current: Goal, next: Goal) {
+        if (pendingGoal != null || pendingFavorites != null || next == current) return
+        pendingGoal = next
         scope.launch {
-            val saved = withContext(NonCancellable) { write() }
+            val saved = withContext(NonCancellable) { goals.save(next) } == GoalSave.Saved
+            if (saved) goalRead = GoalRead.Read(next)
             failure = if (saved) null else ++failures
-            saving = false
+            pendingGoal = null
         }
     }
 
-    val goalNow = goalRead
-    val preferencesNow = preferencesRead
+    fun changeFavorites(current: Preferences, next: FavoriteSports) {
+        if (pendingGoal != null || pendingFavorites != null || next == current.favorites) return
+        pendingFavorites = next
+        scope.launch {
+            val saved = withContext(NonCancellable) { preferences.saveFavorites(next) } == PreferenceSave.Saved
+            if (saved) preferencesRead = PreferencesRead.Read(current.copy(favorites = next))
+            failure = if (saved) null else ++failures
+            pendingFavorites = null
+        }
+    }
+
     when {
         goalNow == null || preferencesNow == null -> Unit
         goalNow == GoalRead.Failed || preferencesNow == PreferencesRead.Failed -> GoalsReadFailed(onBack)
         goalNow is GoalRead.Read && preferencesNow is PreferencesRead.Read -> {
-            val favorites = preferencesNow.preferences.favorites
+            val goal = pendingGoal ?: goalNow.goal
+            val favorites = pendingFavorites ?: preferencesNow.preferences.favorites
             GoalsPage(
-                goal = goalNow.goal,
+                goal = goal,
                 favorites = favorites,
-                onGoal = { next -> save { goals.save(next) == GoalSave.Saved } },
-                onToggle = { sport -> save { preferences.saveFavorites(favorites.toggling(sport)) == PreferenceSave.Saved } },
+                onGoal = { next -> changeGoal(goal, next) },
+                onToggle = { sport -> changeFavorites(preferencesNow.preferences, favorites.toggling(sport)) },
                 onBack = onBack,
                 failure = failure,
             )

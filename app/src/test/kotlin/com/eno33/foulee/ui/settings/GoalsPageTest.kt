@@ -1,7 +1,14 @@
 package com.eno33.foulee.ui.settings
 
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.unit.Density
+import com.eno33.foulee.assertNoTextCut
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
@@ -25,7 +32,9 @@ import com.eno33.foulee.usecase.GoalStore
 import com.eno33.foulee.usecase.PreferencesRead
 import com.eno33.foulee.usecase.PreferencesStore
 import java.time.DayOfWeek
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -48,18 +57,107 @@ class GoalsPageTest {
     private val goals = FakeGoalStore()
     private val preferences = FakePreferencesStore()
 
-    private fun show(goalStore: GoalStore = goals, preferenceStore: PreferencesStore = preferences, onBack: () -> Unit = {}) =
-        rule.runOnUiThread { rule.activity.setContent { FouleeTheme { GoalsRoute(goalStore, preferenceStore, onBack) } } }
+    private fun show(
+        goalStore: GoalStore = goals,
+        preferenceStore: PreferencesStore = preferences,
+        fontScale: Float = 1f,
+        onBack: () -> Unit = {},
+    ) = rule.runOnUiThread {
+        rule.activity.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                FouleeTheme { GoalsRoute(goalStore, preferenceStore, onBack) }
+            }
+        }
+    }
 
     private fun saved(): Goal = runBlocking { (goals.goal.first() as GoalRead.Read).goal }
 
     private fun slider(label: String) = sliderMatcher and hasContentDescription(label)
 
     @Test
-    fun `the page is titled and nothing is drawn before both stores answered`() {
+    fun `the page is titled once both stores answered`() {
         show()
         rule.onNodeWithText("Goals").assertExists()
         rule.onNodeWithText("Active days").assertExists()
+    }
+
+    @Test
+    fun `nothing is drawn while the favourites store has not answered`() {
+        show(preferenceStore = object : PreferencesStore by preferences {
+            override val preferences: Flow<PreferencesRead> = flow { awaitCancellation() }
+        })
+        rule.onNodeWithText("Goals").assertDoesNotExist()
+        assertFalse(rule.onAllSliders())
+        rule.onNodeWithText("Walk").assertDoesNotExist()
+    }
+
+    @Test
+    fun `nothing is drawn while the goal store has not answered`() {
+        show(goalStore = object : GoalStore by goals {
+            override val goal: Flow<GoalRead> = flow { awaitCancellation() }
+        })
+        rule.onNodeWithText("Goals").assertDoesNotExist()
+        assertFalse(rule.onAllSliders())
+        rule.onNodeWithText("Walk").assertDoesNotExist()
+    }
+
+    @Test
+    fun `system back calls onBack`() {
+        var backs = 0
+        show(onBack = { backs++ })
+        rule.waitForIdle()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun `system back calls onBack on the read failed page`() {
+        var backs = 0
+        show(goalStore = object : GoalStore by goals {
+            override val goal: Flow<GoalRead> = flowOf(GoalRead.Failed)
+        }, onBack = { backs++ })
+        rule.waitForIdle()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun `the headings are the title and the four card titles`() {
+        show()
+        rule.onAllNodes(isHeading()).assertCountEquals(5)
+        listOf("Goals", "Active days", "Activity goal", "Step goal", "Favorite sports").forEach {
+            rule.onNode(isHeading() and hasText(it)).assertExists()
+        }
+    }
+
+    @Test
+    fun `at font scale 2 no text is cut, with the largest step figure`() {
+        show(goalStore = FakeGoalStore(Goal(60, Goal.Default.activeDays, Steps(10_000))), fontScale = 2f)
+        rule.assertNoTextCut()
+    }
+
+    @Test
+    fun `two quick changes both stay even if the store does not emit them`() {
+        val frozen = object : GoalStore by goals {
+            override val goal: Flow<GoalRead> = flowOf(GoalRead.Read(Goal.Default))
+        }
+        show(frozen)
+        rule.onNodeWithContentDescription("Saturday").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Sunday").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), saved().activeDays - Goal.Default.activeDays)
+    }
+
+    @Test
+    fun `a tap that changes nothing does not write`() {
+        val store = FakeGoalStore(Goal(20, setOf(DayOfWeek.MONDAY)))
+        store.failSaves()
+        show(store)
+        rule.onNodeWithContentDescription("Monday").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Your choice could not be saved. The previous goal is kept.").assertDoesNotExist()
     }
 
     @Test
