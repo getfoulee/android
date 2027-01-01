@@ -31,6 +31,7 @@ import com.eno33.foulee.ui.GoalScreen
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.ui.firstlaunch.WelcomeStep
 import com.eno33.foulee.ui.firstlaunch.SportsStep
+import com.eno33.foulee.ui.settings.GoalsPage
 import com.eno33.foulee.domain.FavoriteSports
 import com.eno33.foulee.ui.components.CardSection
 import com.eno33.foulee.ui.components.DayChip
@@ -139,6 +140,14 @@ class ScreenPicturesTest {
     @Test
     fun choixSports() = picture("ChoixSports", 1000) {
         SportsStep(FavoriteSports.of(setOf(Sport.Walking, Sport.Running, Sport.Hiking)), onToggle = {}, onContinue = {})
+    }
+
+    @Test
+    fun reglageObjectifs() = picture("ReglageObjectifs", 1397) {
+        GoalsPage(
+            goalWithSteps, FavoriteSports.of(setOf(Sport.Walking, Sport.Running, Sport.Hiking)),
+            onGoal = {}, onToggle = {}, onBack = {},
+        )
     }
 
     @Test

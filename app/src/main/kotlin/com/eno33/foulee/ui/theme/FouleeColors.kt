@@ -51,6 +51,8 @@ data class FouleeColors(
     val panoramaShade: Color,
     /** Text over a picture (the illustration banner): white in both themes, like the HTML drawings. */
     val onIllustration: Color,
+    /** Thumb of the Settings goals sliders: white with a shadow in both themes, `ReglageObjectifs.html`. */
+    val sliderThumb: Color,
 )
 
 val LightColors = FouleeColors(
@@ -86,6 +88,7 @@ val LightColors = FouleeColors(
     panoramaShade = Color(0xFF1A0E2E),
     neutralTint = Color(0xFF8E8E93),
     onIllustration = Color(0xFFFFFFFF),
+    sliderThumb = Color(0xFFFFFFFF),
 )
 
 // TOKENS gives one dark value for the accent gradient and the success text: both repeat it.

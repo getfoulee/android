@@ -33,6 +33,11 @@ data class FouleeSpace(
     val cardPadding: Dp = 14.dp,
     /** Sides of a card, from `Objectif.html`: TOKENS has no role for it. */
     val cardInset: Dp = 18.dp,
+    /** Cards of Settings > Objectifs, `ReglageObjectifs.html`: the inset, the gap between title and content, and the gap above the footer of the days card. */
+    val settingsCardInset: Dp = 16.dp,
+    val settingsTop: Dp = 32.dp,
+    val settingsCardGap: Dp = 10.dp,
+    val settingsDaysGap: Dp = 14.dp,
     /** Pill text padding, `Acces.html`. */
     val pillPaddingX: Dp = 20.dp,
     val pillPaddingY: Dp = 12.dp,
