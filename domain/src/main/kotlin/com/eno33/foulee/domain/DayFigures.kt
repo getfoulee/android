@@ -50,7 +50,7 @@ fun stepsText(steps: Steps, locale: Locale): String = grouped(maxOf(steps.count,
  * Rounds the shortest decimal of the value, half to even, as ICU does on a device and on iOS: the JDK would round the exact binary value.
  */
 fun distanceText(distance: Distance, locale: Locale): String {
-    // shortcut: assumes HealthKit's metres-to-km conversion equals metres / 1000 (not verified), recheck when the contract cases land (#258, #272).
+    // shortcut: iOS asks HealthKit for km (MetricID.swift:38) and we divide metres by 1000; HealthKit's exact arithmetic is not verified and matters only for a distance exactly halfway between two decimals, upgrade when a shared case with such a tie lands in contract/.
     val km = positive(distance.metres) / 1_000.0
     val (value, symbol) = when (UnitSystem.of(locale)) {
         UnitSystem.Metric -> km to "km"
