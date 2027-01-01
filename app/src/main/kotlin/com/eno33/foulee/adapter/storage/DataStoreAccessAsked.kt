@@ -3,7 +3,6 @@ package com.eno33.foulee.adapter.storage
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import com.eno33.foulee.usecase.AccessAsked
 import com.eno33.foulee.usecase.AskedRead
@@ -19,7 +18,7 @@ class DataStoreAccessAsked(private val store: DataStore<Preferences>) : AccessAs
     override suspend fun asked(): AskedRead {
         if (askedInProcess) return AskedRead.Read(true)
         return try {
-            AskedRead.Read(store.data.first()[Key] == true)
+            AskedRead.Read(store.data.first()[DayTypesAskedKey] == true)
         } catch (_: IOException) {
             AskedRead.Failed
         }
@@ -29,7 +28,7 @@ class DataStoreAccessAsked(private val store: DataStore<Preferences>) : AccessAs
         // Set before the write: the resumed check right after the result callback must already see it.
         askedInProcess = true
         return try {
-            store.edit { it[Key] = true }
+            store.edit { it[DayTypesAskedKey] = true }
             AskedSave.Saved
         } catch (_: IOException) {
             AskedSave.Failed
@@ -44,9 +43,5 @@ class DataStoreAccessAsked(private val store: DataStore<Preferences>) : AccessAs
         } catch (_: IOException) {
             AskedSave.Failed
         }
-    }
-
-    private companion object {
-        val Key = booleanPreferencesKey("dayTypesAsked")
     }
 }

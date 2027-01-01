@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.eno33.foulee.domain.AppVersion
 import com.eno33.foulee.domain.FavoriteSports
+import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.usecase.FirstLaunchStep
 import com.eno33.foulee.usecase.PreferenceSave
@@ -192,7 +193,7 @@ class DataStorePreferencesStoreTest {
     fun `a goal saved during the first launch does not read as an M3 install`() = runBlocking {
         val store = store()
         store.saveFirstLaunchStep(FirstLaunchStep.Goal)
-        DataStoreGoalStore(goalFile).save(com.eno33.foulee.domain.Goal.Default)
+        DataStoreGoalStore(goalFile).save(Goal.Default)
         val read = store.read()
         assertEquals(false, read.firstLaunchDone)
         assertEquals(FirstLaunchStep.Goal, read.firstLaunchStep)
@@ -204,6 +205,60 @@ class DataStorePreferencesStoreTest {
         store.finishFirstLaunch()
         store.saveFirstLaunchStep(FirstLaunchStep.Sports)
         assertEquals(true, store.read().firstLaunchDone)
+    }
+
+    @Test
+    fun `a stored done keeps reading when the goal or access file fails`() = runBlocking {
+        own.edit { it[booleanPreferencesKey("firstLaunchDone")] = true }
+        val failingGoal = DataStorePreferencesStore(own, readThrowing(IOException("goal")), accessFile)
+        val failingAccess = DataStorePreferencesStore(own, goalFile, readThrowing(IOException("access")))
+        assertEquals(true, failingGoal.read().firstLaunchDone)
+        assertEquals(true, failingAccess.read().firstLaunchDone)
+    }
+
+    @Test
+    fun `no stored done and a failing goal file gives Failed`() = runBlocking {
+        val store = DataStorePreferencesStore(own, readThrowing(IOException("goal")), accessFile)
+        assertEquals(listOf(PreferencesRead.Failed), store.preferences.toList())
+    }
+
+    @Test
+    fun `a goal saved after done is stored emits nothing new`(): Unit = runBlocking {
+        val store = store()
+        store.finishFirstLaunch()
+        val seen = Channel<PreferencesRead>(Channel.UNLIMITED)
+        val job = launch(Dispatchers.IO) { store.preferences.collect { seen.send(it) } }
+        assertEquals(PreferencesRead.Read(defaults.copy(firstLaunchDone = true)), seen.receive())
+        DataStoreGoalStore(goalFile).save(Goal.Default)
+        store.saveTheme(Theme.Dark)
+        assertEquals(PreferencesRead.Read(defaults.copy(firstLaunchDone = true, theme = Theme.Dark)), seen.receive())
+        job.cancel()
+    }
+
+    @Test
+    fun `done stored during the first launch stops the flow depending on the other files`(): Unit = runBlocking {
+        val failGoal = Channel<Unit>(Channel.UNLIMITED)
+        val goalThatFailsOnSignal = object : DataStore<Stored> {
+            override val data = flow {
+                emit(emptyPreferences())
+                failGoal.receive()
+                throw IOException("goal")
+            }
+            override suspend fun updateData(transform: suspend (Stored) -> Stored): Stored = emptyPreferences()
+        }
+        val store = DataStorePreferencesStore(own, goalThatFailsOnSignal, accessFile)
+        val seen = Channel<PreferencesRead>(Channel.UNLIMITED)
+        val job = launch(Dispatchers.IO) { store.preferences.collect { seen.send(it) } }
+        assertEquals(PreferencesRead.Read(defaults), seen.receive())
+        store.saveFirstLaunchStep(FirstLaunchStep.Goal)
+        val atGoalStep = defaults.copy(firstLaunchStep = FirstLaunchStep.Goal)
+        assertEquals(PreferencesRead.Read(atGoalStep), seen.receive())
+        store.finishFirstLaunch()
+        assertEquals(PreferencesRead.Read(atGoalStep.copy(firstLaunchDone = true)), seen.receive())
+        failGoal.send(Unit)
+        store.saveTheme(Theme.Dark)
+        assertEquals(PreferencesRead.Read(atGoalStep.copy(firstLaunchDone = true, theme = Theme.Dark)), seen.receive())
+        job.cancel()
     }
 
     private fun readThrowing(e: Throwable) = object : DataStore<Stored> {
