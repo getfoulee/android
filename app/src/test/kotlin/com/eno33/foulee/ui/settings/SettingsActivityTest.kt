@@ -100,6 +100,18 @@ class SettingsActivityTest {
         assertFinishing()
     }
 
+
+    @Test
+    fun `a reset still closes the settings when the theme change recreates the activity`() {
+        start()
+        scenario.onActivity { activity -> app.theme.onApply = { activity.recreate() } }
+        rule.onNodeWithText("About", substring = true).performScrollTo().performClick()
+        rule.onNodeWithText("Reset Foulée").performScrollTo().performClick()
+        rule.onNode(hasText("Reset") and hasClickAction()).performClick()
+        rule.waitForIdle()
+        assertFalse(app.preferences.current.firstLaunchDone)
+        assertFinishing()
+    }
     @Test
     fun `the display row shows the theme, opens the page and follows a pick`() {
         start()

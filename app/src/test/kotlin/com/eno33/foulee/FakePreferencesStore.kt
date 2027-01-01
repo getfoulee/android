@@ -19,6 +19,7 @@ class FakePreferencesStore(
     private val state = MutableStateFlow(initial)
     private var failingSaves = false
     private var failingReads = false
+    private var failingClear = false
 
     val current: Preferences get() = state.value
 
@@ -48,6 +49,11 @@ class FakePreferencesStore(
         failingSaves = true
     }
 
+    /** Only [clear] fails; the other writes work. */
+    fun failClear() {
+        failingClear = true
+    }
+
     private fun update(change: (Preferences) -> Preferences): PreferenceSave {
         saveCount++
         if (failingSaves) return PreferenceSave.Failed
@@ -55,7 +61,7 @@ class FakePreferencesStore(
         return PreferenceSave.Saved
     }
 
-    override suspend fun clear() = update { Fresh }
+    override suspend fun clear() = if (failingClear) PreferenceSave.Failed else update { Fresh }
 
     override suspend fun saveFavorites(favorites: FavoriteSports) = update { it.copy(favorites = favorites) }
 

@@ -85,6 +85,21 @@ class MainActivityFirstLaunchTest {
     }
 
     @Test
+    fun aResetMakesNoHealthConnectCallWhileTheWelcomeShows() {
+        launch(done = true)
+        val before = app.access.stateCalls
+        val reset = ResetFoulee(app.ports.preferences, app.ports.goals, app.ports.asked, app.ports.theme)
+        kotlinx.coroutines.runBlocking { reset.reset() }
+        ShadowLooper.idleMainLooper()
+        rule.waitForIdle()
+        rule.onNodeWithText("Get started").assertExists()
+        scenario?.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
+        scenario?.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        assertEquals(before, app.access.stateCalls)
+    }
+
+    @Test
     fun doneGoesStraightToTheGate() {
         launch(done = true)
         rule.onNodeWithText("Allow access").assertExists()

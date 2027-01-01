@@ -12,7 +12,12 @@ class FakeAccess(var next: AccessState = AccessState.Granted) : AccessCheck {
     /** When set, `state()` waits for it: the check never answers. */
     var hold: CompletableDeferred<Unit>? = null
 
+    /** How many times `state()` was asked. */
+    var stateCalls = 0
+        private set
+
     override suspend fun state(): AccessState {
+        stateCalls++
         hold?.await()
         return next
     }

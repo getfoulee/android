@@ -225,6 +225,18 @@ class DataStorePreferencesStoreTest {
     }
 
     @Test
+    fun `an M3 install stays done once the goal is cleared, until the preferences clear`() = runBlocking {
+        val store = store()
+        goalFile.edit { it[intPreferencesKey("minutes")] = 30 }
+        assertEquals(true, store.read().firstLaunchDone)
+        store.finishFirstLaunch()
+        goalFile.edit { it.clear() }
+        assertEquals(true, store.read().firstLaunchDone)
+        store.clear()
+        assertEquals(false, store.read().firstLaunchDone)
+    }
+
+    @Test
     fun `a clear failure gives Failed`() = runBlocking {
         val failing = object : DataStore<Stored> {
             override val data = flow<Stored> { emit(emptyPreferences()) }

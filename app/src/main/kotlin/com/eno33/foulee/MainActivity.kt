@@ -48,7 +48,9 @@ import com.eno33.foulee.usecase.TodayResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -76,12 +78,14 @@ class MainActivity : ComponentActivity() {
         setRecentsScreenshotEnabled(false)
         lifecycleScope.launch { firstLaunch.entry.collect { entry.value = it } }
         lifecycleScope.launch {
-            // No Health Connect read, and no sheet, until the first launch is over.
-            entry.first { it is Entry.App || it is Entry.Failed }
-            // Resuming restarts the flow, so it also refreshes the sessions; a save while resumed refreshes at once.
-            repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                combine(ports.goals.goal, localDays(ports.clock), retries) { goal, day, _ -> goal to day }
-                    .collectLatest { (goal, day) -> load(goal, day) }
+            // No Health Connect read, and no sheet, while the first launch runs, also after a reset.
+            entry.map { it is Entry.App || it is Entry.Failed }.distinctUntilChanged().collectLatest { over ->
+                if (!over) return@collectLatest
+                // Resuming restarts the flow, so it also refreshes the sessions; a save while resumed refreshes at once.
+                repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    combine(ports.goals.goal, localDays(ports.clock), retries) { goal, day, _ -> goal to day }
+                        .collectLatest { (goal, day) -> load(goal, day) }
+                }
             }
         }
         setContent {

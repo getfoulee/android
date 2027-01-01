@@ -37,6 +37,10 @@ data class FouleeType(
     val headline: TextStyle = style(17.sp, 22.sp, FontWeight.Bold),
     val body: TextStyle = style(17.sp, 22.sp, FontWeight.Normal),
     val callout: TextStyle = style(16.sp, 21.sp, FontWeight.Normal),
+    /** Message of the reset dialog: callout size with the 22 sp line of `Reinitialiser.png`. */
+    val dialogMessage: TextStyle = style(16.sp, 22.sp, FontWeight.Normal),
+    /** Buttons of the reset dialog. */
+    val dialogButton: TextStyle = style(16.sp, 21.sp, FontWeight.Bold),
     val subheadline: TextStyle = style(15.sp, 20.sp, FontWeight.Normal),
     val footnote: TextStyle = style(13.sp, 18.sp, FontWeight.Normal),
     val caption: TextStyle = style(12.sp, 16.sp, FontWeight.Normal),

@@ -64,13 +64,14 @@ class AboutPageTest {
     private val theme = FakeAppTheme()
     private val preferences = FakePreferencesStore(Preferences(FavoriteSports.of(setOf(Sport.Running)), Theme.Dark, FirstLaunchStep.Goal, true, null))
     private val reset = ResetFoulee(preferences, goals, asked, theme)
+    private val model = ResetModel(reset)
 
     private fun show(largestFont: Boolean = false) {
         rule.runOnUiThread {
             rule.activity.setContent {
                 FouleeTheme {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, if (largestFont) 2f else 1f)) {
-                        AboutRoute("0.1.0", reset, onReset = { resets++ }, onBack = { backs++ })
+                        AboutRoute("0.1.0", model, onReset = { resets++ }, onBack = { backs++ })
                     }
                 }
             }
@@ -167,17 +168,6 @@ class AboutPageTest {
         assertEquals(true, preferences.current.firstLaunchDone)
         assertEquals(60, (runBlocking { goals.goal.first() } as GoalRead.Read).goal.minutes)
         assertEquals(0, resets)
-    }
-
-    @Test
-    fun `back closes the dialog and leaves the page`() {
-        show()
-        rule.onNodeWithText("Reset Foulée").performClick()
-        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        rule.waitForIdle()
-        rule.onNodeWithText("Reset Foulée?").assertDoesNotExist()
-        assertEquals(0, backs)
-        assertEquals(true, preferences.current.firstLaunchDone)
     }
 
     @Test

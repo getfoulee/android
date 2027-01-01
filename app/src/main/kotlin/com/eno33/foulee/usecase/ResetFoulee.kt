@@ -9,8 +9,10 @@ sealed interface ResetResult {
 
 /**
  * Puts every setting of Foulée back to a new install's. Health Connect is not reachable from here: no data, no grant.
- * Order: goal, access flag, theme, preferences last. The first launch reads as "done" until the preferences file is
- * cleared, so a failure on the way never sends the user through it with half-old settings. Stops at the first failure.
+ * Order: first launch marked done, goal, access flag, preferences, theme. An M3 install never wrote the done flag: it
+ * reads as done only from the goal and access files, so the flag is written first and the preferences clear, last of
+ * the stores, takes it away. A failure on the way never sends the user through the first launch with half-old settings,
+ * and the theme is only reset once the stored one is. Stops at the first failure.
  */
 class ResetFoulee(
     private val preferences: PreferencesStore,
@@ -19,9 +21,11 @@ class ResetFoulee(
     private val theme: AppTheme,
 ) {
     suspend fun reset(): ResetResult {
+        if (preferences.finishFirstLaunch() != PreferenceSave.Saved) return ResetResult.Failed
         if (goals.clear() != GoalSave.Saved) return ResetResult.Failed
         if (asked.clear() != AskedSave.Saved) return ResetResult.Failed
+        if (preferences.clear() != PreferenceSave.Saved) return ResetResult.Failed
         theme.apply(Theme.System)
-        return if (preferences.clear() == PreferenceSave.Saved) ResetResult.Done else ResetResult.Failed
+        return ResetResult.Done
     }
 }

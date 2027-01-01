@@ -50,10 +50,23 @@ class ResetFouleeTest {
         assertEquals(true, preferences.current.firstLaunchDone)
     }
 
+
     @Test
-    fun `a preferences failure keeps the first launch done`() = runTest {
+    fun `a preferences failure leaves everything else and the theme`() = runTest {
         preferences.failSaves()
         assertEquals(ResetResult.Failed, reset.reset())
+        assertEquals(GoalRead.Read(busy), goals.goal.first())
+        assertEquals(AskedRead.Read(true), asked.asked())
+        assertEquals(emptyList<Theme>(), theme.applied)
+        assertEquals(true, preferences.current.firstLaunchDone)
+    }
+
+    @Test
+    fun `the theme is not reset when the preferences clear fails`() = runTest {
+        preferences.failClear()
+        assertEquals(ResetResult.Failed, reset.reset())
+        assertEquals(emptyList<Theme>(), theme.applied)
+        assertEquals(Theme.Dark, preferences.current.theme)
         assertEquals(true, preferences.current.firstLaunchDone)
     }
 }

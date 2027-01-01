@@ -23,11 +23,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -44,21 +43,15 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.net.toUri
 import com.eno33.foulee.R
 import com.eno33.foulee.ui.ScreenColumn
 import com.eno33.foulee.ui.appLocale
 import com.eno33.foulee.ui.components.RoundButton
+import com.eno33.foulee.ui.components.SettingsRow
 import com.eno33.foulee.ui.SaveFailedNote
 import com.eno33.foulee.ui.theme.FouleeTheme
-import com.eno33.foulee.usecase.ResetFoulee
-import com.eno33.foulee.usecase.ResetResult
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private const val AUTHOR = "EnO33"
 private const val LICENCE = "MIT"
@@ -68,35 +61,25 @@ private const val LICENCE = "MIT"
  * With no app to show the address, the tap does nothing (no crash). The app opens no connection itself.
  */
 @Composable
-fun AboutRoute(versionName: String, reset: ResetFoulee, onReset: () -> Unit, onBack: () -> Unit) {
+fun AboutRoute(versionName: String, reset: ResetModel, onReset: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val versionLabel = stringResource(R.string.about_version)
     var confirming by rememberSaveable { mutableStateOf(false) }
-    var running by remember { mutableStateOf(false) }
-    var failures by remember { mutableIntStateOf(0) }
-    var failure by remember { mutableStateOf<Int?>(null) }
-    val scope = rememberCoroutineScope()
-    // One handler: back closes the dialog first, then leaves the page.
-    BackHandler { if (confirming) confirming = false else onBack() }
+    // The open dialog has its own back handling: the window takes the press and dismisses.
+    BackHandler(onBack = onBack)
+    LaunchedEffect(reset.done) { if (reset.done) onReset() }
     AboutPage(
         versionName = versionName,
         links = appLinks(appLocale()),
         onCopyVersion = { copyToClipboard(context, versionLabel, versionName) },
         onOpenLink = { openInBrowser(context, it) },
         confirming = confirming,
-        failure = failure,
+        failure = reset.failures.takeIf { it > 0 },
         onAskReset = { confirming = true },
         onCancelReset = { confirming = false },
         onConfirmReset = {
             confirming = false
-            if (!running) {
-                running = true
-                scope.launch {
-                    val result = withContext(NonCancellable) { reset.reset() }
-                    running = false
-                    if (result == ResetResult.Done) onReset() else failure = ++failures
-                }
-            }
+            reset.start()
         },
         onBack = onBack,
     )
@@ -161,7 +144,7 @@ internal fun AboutPage(
                 LinkRow(R.drawable.ic_code, stringResource(R.string.about_source)) { onOpenLink(links.source) }
             }
             AboutCard(Arrangement.spacedBy(space.aboutInfoGap)) {
-                ResetRow(onAskReset)
+                SettingsRow(R.drawable.ic_reset, colors.danger, stringResource(R.string.reset_title), stringResource(R.string.reset_summary), onAskReset)
                 Text(stringResource(R.string.reset_footer), style = FouleeTheme.type.footnote, color = colors.secondaryText)
             }
             SaveFailedNote(failure, R.string.reset_failed)
@@ -202,28 +185,6 @@ private fun LinkRow(@DrawableRes icon: Int, title: String, onClick: () -> Unit) 
     }
 }
 
-@Composable
-private fun ResetRow(onClick: () -> Unit) {
-    val colors = FouleeTheme.colors
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = FouleeTheme.space.resetRowHeight).clickable(role = Role.Button, onClick = onClick),
-        horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.resetRowGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(FouleeTheme.space.resetIconBox).clip(FouleeTheme.shapes.chip).background(colors.danger.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(R.drawable.ic_reset), contentDescription = null, modifier = Modifier.size(FouleeTheme.space.aboutLinkIcon), tint = colors.danger)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.rowTextGap)) {
-            Text(stringResource(R.string.reset_title), style = FouleeTheme.type.headline, color = colors.ink)
-            Text(stringResource(R.string.reset_summary), style = FouleeTheme.type.footnote, color = colors.secondaryText)
-        }
-        Icon(painterResource(R.drawable.ic_chevron), contentDescription = null, modifier = Modifier.size(FouleeTheme.space.resetChevron), tint = colors.outline)
-    }
-}
-
 /** The card of `design/screens/Reinitialiser.png`; the dialog window around it dims the page. */
 @Composable
 internal fun ResetDialogBody(onCancel: () -> Unit, onConfirm: () -> Unit) {
@@ -235,7 +196,7 @@ internal fun ResetDialogBody(onCancel: () -> Unit, onConfirm: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.aboutInfoGap),
     ) {
         Text(title, style = FouleeTheme.type.title2, color = colors.ink, modifier = Modifier.semantics { heading() })
-        Text(stringResource(R.string.reset_dialog_message), style = FouleeTheme.type.callout.copy(lineHeight = 22.sp), color = colors.secondaryText)
+        Text(stringResource(R.string.reset_dialog_message), style = FouleeTheme.type.dialogMessage, color = colors.secondaryText)
         Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.tightGap)) {
             DialogButton(stringResource(R.string.reset_cancel), colors.accentText, onCancel)
             DialogButton(stringResource(R.string.reset_confirm), colors.danger, onConfirm)
@@ -248,5 +209,5 @@ private fun DialogButton(text: String, color: Color, onClick: () -> Unit) {
     Box(
         Modifier.heightIn(min = FouleeTheme.space.touchTarget).clickable(role = Role.Button, onClick = onClick).padding(horizontal = FouleeTheme.space.tightGap),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = FouleeTheme.type.callout.copy(fontWeight = FontWeight.Bold), color = color) }
+    ) { Text(text, style = FouleeTheme.type.dialogButton, color = color) }
 }
