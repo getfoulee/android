@@ -60,7 +60,11 @@ class MainActivity : ComponentActivity() {
     private var whatsNewChecked = false
     private var settingsOpening = false
     private val entry = MutableStateFlow<Entry>(Entry.Loading)
-    private val firstLaunch by lazy { FirstLaunch(ports.preferences, SystemClock::elapsedRealtime) }
+    private val firstLaunch by lazy { FirstLaunch(
+            ports.preferences,
+            { WhatsNew(ports.preferences, ports.releases, ports.version).markSeen() },
+            SystemClock::elapsedRealtime,
+        ) }
     private val settingsIntent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
     override fun onCreate(savedInstanceState: Bundle?) {
