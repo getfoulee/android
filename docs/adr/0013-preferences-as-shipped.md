@@ -4,12 +4,16 @@
 - Amends ADR 0012, only these parts:
   - "Storage": the `firstLaunch` key, the `DataMigration` bullet and the single `save(Preferences)`
     bullet. The corruption handler, the `favoriteSports` and `theme` keys and "one instance per
-    file" stand.
+    file" (minus the migration) stand.
   - "First launch": the "Resume" and "Back gesture" bullets name a `firstLaunch` key and its value
-    `done`; they now read `firstLaunchStep` and `firstLaunchDone`.
+    `done`; they now read `firstLaunchStep` and `firstLaunchDone`. The first bullet (`MainActivity`
+    draws the first launch while `firstLaunch` is not `done`) now reads: while `firstLaunchDone` is
+    absent or false. In the "Continuer" bullet, the single save of `firstLaunch = done` and
+    `whatsNewLastSeen` becomes two writes, seen then done (see Decision).
   - "What is new": "in the same save as `firstLaunch = done`" now reads "written just before
     `firstLaunchDone = true`".
-  - Step 1 of "Reset" and the first two "Rejected" items.
+  - Step 1 of "Reset" and the first two "Rejected" items. Reset now reads: `firstLaunchDone = true`,
+    goal, access, preferences clear, theme.
 
 Decision bullets "M3 detection is bounded" and "Shared key names" are not on `main` yet: #354 does
 them. The rest describes `main` at 27daaed.
@@ -35,13 +39,13 @@ settings stories were then built on it (issue #354). Checked on `main` at 27daae
 The two risks ADR 0012 named are handled by ordering instead of by one `edit`:
 
 - A kill between the two writes at the end of the first launch leaves "seen" without "done": the
-  first launch shows again, and a kill never shows "Nouveautés" on a new install (#355 AC2). A
+  first launch shows again, and a kill never shows "Nouveautés" on a new install (#355 decision comment, point 1). A
   failed "seen" write is another case: see "Rejected".
 - A reset that fails half way has already stored `firstLaunchDone = true`, so the M3 rule cannot
   read a half-cleared install; the first launch shows again only once every store is cleared.
 
 Migrating to the ADR 0012 design would rewrite the port, its adapter, `FirstLaunch`, `ResetFoulee`
-and their tests for no behaviour the user can see.
+and their tests for one sheet at most, already accepted.
 
 ## Decision
 
@@ -55,7 +59,7 @@ and their tests for no behaviour the user can see.
   welcome step, a reset install, an M3 install that never wrote it) an `IOException` on either file
   still gives `PreferencesRead.Failed`, which `FirstLaunch` maps to `Entry.Failed`, that is the app:
   accepted. Lasting effect: on a fresh install, a transient `IOException` on `goal` gives an app
-  without first launch; once the user sets a goal, the M3 rule reads "done" for good. An M3 install
+  without first launch; once the user sets a goal or answers the access step, the M3 rule reads "done" for good. An M3 install
   never writes `firstLaunchDone` by itself, so its read stays coupled to the three files; writing
   `true` once when M3 is detected would end that, a choice left to #354.
 - **Shared key names** (to do in #354). `minutes` and `dayTypesAsked` are declared once, in `adapter.storage`, and
