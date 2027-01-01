@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.sp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.FavoriteSports
 import com.eno33.foulee.domain.Sport
@@ -48,7 +47,7 @@ fun SportsStep(favorites: FavoriteSports, onToggle: (Sport) -> Unit, onContinue:
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        stringResource(R.string.sports_line), style = FouleeTheme.type.body.copy(lineHeight = SPORTS_LINE_HEIGHT),
+                        stringResource(R.string.sports_line), style = FouleeTheme.type.sportsLine,
                         color = FouleeTheme.colors.secondaryText,
                     )
                 }
@@ -58,5 +57,3 @@ fun SportsStep(favorites: FavoriteSports, onToggle: (Sport) -> Unit, onContinue:
         }
     }
 }
-
-private val SPORTS_LINE_HEIGHT = 24.sp
