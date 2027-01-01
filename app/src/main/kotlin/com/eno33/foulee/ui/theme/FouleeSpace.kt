@@ -89,7 +89,8 @@ data class FouleeSpace(
     val whatsNewIcon: Dp = 24.dp,
     val sportRowMin: Dp = 68.dp,
     val sportRowGap: Dp = 10.dp,
-    val sportRowInset: Dp = 12.dp,
+    /** 12 dp of padding inside the 2 dp border, which takes no layout space in Compose: content starts 14 dp in. */
+    val sportRowInset: Dp = 14.dp,
     val sportRowBorder: Dp = 2.dp,
     val sportCheck: Dp = 18.dp,
     val stepDot: Dp = 8.dp,

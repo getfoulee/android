@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -108,5 +110,34 @@ class FavoriteSportsListTest {
         rule.onNodeWithText("Marche").assertHeightIsAtLeast(48.dp)
         rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
             .assertCountEquals(Sport.entries.size)
+    }
+
+    @Test
+    fun `rows expose a toggleable state`() {
+        show(three)
+        rule.onNodeWithText("Marche").assertIsOn()
+        rule.onNodeWithText("Yoga").performScrollTo().assertIsOff()
+    }
+
+    @Test
+    fun `the only favourite is on and says why it cannot be removed`() {
+        show(FavoriteSports.Default)
+        rule.onNodeWithText("Marche").assertIsOn()
+        assertEquals("Il te faut au moins un sport favori.", hint("Marche"))
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w412dp-h915dp-night-mdpi", fontScale = 2f)
+    fun `rows stay 48 dp high at font scale 2 in dark`() {
+        show(three)
+        for (label in order) rule.onNodeWithText(label).performScrollTo().assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun `the icon starts 14 dp from the outer edge`() {
+        show(three)
+        val row = rule.onNodeWithText("Marche").getBoundsInRoot()
+        val text = rule.onNodeWithText("Marche", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals((14 + 40 + 14).dp, text.left - row.left)
     }
 }
