@@ -31,6 +31,7 @@ class SettingsScreenTest {
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
     private var goalsOpened = 0
+    private var aboutOpened = 0
     private var closed = 0
 
     private fun show(summary: String? = "Weekdays · 30 min · 8,000 steps") {
@@ -38,7 +39,7 @@ class SettingsScreenTest {
             rule.activity.setContent {
                 FouleeTheme {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                        SettingsScreen(summary, onOpenGoals = { goalsOpened++ }, onClose = { closed++ })
+                        SettingsScreen(summary, "Version 0.1.0", onOpenGoals = { goalsOpened++ }, onOpenAbout = { aboutOpened++ }, onClose = { closed++ })
                     }
                 }
             }
@@ -59,6 +60,15 @@ class SettingsScreenTest {
         row.assertHasClickAction()
         row.performClick()
         assertEquals(1, goalsOpened)
+    }
+
+    @Test
+    fun `the about row is one button read as title then version`() {
+        show()
+        val row = rule.onNode(hasText("About") and hasText("Version 0.1.0"))
+        row.assertHasClickAction()
+        row.performClick()
+        assertEquals(1, aboutOpened)
     }
 
     @Test

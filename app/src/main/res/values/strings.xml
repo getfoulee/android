@@ -185,4 +185,16 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="settings_goals_summary">%1$s · %2$s · %3$s steps</string>
+
+    <string name="settings_about_summary">Version %1$s</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Version</string>
+    <string name="about_author">Author</string>
+    <string name="about_licence">Licence</string>
+    <string name="about_copy_hint">Long press the version to copy it.</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_support">Support</string>
+    <string name="about_source">Source code</string>
+    <string name="about_copy_version">Copy the version</string>
+    <string name="about_opens_in_browser">Opens in the browser</string>
 </resources>

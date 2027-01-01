@@ -42,10 +42,11 @@ class PrivacyManifestTest {
     }
 
     @Test
-    fun `the settings intent is visible to the package manager`() {
+    fun `the settings intent and https links are visible to the package manager`() {
         val actions = elements("queries").flatMap { q -> elements("action", q).map { it.getAttribute("android:name") } }
         // Value of HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS on API 34+, read in the 1.1.0 aar.
-        assertEquals(listOf("android.health.connect.action.HEALTH_HOME_SETTINGS"), actions)
+        // The VIEW query lets the About page ask whether a browser exists before it starts one; it grants no permission.
+        assertEquals(listOf("android.intent.action.VIEW", "android.health.connect.action.HEALTH_HOME_SETTINGS"), actions)
     }
 
     @Test

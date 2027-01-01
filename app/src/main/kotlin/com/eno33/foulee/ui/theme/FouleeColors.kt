@@ -48,6 +48,10 @@ data class FouleeColors(
     val caloriesGlyph: Color,
     /** Tint of an outing whose sport has no name: iOS `ActivityPalette.neutral`, SwiftUI `Color.gray` (system gray). */
     val neutralTint: Color,
+    /** Tint of the À propos row icon: `Reglages.html` in light; the drawing has no dark, so it is the secondary text there. */
+    val aboutTint: Color,
+    /** Rule between the rows of a settings card: `ReglageApropos.html` in light; no dark drawing, so the track colour. */
+    val divider: Color,
     val panoramaShade: Color,
     /** Text over a picture (the illustration banner): white in both themes, like the HTML drawings. */
     val onIllustration: Color,
@@ -87,15 +91,22 @@ val LightColors = FouleeColors(
     caloriesGlyph = Color(0xFF894000),
     panoramaShade = Color(0xFF1A0E2E),
     neutralTint = Color(0xFF8E8E93),
+    aboutTint = Color(0xFF6B6570),
+    divider = Color(0xFFD9D2CF),
     onIllustration = Color(0xFFFFFFFF),
     sliderThumb = Color(0xFFFFFFFF),
 )
 
 // TOKENS gives one dark value for the accent gradient and the success text: both repeat it.
+private val DarkSecondaryText = Color(0xFFB8AEC4)
+private val DarkTrack = Color(0xFF40354A)
+
 val DarkColors = LightColors.copy(
     background = Color(0xFF17101F),
     ink = Color(0xFFFBF7F0),
-    secondaryText = Color(0xFFB8AEC4),
+    secondaryText = DarkSecondaryText,
+    aboutTint = DarkSecondaryText,
+    divider = DarkTrack,
     card = Color(0xFF241731),
     quietControl = Color(0xFF33273F),
     accent = Color(0xFFC5AFFF),
@@ -108,7 +119,7 @@ val DarkColors = LightColors.copy(
     successText = Color(0xFF30D158),
     danger = Color(0xFFFF5C7A),
     water = Color(0xFF40C8E0),
-    track = Color(0xFF40354A),
+    track = DarkTrack,
     outline = Color(0xFF6B5F76),
     goalOutline = Color(0x408E8E93),
     stepAhead = Color(0xFF33273F),

@@ -49,6 +49,13 @@ data class FouleeSpace(
     /** Streak badge minimum height, `Main.html`. */
     val streakBadge: Dp = 44.dp,
     val rowTextGap: Dp = 2.dp,
+    /** Settings > À propos (`ReglageApropos.html`): between the parts of a row */
+    val aboutRowGap: Dp = 12.dp,
+    /** Between the rows of the info card, `ReglageApropos.html`. */
+    val aboutInfoGap: Dp = 14.dp,
+    /** Icon sizes of a link row, `ReglageApropos.html` (svg width 21 and 17). */
+    val aboutLinkIcon: Dp = 21.dp,
+    val externalIcon: Dp = 17.dp,
     /** Header to weekday grid of the home week, `Main.html` and iOS `RecapHomeCard`. */
     val weekHeaderGap: Dp = 14.dp,
     /** Brand rows of the home top, from `Main.html`. */

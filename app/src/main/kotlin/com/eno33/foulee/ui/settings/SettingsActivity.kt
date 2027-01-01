@@ -12,13 +12,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import com.eno33.foulee.FouleeApplication
 import com.eno33.foulee.Ports
+import com.eno33.foulee.R
 import com.eno33.foulee.ui.appLocale
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.GoalRead
 
-private enum class Page { List, Goals }
+private enum class Page { List, Goals, About }
 
 /**
  * Hosts the settings list and its pages in one activity, with one page state: system back goes page, list, home.
@@ -39,9 +41,11 @@ private fun SettingsHost(ports: Ports, onClose: () -> Unit) {
     val read by produceState<GoalRead?>(null, ports.goals) { ports.goals.goal.collect { value = it } }
     val resources = LocalResources.current
     val locale = appLocale()
+    val aboutSummary = stringResource(R.string.settings_about_summary, ports.version.name)
     val summary = remember(read, locale) { (read as? GoalRead.Read)?.let { goalsSummary(it.goal, locale, resources) } }
     when (page) {
         Page.Goals -> GoalsRoute(ports.goals, ports.preferences, onBack = { page = Page.List })
-        Page.List -> SettingsScreen(summary, onOpenGoals = { page = Page.Goals }, onClose = onClose)
+        Page.About -> AboutRoute(ports.version.name, onBack = { page = Page.List })
+        Page.List -> SettingsScreen(summary, aboutSummary, onOpenGoals = { page = Page.Goals }, onOpenAbout = { page = Page.About }, onClose = onClose)
     }
 }
