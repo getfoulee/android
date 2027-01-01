@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,11 +31,10 @@ internal class SaveSlot<T> {
         next: T,
         save: suspend (T) -> Boolean,
         onSaved: (T) -> Unit,
-        start: CoroutineStart = CoroutineStart.DEFAULT,
     ) {
         if (state is SaveState.Saving<*> || next == current) return
         state = SaveState.Saving(next)
-        scope.launch(start = start) {
+        scope.launch {
             val saved = withContext(NonCancellable) { save(next) }
             if (saved) onSaved(next)
             state = if (saved) SaveState.Idle else SaveState.Failed(++failures)

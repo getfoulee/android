@@ -25,14 +25,19 @@ import com.eno33.foulee.domain.FavoriteSports
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.FirstLaunchStep
+import com.eno33.foulee.usecase.PreferenceSave
 import com.eno33.foulee.usecase.Preferences
 import com.eno33.foulee.usecase.PreferencesRead
 import com.eno33.foulee.usecase.PreferencesStore
 import com.eno33.foulee.usecase.Theme
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +54,14 @@ class DisplayPageTest {
 
     private val appTheme = FakeAppTheme()
     private var store = FakePreferencesStore()
+
+    // Held by the gated test; released after every test, also when an assertion failed.
+    private val gate = CompletableDeferred<Unit>()
+
+    @After
+    fun releaseGate() {
+        gate.complete(Unit)
+    }
 
     private fun show(preferences: PreferencesStore = store, fontScale: Float = 1f, onBack: () -> Unit = {}) = rule.runOnUiThread {
         rule.activity.setContent {
@@ -118,6 +131,57 @@ class DisplayPageTest {
         rule.onNodeWithText("System").assertIsSelected()
         rule.onNodeWithText("Your choice could not be saved. The previous theme is kept.").assertExists()
         assertEquals(emptyList<Theme>(), appTheme.applied)
+    }
+
+    private val failureNote = "Your choice could not be saved. The previous theme is kept."
+
+    @Test
+    fun `a second failure shows the note again as a new one`() {
+        store.failSaves()
+        show()
+        rule.onNodeWithText("Dark").performClick()
+        rule.waitForIdle()
+        val first = rule.onNodeWithText(failureNote).fetchSemanticsNode().id
+        rule.onNodeWithText("Dark").performClick()
+        rule.waitForIdle()
+        assertNotEquals(first, rule.onNodeWithText(failureNote).fetchSemanticsNode().id)
+    }
+
+    @Test
+    fun `a pick during a theme save is ignored`() {
+        var saves = 0
+        show(object : PreferencesStore by store {
+            override suspend fun saveTheme(theme: Theme): PreferenceSave {
+                saves++
+                gate.await()
+                return store.saveTheme(theme)
+            }
+        })
+        rule.onNodeWithText("Dark").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Light").performClick()
+        rule.waitForIdle()
+        assertEquals(1, saves)
+        rule.onNodeWithText("Dark").assertIsSelected()
+    }
+
+    @Test
+    fun `a store emission during the theme save keeps the new theme`() {
+        val other = Preferences(FavoriteSports.Default, Theme.System, FirstLaunchStep.Welcome, true, null)
+        val reads = MutableStateFlow<PreferencesRead>(PreferencesRead.Read(store.current))
+        show(object : PreferencesStore by store {
+            override val preferences: Flow<PreferencesRead> = reads
+
+            // Another writer changes a field while the theme is written, as a real store would emit it.
+            override suspend fun saveTheme(theme: Theme): PreferenceSave {
+                reads.value = PreferencesRead.Read(other.copy(theme = theme))
+                return PreferenceSave.Saved
+            }
+        })
+        rule.onNodeWithText("Dark").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Dark").assertIsSelected()
+        assertEquals(listOf(Theme.Dark), appTheme.applied)
     }
 
     @Test
