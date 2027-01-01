@@ -59,7 +59,7 @@ data class FouleeSpace(
     /** Icon sizes of a link row, `ReglageApropos.html` (svg width 21 and 17). */
     val aboutLinkIcon: Dp = 21.dp,
     val externalIcon: Dp = 17.dp,
-    /** Reset row and dialog, `Reinitialiser.html`: row height, gap, icon square, chevron, dialog inset. */
+    /** Inset of the reset dialog, `Reinitialiser.html`. */
     val resetDialogInset: Dp = 24.dp,
     /** Header to weekday grid of the home week, `Main.html` and iOS `RecapHomeCard`. */
     val weekHeaderGap: Dp = 14.dp,

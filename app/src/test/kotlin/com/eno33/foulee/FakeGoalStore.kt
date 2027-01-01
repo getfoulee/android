@@ -38,7 +38,11 @@ class FakeGoalStore(initial: Goal = Goal.Default) : GoalStore {
         failingSaves = true
     }
 
+    /** When set, [clear] waits for it: lets a test cancel or leave while a reset is pending. */
+    var clearGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
     override suspend fun clear(): GoalSave {
+        clearGate?.await()
         if (failingSaves) return GoalSave.Failed
         state.value = GoalRead.Read(Goal.Default)
         return GoalSave.Saved

@@ -101,6 +101,54 @@ class SettingsActivityTest {
     }
 
 
+    private fun failReset() {
+        rule.onNodeWithText("About", substring = true).performScrollTo().performClick()
+        rule.onNodeWithText("Reset Foulée").performScrollTo().performClick()
+        rule.onNode(hasText("Reset") and hasClickAction()).performClick()
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun `a failed reset note survives a recreation`() {
+        app.preferences.failSaves()
+        start()
+        failReset()
+        rule.onNodeWithText("The reset did not finish", substring = true).assertExists()
+        scenario.recreate()
+        rule.waitForIdle()
+        rule.onNodeWithText("The reset did not finish", substring = true).assertExists()
+    }
+
+    @Test
+    fun `a failure note is gone when about is opened again and comes back with a new failure`() {
+        app.preferences.failSaves()
+        start()
+        failReset()
+        rule.onNodeWithText("The reset did not finish", substring = true).assertExists()
+        back()
+        rule.onNodeWithText("About", substring = true).performScrollTo().performClick()
+        rule.onNodeWithText("The reset did not finish", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Reset Foulée").performScrollTo().performClick()
+        rule.onNode(hasText("Reset") and hasClickAction()).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("The reset did not finish", substring = true).assertExists()
+    }
+
+    @Test
+    fun `a reset that ends after going back to the list still closes the settings`() {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        app.goals.clearGate = gate
+        start()
+        rule.onNodeWithText("About", substring = true).performScrollTo().performClick()
+        rule.onNodeWithText("Reset Foulée").performScrollTo().performClick()
+        rule.onNode(hasText("Reset") and hasClickAction()).performClick()
+        back()
+        rule.onNodeWithText("Settings").assertExists()
+        gate.complete(Unit)
+        rule.waitForIdle()
+        assertFinishing()
+    }
+
     @Test
     fun `a reset still closes the settings when the theme change recreates the activity`() {
         start()

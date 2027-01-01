@@ -42,6 +42,16 @@ class ResetFouleeTest {
     }
 
     @Test
+    fun `when finishFirstLaunch fails nothing else is reset`() = runTest {
+        preferences.failSaves()
+        assertEquals(ResetResult.Failed, reset.reset())
+        assertEquals(GoalRead.Read(busy), goals.goal.first())
+        assertEquals(AskedRead.Read(true), asked.asked())
+        assertEquals(emptyList<Theme>(), theme.applied)
+        assertEquals(Theme.Dark, preferences.current.theme)
+    }
+
+    @Test
     fun `an access flag failure leaves the theme and the preferences`() = runTest {
         asked.failClear = true
         assertEquals(ResetResult.Failed, reset.reset())

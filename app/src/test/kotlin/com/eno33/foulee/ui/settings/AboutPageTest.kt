@@ -58,7 +58,6 @@ class AboutPageTest {
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
     private var backs = 0
-    private var resets = 0
     private val goals = FakeGoalStore(Goal(60, setOf(DayOfWeek.MONDAY), Goal.Default.steps))
     private val asked = FakeAsked()
     private val theme = FakeAppTheme()
@@ -71,7 +70,7 @@ class AboutPageTest {
             rule.activity.setContent {
                 FouleeTheme {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, if (largestFont) 2f else 1f)) {
-                        AboutRoute("0.1.0", model, onReset = { resets++ }, onBack = { backs++ })
+                        AboutRoute("0.1.0", model, onBack = { backs++ })
                     }
                 }
             }
@@ -167,11 +166,10 @@ class AboutPageTest {
         rule.onNodeWithText("Reset Foulée?").assertDoesNotExist()
         assertEquals(true, preferences.current.firstLaunchDone)
         assertEquals(60, (runBlocking { goals.goal.first() } as GoalRead.Read).goal.minutes)
-        assertEquals(0, resets)
     }
 
     @Test
-    fun `Reset puts every setting back, applies the system theme and hands over`() {
+    fun `Reset puts every setting back and applies the system theme`() {
         show()
         rule.onNodeWithText("Reset Foulée").performClick()
         rule.onNode(hasText("Reset") and hasClickAction()).performClick()
@@ -180,18 +178,16 @@ class AboutPageTest {
         assertEquals(Goal.Default, (runBlocking { goals.goal.first() } as GoalRead.Read).goal)
         assertEquals(AskedRead.Read(false), runBlocking { asked.asked() })
         assertEquals(listOf(Theme.System), theme.applied)
-        assertEquals(1, resets)
     }
 
     @Test
-    fun `a failed reset says so and does not hand over`() {
+    fun `a failed reset says so`() {
         preferences.failSaves()
         show()
         rule.onNodeWithText("Reset Foulée").performClick()
         rule.onNode(hasText("Reset") and hasClickAction()).performClick()
         rule.waitForIdle()
         rule.onNodeWithText("The reset did not finish", substring = true).assertExists()
-        assertEquals(0, resets)
         assertEquals(true, preferences.current.firstLaunchDone)
     }
 }
