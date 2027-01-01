@@ -40,7 +40,7 @@ class DayFiguresTest {
     @Test
     fun `steps in Canadian French use the fr-CA grouping separator`() {
         // not verified on iOS; U+00A0 is the JVM CLDR value, Android ICU not verified
-        assertEquals("5 240", stepsText(Steps(5240), Locale.CANADA_FRENCH))
+        assertEquals("5\u00A0240", stepsText(Steps(5240), Locale.CANADA_FRENCH))
     }
 
     @Test
@@ -62,6 +62,8 @@ class DayFiguresTest {
     @Test
     fun `a spoken distance without a decimal and in another English region`() {
         // the other spoken cases are in the contract
+        assertEquals("2.6 miles", spoken(4_184.0, "en-US"))
+        assertEquals("1 kilomètre", spoken(1_000.0, "fr-FR"))
         assertEquals("4 kilometers", spoken(4_000.0, "en-US-u-ms-metric"))
         assertEquals("4.2 kilometres", spoken(4_200.0, "en-AU"))
     }

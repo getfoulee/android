@@ -1,7 +1,9 @@
 package com.eno33.foulee.domain
 
 import java.time.DayOfWeek
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,5 +24,11 @@ class GoalTest {
     @Test
     fun `the default steps are one of the step choices`() {
         assertTrue(Goal.Default.steps.count in Goal.StepChoices)
+    }
+
+    @Test
+    fun `an active day is never a rest day moved on`() {
+        // the contract holds only an active day with no minute
+        assertFalse(movedOnRestDay(30, Steps(9_000), Goal.Default, LocalDate.of(2026, 12, 28)))
     }
 }
