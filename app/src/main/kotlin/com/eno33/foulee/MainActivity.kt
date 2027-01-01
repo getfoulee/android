@@ -178,11 +178,13 @@ class MainActivity : ComponentActivity() {
         whatsNewChecked = true
         lifecycleScope.launch {
             val useCase = WhatsNew(ports.preferences, ports.releases, ports.version)
-            // A release without notes shows nothing.
+            // Null: nothing due, already seen, or the read failed.
             val release = useCase.pending() ?: return@launch
-            // Saved as soon as the sheet appears, so a process death while it is open does not show it again.
-            useCase.markSeen()
+            // Set before the suspending save: a recreation during the write still saves the open release.
             whatsNew = release
+            // Saved as soon as the sheet appears, so a process death while it is open does not show it again.
+            // A failed save is dropped: the sheet may come back once, an acceptable degradation.
+            useCase.markSeen()
         }
     }
 

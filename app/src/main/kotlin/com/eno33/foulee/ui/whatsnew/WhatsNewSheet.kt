@@ -39,7 +39,7 @@ fun WhatsNewSheet(release: Release<Note>, onClose: () -> Unit) {
     val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val scope = rememberCoroutineScope()
     // The button hides the sheet first, like back and swipe, so it leaves with the same animation.
-    val hideThenClose: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() } }
+    val hideThenClose: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { if (!sheetState.isVisible) onClose() } }
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = sheetState,
