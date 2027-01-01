@@ -191,4 +191,16 @@
         <item quantity="other">%1$d jours</item>
     </plurals>
     <string name="settings_goals_summary">%1$s · %2$s · %3$s pas</string>
+
+    <string name="settings_about_summary">Version %1$s</string>
+    <string name="about_title">À propos</string>
+    <string name="about_version">Version</string>
+    <string name="about_author">Auteur</string>
+    <string name="about_licence">Licence</string>
+    <string name="about_copy_hint">Appui long sur la version pour la copier.</string>
+    <string name="about_privacy">Politique de confidentialité</string>
+    <string name="about_support">Assistance</string>
+    <string name="about_source">Code source</string>
+    <string name="about_copy_version">Copier la version</string>
+    <string name="about_opens_in_browser">S’ouvre dans le navigateur</string>
 </resources>

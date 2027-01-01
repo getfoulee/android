@@ -3,6 +3,7 @@ package com.eno33.foulee.ui.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,9 +23,9 @@ import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.SettingsRow
 import com.eno33.foulee.ui.theme.FouleeTheme
 
-/** Stateless, as `design/screens/Reglages.png`. [goalsSummary] is null while the goal is unread or could not be read. */
+/** Stateless, as `design/screens/Reglages.png`. [aboutSummary] is "Version <name>"; [goalsSummary] is null while the goal is unread or could not be read. */
 @Composable
-fun SettingsScreen(goalsSummary: String?, onOpenGoals: () -> Unit, onClose: () -> Unit) {
+fun SettingsScreen(goalsSummary: String?, aboutSummary: String, onOpenGoals: () -> Unit, onOpenAbout: () -> Unit, onClose: () -> Unit) {
     val space = FouleeTheme.space
     Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
         ScreenColumn(title = null, spacing = space.cardGap) {
@@ -41,9 +42,18 @@ fun SettingsScreen(goalsSummary: String?, onOpenGoals: () -> Unit, onClose: () -
                 }
                 RoundButton(R.drawable.ic_close, stringResource(R.string.settings_close), onClose)
             }
-            Column(Modifier.fillMaxWidth().clip(FouleeTheme.shapes.card).background(FouleeTheme.colors.card).padding(space.settingsCardInset)) {
+            SettingsCard {
                 SettingsRow(R.drawable.ic_goal, FouleeTheme.colors.success, stringResource(R.string.goals_title), goalsSummary, onOpenGoals)
+            }
+            SettingsCard {
+                SettingsRow(R.drawable.ic_info, FouleeTheme.colors.aboutTint, stringResource(R.string.about_title), aboutSummary, onOpenAbout)
             }
         }
     }
 }
+
+@Composable
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.fillMaxWidth().clip(FouleeTheme.shapes.card).background(FouleeTheme.colors.card).padding(FouleeTheme.space.settingsCardInset),
+    content = content,
+)

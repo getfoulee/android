@@ -152,7 +152,15 @@ class ScreenPicturesTest {
 
     @Test
     fun reglages() = picture("Reglages", 915) {
-        com.eno33.foulee.ui.settings.SettingsScreen("En semaine · 30 min · 8 000 pas", onOpenGoals = {}, onClose = {})
+        com.eno33.foulee.ui.settings.SettingsScreen("En semaine · 30 min · 8 000 pas", "Version 0.1.0", onOpenGoals = {}, onOpenAbout = {}, onClose = {})
+    }
+
+    @Test
+    fun reglageApropos() = picture("ReglageApropos", 620) {
+        com.eno33.foulee.ui.settings.AboutPage(
+            "0.1.0", com.eno33.foulee.ui.settings.appLinks(java.util.Locale.FRENCH),
+            onCopyVersion = {}, onOpenLink = {}, onBack = {},
+        )
     }
 
     @Test

@@ -9,6 +9,11 @@
 
     <queries>
         <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
             <action android:name="android.health.connect.action.HEALTH_HOME_SETTINGS" />
         </intent>
     </queries>

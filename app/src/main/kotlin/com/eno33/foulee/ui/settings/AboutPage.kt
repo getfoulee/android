@@ -1,0 +1,150 @@
+package com.eno33.foulee.ui.settings
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import com.eno33.foulee.R
+import com.eno33.foulee.ui.ScreenColumn
+import com.eno33.foulee.ui.appLocale
+import com.eno33.foulee.ui.components.RoundButton
+import com.eno33.foulee.ui.theme.FouleeTheme
+
+private const val AUTHOR = "EnO33"
+private const val LICENCE = "MIT"
+
+/**
+ * Hands the page its effects: the version goes to the clipboard, a link starts an `ACTION_VIEW` intent.
+ * With no app to show the address, the tap does nothing (no crash). The app opens no connection itself.
+ */
+@Composable
+fun AboutRoute(versionName: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    BackHandler(onBack = onBack)
+    AboutPage(
+        versionName = versionName,
+        links = appLinks(appLocale()),
+        onCopyVersion = { copyToClipboard(context, versionName) },
+        onOpenLink = { openInBrowser(context, it) },
+        onBack = onBack,
+    )
+}
+
+private fun copyToClipboard(context: Context, text: String) {
+    // Android 13+ shows its own confirmation, so no toast.
+    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(text, text))
+}
+
+private fun openInBrowser(context: Context, url: String) {
+    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+    if (intent.resolveActivity(context.packageManager) != null) context.startActivity(intent)
+}
+
+/** Stateless, as `design/screens/ReglageApropos.png` without the blocks that wait for other stories. */
+@Composable
+internal fun AboutPage(
+    versionName: String,
+    links: AppLinks,
+    onCopyVersion: () -> Unit,
+    onOpenLink: (String) -> Unit,
+    onBack: () -> Unit,
+) {
+    val colors = FouleeTheme.colors
+    val space = FouleeTheme.space
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
+        ScreenColumn(title = null, spacing = space.cardGap) {
+            // ScreenColumn pads the top by the gutter; the rest brings the button to y = 52 of the picture.
+            RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack, Modifier.padding(top = space.settingsTop))
+            Text(
+                stringResource(R.string.about_title),
+                style = FouleeTheme.type.largeTitle,
+                color = colors.ink,
+                modifier = Modifier.semantics { heading() },
+            )
+            AboutCard(Arrangement.spacedBy(space.settingsDaysGap)) {
+                val copyLabel = stringResource(R.string.about_copy_version)
+                InfoRow(
+                    stringResource(R.string.about_version),
+                    versionName,
+                    Modifier.semantics(mergeDescendants = true) { onLongClick(copyLabel) { onCopyVersion(); true } }
+                        .pointerInput(onCopyVersion) { detectTapGestures(onLongPress = { onCopyVersion() }) },
+                )
+                HorizontalDivider(color = colors.divider)
+                InfoRow(stringResource(R.string.about_author), AUTHOR)
+                HorizontalDivider(color = colors.divider)
+                InfoRow(stringResource(R.string.about_licence), LICENCE)
+                Text(stringResource(R.string.about_copy_hint), style = FouleeTheme.type.footnote, color = colors.secondaryText)
+            }
+            AboutCard(Arrangement.spacedBy(space.aboutLinksGap)) {
+                LinkRow(R.drawable.ic_shield_check, stringResource(R.string.about_privacy)) { onOpenLink(links.privacy) }
+                HorizontalDivider(color = colors.divider)
+                LinkRow(R.drawable.ic_help, stringResource(R.string.about_support)) { onOpenLink(links.support) }
+                HorizontalDivider(color = colors.divider)
+                LinkRow(R.drawable.ic_code, stringResource(R.string.about_source)) { onOpenLink(links.source) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutCard(arrangement: Arrangement.Vertical, content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(FouleeTheme.shapes.card).background(FouleeTheme.colors.card)
+            .padding(FouleeTheme.space.settingsCardInset),
+        verticalArrangement = arrangement,
+    ) { content() }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.aboutRowGap), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = FouleeTheme.type.body, color = FouleeTheme.colors.ink, modifier = Modifier.weight(1f))
+        Text(value, style = FouleeTheme.type.body, color = FouleeTheme.colors.secondaryText)
+    }
+}
+
+@Composable
+private fun LinkRow(@DrawableRes icon: Int, title: String, onClick: () -> Unit) {
+    val colors = FouleeTheme.colors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clickable(onClickLabel = stringResource(R.string.about_opens_in_browser), role = Role.Button, onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.aboutRowGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(21.dp), tint = colors.accent)
+        Text(title, style = FouleeTheme.type.body, color = colors.ink, modifier = Modifier.weight(1f))
+        Icon(painterResource(R.drawable.ic_external), contentDescription = null, modifier = Modifier.size(17.dp), tint = colors.secondaryText)
+    }
+}

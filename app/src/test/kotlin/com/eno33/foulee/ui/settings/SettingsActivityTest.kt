@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.eno33.foulee.TestApplication
+import com.eno33.foulee.domain.AppVersion
 import com.eno33.foulee.domain.Goal
 import java.time.DayOfWeek
 import kotlinx.coroutines.runBlocking
@@ -66,6 +67,17 @@ class SettingsActivityTest {
         rule.onNodeWithText("Settings").assertExists()
         back()
         assertFinishing()
+    }
+
+    @Test
+    fun `the about row opens the about page with the app version, back returns to the list`() {
+        app.version = AppVersion("2.3.4")
+        start()
+        rule.onNodeWithText("Version 2.3.4").assertExists()
+        rule.onNodeWithText("About", substring = true).performClick()
+        rule.onNodeWithText("Long press the version to copy it.").assertExists()
+        back()
+        rule.onNodeWithText("Settings").assertExists()
     }
 
     @Test
