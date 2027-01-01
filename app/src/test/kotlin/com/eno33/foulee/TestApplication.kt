@@ -23,6 +23,7 @@ class TestApplication : FouleeApplication() {
     val access = FakeAccess()
     val goals = FakeGoalStore()
     val asked = FakeAsked()
+    val preferences = FakePreferencesStore()
     var clock: Clock = fixedClock
     var history: HistoryLimit = object : HistoryLimit {
         override suspend fun access() = HistoryAccess.Whole
@@ -65,6 +66,7 @@ class TestApplication : FouleeApplication() {
             },
             goals = goals,
             asked = asked,
+            preferences = preferences,
             clock = { this@TestApplication.clock },
         )
     }

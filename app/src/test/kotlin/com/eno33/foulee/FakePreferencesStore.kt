@@ -1,0 +1,47 @@
+package com.eno33.foulee
+
+import com.eno33.foulee.domain.AppVersion
+import com.eno33.foulee.domain.FavoriteSports
+import com.eno33.foulee.usecase.FirstLaunchStep
+import com.eno33.foulee.usecase.PreferenceSave
+import com.eno33.foulee.usecase.Preferences
+import com.eno33.foulee.usecase.PreferencesRead
+import com.eno33.foulee.usecase.PreferencesStore
+import com.eno33.foulee.usecase.Theme
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+class FakePreferencesStore(
+    initial: Preferences = Preferences(FavoriteSports.Default, Theme.System, FirstLaunchStep.Welcome, false, null),
+) : PreferencesStore {
+    private val state = MutableStateFlow(initial)
+    private var failingSaves = false
+
+    val current: Preferences get() = state.value
+
+    override val preferences: Flow<PreferencesRead> = object : Flow<PreferencesRead> {
+        override suspend fun collect(collector: kotlinx.coroutines.flow.FlowCollector<PreferencesRead>) =
+            state.collect { collector.emit(PreferencesRead.Read(it)) }
+    }
+
+    /** Every write fails and stores nothing. */
+    fun failSaves() {
+        failingSaves = true
+    }
+
+    private fun update(change: (Preferences) -> Preferences): PreferenceSave {
+        if (failingSaves) return PreferenceSave.Failed
+        state.value = change(state.value)
+        return PreferenceSave.Saved
+    }
+
+    override suspend fun saveFavorites(favorites: FavoriteSports) = update { it.copy(favorites = favorites) }
+
+    override suspend fun saveTheme(theme: Theme) = update { it.copy(theme = theme) }
+
+    override suspend fun saveFirstLaunchStep(step: FirstLaunchStep) = update { it.copy(firstLaunchStep = step) }
+
+    override suspend fun finishFirstLaunch() = update { it.copy(firstLaunchDone = true) }
+
+    override suspend fun saveWhatsNewSeen(version: AppVersion) = update { it.copy(whatsNewLastSeen = version) }
+}

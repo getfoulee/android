@@ -7,6 +7,7 @@ import com.eno33.foulee.adapter.healthconnect.healthConnectHistoryLimit
 import com.eno33.foulee.adapter.healthconnect.healthConnectSessions
 import com.eno33.foulee.adapter.storage.DataStoreAccessAsked
 import com.eno33.foulee.adapter.storage.DataStoreGoalStore
+import com.eno33.foulee.adapter.storage.DataStorePreferencesStore
 import com.eno33.foulee.adapter.storage.goalDataStore
 import androidx.datastore.preferences.preferencesDataStoreFile
 import java.time.Clock
@@ -15,13 +16,16 @@ import java.time.Clock
 open class FouleeApplication : Application() {
     open val ports: Ports by lazy {
         val clock = { Clock.systemDefaultZone() }
+        val goalStore = goalDataStore { preferencesDataStoreFile("goal") }
+        val accessStore = goalDataStore { preferencesDataStoreFile("access") }
         Ports(
             access = healthConnectAccessCheck(this),
             history = healthConnectHistoryLimit(this) { clock().instant() },
             sessions = healthConnectSessions(this),
             dayTotals = healthConnectDayTotals(this),
-            goals = DataStoreGoalStore(goalDataStore { preferencesDataStoreFile("goal") }),
-            asked = DataStoreAccessAsked(goalDataStore { preferencesDataStoreFile("access") }),
+            goals = DataStoreGoalStore(goalStore),
+            asked = DataStoreAccessAsked(accessStore),
+            preferences = DataStorePreferencesStore(goalDataStore { preferencesDataStoreFile("preferences") }, goalStore, accessStore),
             clock = clock,
         )
     }
