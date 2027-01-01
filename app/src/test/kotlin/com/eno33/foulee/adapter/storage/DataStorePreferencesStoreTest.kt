@@ -24,6 +24,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -204,6 +206,47 @@ class DataStorePreferencesStoreTest {
         store.finishFirstLaunch()
         store.saveFirstLaunchStep(FirstLaunchStep.Sports)
         assertEquals(true, store.read().firstLaunchDone)
+    }
+
+    @Test
+    fun `a stored done keeps reading when the goal or access file fails`() = runBlocking {
+        own.edit { it[booleanPreferencesKey("firstLaunchDone")] = true }
+        val failingGoal = DataStorePreferencesStore(own, readThrowing(IOException("goal")), accessFile)
+        val failingAccess = DataStorePreferencesStore(own, goalFile, readThrowing(IOException("access")))
+        assertEquals(true, failingGoal.read().firstLaunchDone)
+        assertEquals(true, failingAccess.read().firstLaunchDone)
+    }
+
+    @Test
+    fun `no stored done and a failing goal file gives Failed`() = runBlocking {
+        val store = DataStorePreferencesStore(own, readThrowing(IOException("goal")), accessFile)
+        assertEquals(listOf(PreferencesRead.Failed), store.preferences.toList())
+    }
+
+    @Test
+    fun `a goal saved after done is stored emits nothing new`(): Unit = runBlocking {
+        val store = store()
+        store.finishFirstLaunch()
+        val seen = mutableListOf<PreferencesRead>()
+        val job = launch(Dispatchers.IO) { store.preferences.toList(seen) }
+        while (seen.isEmpty()) yield()
+        DataStoreGoalStore(goalFile).save(com.eno33.foulee.domain.Goal.Default)
+        delay(200)
+        job.cancelAndJoin()
+        assertEquals(1, seen.size)
+    }
+
+    @Test
+    fun `done stored during the first launch stops the flow depending on the other files`(): Unit = runBlocking {
+        val store = store()
+        store.saveFirstLaunchStep(FirstLaunchStep.Goal)
+        val seen = mutableListOf<PreferencesRead>()
+        val job = launch(Dispatchers.IO) { store.preferences.toList(seen) }
+        while (seen.isEmpty()) yield()
+        store.finishFirstLaunch()
+        delay(200)
+        job.cancelAndJoin()
+        assertEquals(true, (seen.last() as PreferencesRead.Read).preferences.firstLaunchDone)
     }
 
     private fun readThrowing(e: Throwable) = object : DataStore<Stored> {

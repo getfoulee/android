@@ -5,7 +5,6 @@ import androidx.datastore.core.IOException
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.eno33.foulee.domain.AppVersion
@@ -17,24 +16,40 @@ import com.eno33.foulee.usecase.Preferences
 import com.eno33.foulee.usecase.PreferencesRead
 import com.eno33.foulee.usecase.PreferencesStore
 import com.eno33.foulee.usecase.Theme
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import androidx.datastore.preferences.core.Preferences as StoredPreferences
 
 /**
  * Keeps the M4 preferences in their own Preferences DataStore (ADR 0012). The [goal] and [access] files
  * are only read, to tell an M3 install (first launch already done) from a fresh one.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class DataStorePreferencesStore(
     private val store: DataStore<StoredPreferences>,
     private val goal: DataStore<StoredPreferences>,
     private val access: DataStore<StoredPreferences>,
 ) : PreferencesStore {
-    override val preferences: Flow<PreferencesRead> = combine(store.data, goal.data, access.data) { own, goalFile, accessFile ->
-        val m3 = goalFile.contains(GoalMinutes) || accessFile[DayTypesAsked] == true
-        PreferencesRead.Read(toPreferences(own, m3)) as PreferencesRead
-    }.catch { e -> if (e is IOException) emit(PreferencesRead.Failed) else throw e }
+    // Once the done flag is stored the other two files are not read at all: their failures and writes do not reach the screens.
+    override val preferences: Flow<PreferencesRead> = store.data
+        .flatMapLatest { own ->
+            if (Done in own) {
+                flowOf(toPreferences(own, m3 = false))
+            } else {
+                combine(goal.data, access.data) { goalFile, accessFile ->
+                    toPreferences(own, m3 = goalFile.contains(GoalMinutesKey) || accessFile[DayTypesAskedKey] == true)
+                }
+            }
+        }
+        .map<Preferences, PreferencesRead> { PreferencesRead.Read(it) }
+        .distinctUntilChanged()
+        .catch { e -> if (e is IOException) emit(PreferencesRead.Failed) else throw e }
 
     override suspend fun saveFavorites(favorites: FavoriteSports) =
         write { it[Favorites] = favorites.sports.mapTo(mutableSetOf()) { sport -> rawValue(sport) } }
@@ -79,8 +94,5 @@ class DataStorePreferencesStore(
         val Done = booleanPreferencesKey("firstLaunchDone")
         val WhatsNew = stringPreferencesKey("whatsNewLastSeen")
 
-        // Keys owned by the goal and access stores.
-        val GoalMinutes = intPreferencesKey("minutes")
-        val DayTypesAsked = booleanPreferencesKey("dayTypesAsked")
     }
 }

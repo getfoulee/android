@@ -56,7 +56,7 @@ class DataStoreGoalStore(private val store: DataStore<Preferences>) : GoalStore 
     }
 
     private companion object {
-        val Minutes = intPreferencesKey("minutes")
+        val Minutes = GoalMinutesKey
         val Days = intPreferencesKey("days")
         val StepsKey = intPreferencesKey("steps")
     }
