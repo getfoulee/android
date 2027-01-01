@@ -24,6 +24,10 @@ data class FouleeType(
     val display: TextStyle = style(40.sp, 48.sp, FontWeight.Bold),
     /** The figure of the goal card: iOS `scaledNumericFont(size: 44)`, with tabular figures so it does not move while dragged. */
     val displayGoal: TextStyle = style(44.sp, 52.sp, FontWeight.Bold).copy(fontFeatureSettings = "tnum"),
+    /** Title of the welcome, iOS `scaledDisplayFont(size: 44)` with kerning -1. */
+    val welcomeTitle: TextStyle = style(44.sp, 52.sp, FontWeight.Bold).copy(letterSpacing = (-1).sp),
+    /** Line under the welcome title, iOS `FouleeFont.lead`. */
+    val lead: TextStyle = style(20.sp, 25.sp, FontWeight.Normal),
     val largeTitle: TextStyle = style(34.sp, 41.sp, FontWeight.Bold),
     val title1: TextStyle = style(28.sp, 34.sp, FontWeight.Bold),
     val title2: TextStyle = style(22.sp, 28.sp, FontWeight.Bold),

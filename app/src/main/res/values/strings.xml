@@ -151,4 +151,9 @@
     <string name="home_spoken_pair" translatable="false">%1$s, %2$s</string>
     <string name="home_spoken_left">%1$s of activity to go</string>
     <string name="home_spoken_reached_line">Well done, %1$s of activity</string>
+    <string name="welcome_line">Move a little,\nevery day.</string>
+    <string name="welcome_row_sports">Every sport counts toward your streak</string>
+    <string name="welcome_row_record">Your phone or your watch records your sessions</string>
+    <string name="welcome_row_goal">A simple goal, not a score</string>
+    <string name="welcome_start">Get started</string>
 </resources>

@@ -26,6 +26,7 @@ import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.GoalScreen
 import com.eno33.foulee.ui.HomeScreen
+import com.eno33.foulee.ui.firstlaunch.WelcomeStep
 import com.eno33.foulee.ui.components.CardSection
 import com.eno33.foulee.ui.components.DayChip
 import com.eno33.foulee.ui.components.DayChipStyle
@@ -118,6 +119,9 @@ class ScreenPicturesTest {
     fun objectifReadFailed() = picture("Objectif-readFailed", 915) {
         GoalRoute(FakeGoalStore().also { it.fail() }, onBack = {})
     }
+
+    @Test
+    fun bienvenue() = picture("Bienvenue", 915) { WelcomeStep(onStart = {}) }
 
     @Test
     fun acces() = picture("Acces", 915) {

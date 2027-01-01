@@ -107,7 +107,7 @@ private fun AccessPage(
 }
 
 @Composable
-private fun AppMark(modifier: Modifier) {
+internal fun AppMark(modifier: Modifier) {
     val tile = FouleeTheme.shapes.hero
     Box(
         modifier = modifier
