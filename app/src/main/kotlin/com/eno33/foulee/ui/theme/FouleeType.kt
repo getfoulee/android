@@ -14,6 +14,8 @@ val DmSans = FontFamily(
     Font(R.font.dm_sans_bold, FontWeight.Bold),
 )
 
+private val Hero44 = style(44.sp, 52.sp, FontWeight.Bold)
+
 private fun style(size: TextUnit, line: TextUnit, weight: FontWeight) =
     TextStyle(fontFamily = DmSans, fontSize = size, lineHeight = line, fontWeight = weight)
 
@@ -23,9 +25,9 @@ data class FouleeType(
     // TOKENS says "40 to 58" for a hero figure: this is the smallest. The goal figure has its own role, `displayGoal`; another hero asks for a larger size with `copy`.
     val display: TextStyle = style(40.sp, 48.sp, FontWeight.Bold),
     /** The figure of the goal card: iOS `scaledNumericFont(size: 44)`, with tabular figures so it does not move while dragged. */
-    val displayGoal: TextStyle = style(44.sp, 52.sp, FontWeight.Bold).copy(fontFeatureSettings = "tnum"),
+    val displayGoal: TextStyle = Hero44.copy(fontFeatureSettings = "tnum"),
     /** Title of the welcome, iOS `scaledDisplayFont(size: 44)` with kerning -1. */
-    val welcomeTitle: TextStyle = style(44.sp, 52.sp, FontWeight.Bold).copy(letterSpacing = (-1).sp),
+    val welcomeTitle: TextStyle = Hero44.copy(letterSpacing = (-1).sp),
     /** Line under the welcome title, iOS `FouleeFont.lead`. */
     val lead: TextStyle = style(20.sp, 25.sp, FontWeight.Normal),
     /** Line under the sports title: body size with the 24 sp line of `ChoixSports.html`. */

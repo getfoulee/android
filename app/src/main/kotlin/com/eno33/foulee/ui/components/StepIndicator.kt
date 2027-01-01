@@ -2,6 +2,7 @@ package com.eno33.foulee.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,10 +33,10 @@ fun StepIndicator(current: Int, count: Int) {
                 step < current -> colors.ink
                 else -> colors.stepAhead
             }
-            Row(
+            Box(
                 Modifier.width(if (step == current) space.stepDotActive else space.stepDot).height(space.stepDot)
                     .clip(FouleeTheme.shapes.full).background(color),
-            ) {}
+            )
         }
     }
 }
