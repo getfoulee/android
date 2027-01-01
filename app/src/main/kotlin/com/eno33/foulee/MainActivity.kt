@@ -19,6 +19,10 @@ import androidx.health.connect.client.records.StepsRecord
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.eno33.foulee.domain.Release
+import com.eno33.foulee.ui.whatsnew.Note
+import com.eno33.foulee.ui.whatsnew.WhatsNewSheet
+import com.eno33.foulee.usecase.WhatsNew
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.GoalActivity
@@ -44,11 +48,15 @@ class MainActivity : ComponentActivity() {
     private var state by mutableStateOf<AccessState?>(null)
     private var home by mutableStateOf<Home?>(null)
     private var canOpenSettings by mutableStateOf(false)
+    private var whatsNew by mutableStateOf<Release<Note>?>(null)
+    private var whatsNewChecked = false
     private var goalOpening = false
     private val settingsIntent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Marked seen before a recreation (rotation, dark mode): the open sheet must come back.
+        whatsNew = savedInstanceState?.getString(WHATS_NEW_OPEN)?.let { name -> ports.releases.firstOrNull { it.version.name == name } }
         enableEdgeToEdge()
         // Today's minutes and the streak are health data: keep them out of the recent-apps thumbnail.
         setRecentsScreenshotEnabled(false)
@@ -98,6 +106,8 @@ class MainActivity : ComponentActivity() {
                                 canOpenSettings = canOpenSettings,
                                 figures = shown.figures,
                             )
+                            // Only here: never over the access screen or the loading home.
+                            whatsNew?.let { WhatsNewSheet(it, onClose = { whatsNew = null }) }
                         }
                     }
                     AccessState.Missing, AccessState.DayTypesNotAsked, AccessState.Unavailable, AccessState.Failed ->
@@ -105,6 +115,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        whatsNew?.let { outState.putString(WHATS_NEW_OPEN, it.version.name) }
     }
 
     override fun onResume() {
@@ -149,6 +164,7 @@ class MainActivity : ComponentActivity() {
         } else {
             Home(result, day, goal, kept)
         }
+        if (home != null) checkWhatsNew()
         // After the minutes are shown: the figures never feed the result, and a failed read leaves it as it is.
         val ready = home
         if (ready != null && ready.result.hasFigures()) {
@@ -156,10 +172,28 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Once per activity, when the home first shows. Own scope: a reload cancels `load`, not this check.
+    private fun checkWhatsNew() {
+        if (whatsNewChecked) return
+        whatsNewChecked = true
+        lifecycleScope.launch {
+            val useCase = WhatsNew(ports.preferences, ports.releases, ports.version)
+            // Null: nothing due, already seen, or the read failed.
+            val release = useCase.pending() ?: return@launch
+            // Set before the suspending save: a recreation during the write still saves the open release.
+            whatsNew = release
+            // Saved as soon as the sheet appears, so a process death while it is open does not show it again.
+            // A failed save is dropped: the sheet may come back once, an acceptable degradation.
+            useCase.markSeen()
+        }
+    }
+
     private class Home(val result: TodayResult, val day: LocalDay, val goal: GoalRead, val figures: DayFigures? = null)
 
     private fun TodayResult.hasFigures() = this is TodayResult.Ready || this is TodayResult.NothingRecorded
 }
+
+private const val WHATS_NEW_OPEN = "whatsNewOpen"
 
 /** Exercise gates the home; the other three feed the day figures and may be refused (ADR 0011, answer 7). */
 internal val dayPermissions = setOf(

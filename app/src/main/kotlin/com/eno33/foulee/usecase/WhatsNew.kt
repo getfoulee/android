@@ -19,7 +19,8 @@ class WhatsNew<T>(
         }
         val lastSeen = prefs.whatsNewLastSeen
         if (lastSeen == current) return null
-        val release = releases.toShow(current, lastSeen)
+        // Differs from iOS on purpose (story AC4): a release without notes must not hide an older one with notes.
+        val release = releases.filter { it.items.isNotEmpty() }.toShow(current, lastSeen)
         if (release == null) store.saveWhatsNewSeen(current)
         return release
     }

@@ -10,6 +10,8 @@ import com.eno33.foulee.adapter.storage.DataStoreGoalStore
 import com.eno33.foulee.adapter.storage.DataStorePreferencesStore
 import com.eno33.foulee.adapter.storage.goalDataStore
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.eno33.foulee.domain.AppVersion
+import com.eno33.foulee.ui.whatsnew.releaseNotes
 import java.time.Clock
 
 /** Composition root: the only place that knows both the adapters and the screens. Tests subclass it. */
@@ -26,6 +28,8 @@ open class FouleeApplication : Application() {
             goals = DataStoreGoalStore(goalStore),
             asked = DataStoreAccessAsked(accessStore),
             preferences = DataStorePreferencesStore(goalDataStore { preferencesDataStoreFile("preferences") }, goalStore, accessStore),
+            releases = releaseNotes,
+            version = AppVersion(BuildConfig.VERSION_NAME),
             clock = clock,
         )
     }
