@@ -228,7 +228,11 @@ class AccessScreenTest {
     @Test
     @Config(qualifiers = "en-w412dp-h600dp")
     fun `at font scale 2 in a short window the pills are in view without scrolling`() {
-        listOf(AccessState.Missing to listOf("Allow access", "Open Health Connect"), AccessState.Unavailable to listOf("Open Health Connect settings"), AccessState.Failed to listOf("Try again")).forEach { (state, pills) ->
+        listOf(
+            Triple(AccessState.Missing, "Your health data stays here", listOf("Allow access", "Open Health Connect")),
+            Triple(AccessState.Unavailable, "Health Connect is missing or needs an update. Update or install it, then come back.", listOf("Open Health Connect settings")),
+            Triple(AccessState.Failed, "Foulée could not check its access to Health Connect. Try again.", listOf("Try again")),
+        ).forEach { (state, last, pills) ->
             rule.runOnUiThread {
                 rule.activity.setContent {
                     val density = LocalDensity.current
@@ -237,6 +241,8 @@ class AccessScreenTest {
                     }
                 }
             }
+            // The content above the pills scrolls: its last line is reached by scrolling, the pills stay in view.
+            rule.onNodeWithText(last).performScrollTo().assertIsDisplayed()
             val root = rule.onRoot().getBoundsInRoot()
             pills.forEach {
                 val pill = rule.onNodeWithText(it).getBoundsInRoot()

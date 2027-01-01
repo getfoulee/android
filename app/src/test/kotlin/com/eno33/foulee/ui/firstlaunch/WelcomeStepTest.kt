@@ -105,6 +105,8 @@ class WelcomeStepTest {
     @Config(qualifiers = "fr-w412dp-h600dp-notnight-mdpi")
     fun `at font scale 2 in a short window the button is in view without scrolling`() {
         show(fontScale = 2f)
+        // The text above the pill scrolls: the last row is reached by scrolling, the pill stays in view.
+        rule.onNodeWithText("Un objectif simple, pas un score").performScrollTo().assertIsDisplayed()
         val root = rule.onRoot().getBoundsInRoot()
         val pill = rule.onNodeWithText("Commencer").getBoundsInRoot()
         assertTrue("pill $pill root $root", pill.bottom <= root.bottom && pill.bottom - pill.top >= 48.dp)
