@@ -6,11 +6,13 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -115,6 +117,47 @@ class ContractTest {
         val zone = ZoneId.of(case.text("zone"))
         assertEquals(expected, LastOuting.of(sessions, readableFrom, today, zone))
         assertEquals("sessions reversed", expected, LastOuting.of(sessions.reversed(), readableFrom, today, zone))
+    }
+
+    @Test
+    fun dayFigures() = eachCase("day-figures.json") { case ->
+        val locale = Locale.forLanguageTag(case.text("locale"))
+        val input = case.getValue("input").jsonObject
+        fun metres() = Distance(input.getValue("metres").jsonPrimitive.double)
+        val actual = when (val kind = case.text("kind")) {
+            "steps" -> stepsText(Steps(input.getValue("steps").jsonPrimitive.int), locale)
+            "distance" -> distanceText(metres(), locale)
+            "spokenDistance" -> spokenDistanceText(metres(), locale)
+            "energy" -> energyText(Energy(input.getValue("kilocalories").jsonPrimitive.double), locale)
+            else -> error("unknown kind: $kind")
+        }
+        assertEquals(case.text("expected"), actual)
+    }
+
+    @Test
+    fun stepsGoal() = eachCase("steps-goal.json") { case ->
+        val goalSteps = Steps(case.getValue("stepsGoal").jsonPrimitive.int)
+        val expected = case.getValue("expected").jsonPrimitive.boolean
+        when (val kind = case.text("kind")) {
+            "reached" -> assertEquals(
+                expected,
+                Goal(20, emptySet(), goalSteps).reachesSteps(Steps(case.getValue("steps").jsonPrimitive.int)),
+            )
+            "movedOnRestDay" -> {
+                val today = LocalDate.of(2026, 12, 26) // a Saturday
+                val activeDay = if (case.getValue("restDay").jsonPrimitive.boolean) DayOfWeek.MONDAY else today.dayOfWeek
+                assertEquals(
+                    expected,
+                    movedOnRestDay(
+                        minutes = case.getValue("minutes").jsonPrimitive.int,
+                        steps = case.getValue("steps").takeIf { it !is JsonNull }?.jsonPrimitive?.int?.let(::Steps),
+                        goal = Goal(20, setOf(activeDay), goalSteps),
+                        today = today,
+                    ),
+                )
+            }
+            else -> error("unknown kind: $kind")
+        }
     }
 
     @Test

@@ -4,6 +4,7 @@ import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/** The example cases live in `contract/day-figures.json`; this file keeps the guards and the cases it cannot hold. */
 class DayFiguresTest {
     private val french = Locale.FRANCE
     private val bad = listOf(Double.NaN, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, -1.0, -0.0)
@@ -11,6 +12,8 @@ class DayFiguresTest {
     private fun tag(value: String) = Locale.forLanguageTag(value)
 
     private fun km(metres: Double, locale: String) = distanceText(Distance(metres), tag(locale))
+
+    private fun spoken(metres: Double, locale: String) = spokenDistanceText(Distance(metres), tag(locale))
 
     @Test
     fun `miles divide kilometres by the mile length like iOS so a tie rounds the same`() {
@@ -29,52 +32,21 @@ class DayFiguresTest {
     }
 
     @Test
-    fun `a locale choice of the system wins over the region`() {
-        // iOS: UnitSystemTests.chosenSystem
-        assertEquals(UnitSystem.Us, UnitSystem.of(Locale.forLanguageTag("fr-FR-u-ms-ussystem")))
-        assertEquals(UnitSystem.Uk, UnitSystem.of(Locale.forLanguageTag("fr-FR-u-ms-uksystem")))
-        assertEquals(UnitSystem.Metric, UnitSystem.of(Locale.forLanguageTag("en-US-u-ms-metric")))
+    fun `a locale with no region is metric`() {
         // Android-only fallback: iOS would say US here, but it never sees a locale with no region.
         assertEquals(UnitSystem.Metric, UnitSystem.of(Locale.ENGLISH))
     }
 
     @Test
-    fun `steps are grouped by language`() {
-        // iOS: LocaleFormattingTests.grouped (U+202F in French)
-        assertEquals("4 218", stepsText(Steps(4218), french))
-        assertEquals("4,218", stepsText(Steps(4218), Locale.US))
-        // not verified on iOS
-        assertEquals("240", stepsText(Steps(240), french))
-        assertEquals("0", stepsText(Steps(-5), french))
-    }
-
-    @Test
     fun `steps in Canadian French use the fr-CA grouping separator`() {
         // not verified on iOS; U+00A0 is the JVM CLDR value, Android ICU not verified
-        assertEquals("5\u00A0240", stepsText(Steps(5240), Locale.CANADA_FRENCH))
+        assertEquals("5 240", stepsText(Steps(5240), Locale.CANADA_FRENCH))
     }
 
     @Test
-    fun `distance follows the unit system of the region`() {
-        // iOS: UnitSystemTests.systemOfALocale for UK, Canada and a French language on a US region
-        assertEquals("4,1 km", km(4100.0, "fr-FR"))
-        assertEquals("2.5 mi", km(4100.0, "en-US"))
-        assertEquals("2.5 mi", km(4100.0, "en-GB"))
+    fun `English with a French region is metric`() {
+        // not in the contract: the decimal separator of en-FR depends on the CLDR version
         assertEquals("4.1 km", km(4100.0, "en-FR"))
-        assertEquals("2,5 mi", km(4100.0, "fr-US"))
-        assertEquals("4.1 km", km(4100.0, "en-CA"))
-        // Liberia and Myanmar as US: not verified on iOS
-        assertEquals("2.5 mi", km(4100.0, "en-LR"))
-        assertEquals("2.5 mi", km(4100.0, "en-MM"))
-    }
-
-    @Test
-    fun `distance has one decimal and groups long values`() {
-        // not verified on iOS
-        assertEquals("0,0 km", km(0.0, "fr-FR"))
-        assertEquals("0,0 km", km(-300.0, "fr-FR"))
-        assertEquals("1.0 mi", km(1609.344, "en-US"))
-        assertEquals("7,671.2 mi", km(12345678.0, "en-US"))
     }
 
     @Test
@@ -88,38 +60,9 @@ class DayFiguresTest {
     }
 
     @Test
-    fun `energy is truncated and grouped`() {
-        // iOS truncates: HealthMetricsClient+Live.swift Int(calories); grouping not verified on iOS
-        assertEquals("286 kcal", energyText(Energy(286.9), french))
-        assertEquals("1 234 kcal", energyText(Energy(1234.0), french))
-        assertEquals("1,234 kcal", energyText(Energy(1234.0), Locale.US))
-        assertEquals("0 kcal", energyText(Energy(-12.0), french))
-    }
-
-    private fun spoken(metres: Double, locale: String) = spokenDistanceText(Distance(metres), tag(locale))
-
-    @Test
-    fun `a spoken distance has up to one decimal and the unit word of the locale`() {
-        // iOS: UnitSystemTests, measurement(width: .wide, fractionLength(0...1))
-        assertEquals("4,2 kilomètres", spoken(4_200.0, "fr-FR"))
-        assertEquals("4.2 kilometers", spoken(4_200.0, "en-US-u-ms-metric"))
-        assertEquals("2.6 miles", spoken(4_184.0, "en-US"))
-        assertEquals("1 mile", spoken(1_609.344, "en-US"))
+    fun `a spoken distance without a decimal and in another English region`() {
+        // the other spoken cases are in the contract
         assertEquals("4 kilometers", spoken(4_000.0, "en-US-u-ms-metric"))
         assertEquals("4.2 kilometres", spoken(4_200.0, "en-AU"))
-    }
-
-    @Test
-    fun `French speaks the singular for zero and for one and a fraction`() {
-        assertEquals("0 kilomètre", spoken(0.0, "fr-FR"))
-        assertEquals("1,5 kilomètre", spoken(1_500.0, "fr-FR"))
-        assertEquals("1 kilomètre", spoken(1_000.0, "fr-FR"))
-        assertEquals("2 kilomètres", spoken(2_000.0, "fr-FR"))
-    }
-
-    @Test
-    fun `English speaks the plural for zero and for a fraction`() {
-        assertEquals("0 kilometers", spoken(0.0, "en-US-u-ms-metric"))
-        assertEquals("1.5 miles", spoken(2_414.016, "en-US"))
     }
 }
