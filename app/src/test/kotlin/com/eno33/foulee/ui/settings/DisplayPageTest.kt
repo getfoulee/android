@@ -25,12 +25,14 @@ import com.eno33.foulee.domain.FavoriteSports
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.FirstLaunchStep
+import com.eno33.foulee.usecase.PreferenceSave
 import com.eno33.foulee.usecase.Preferences
 import com.eno33.foulee.usecase.PreferencesRead
 import com.eno33.foulee.usecase.PreferencesStore
 import com.eno33.foulee.usecase.Theme
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -118,6 +120,25 @@ class DisplayPageTest {
         rule.onNodeWithText("System").assertIsSelected()
         rule.onNodeWithText("Your choice could not be saved. The previous theme is kept.").assertExists()
         assertEquals(emptyList<Theme>(), appTheme.applied)
+    }
+
+    @Test
+    fun `a field written during the theme save is kept when the save ends`() {
+        val other = Preferences(FavoriteSports.Default, Theme.System, FirstLaunchStep.Welcome, true, null)
+        val reads = MutableStateFlow<PreferencesRead>(PreferencesRead.Read(store.current))
+        show(object : PreferencesStore by store {
+            override val preferences: Flow<PreferencesRead> = reads
+
+            // Another writer changes a field while the theme is written, as a real store would emit it.
+            override suspend fun saveTheme(theme: Theme): PreferenceSave {
+                reads.value = PreferencesRead.Read(other.copy(theme = theme))
+                return PreferenceSave.Saved
+            }
+        })
+        rule.onNodeWithText("Dark").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Dark").assertIsSelected()
+        assertEquals(listOf(Theme.Dark), appTheme.applied)
     }
 
     @Test

@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,6 +23,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.eno33.foulee.R
 import com.eno33.foulee.ui.SaveFailedNote
+import com.eno33.foulee.ui.SaveSlot
 import com.eno33.foulee.ui.ScreenColumn
 import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.SegmentedControl
@@ -33,9 +33,6 @@ import com.eno33.foulee.usecase.PreferenceSave
 import com.eno33.foulee.usecase.PreferencesRead
 import com.eno33.foulee.usecase.PreferencesStore
 import com.eno33.foulee.usecase.Theme
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private val themes = listOf(Theme.Light, Theme.Dark, Theme.System)
 
@@ -57,9 +54,7 @@ internal fun themeLabel(theme: Theme): String = stringResource(
 @Composable
 fun DisplayRoute(preferences: PreferencesStore, appTheme: AppTheme, onBack: () -> Unit) {
     var read by remember { mutableStateOf<PreferencesRead?>(null) }
-    var pending by remember { mutableStateOf<Theme?>(null) }
-    var failures by remember { mutableIntStateOf(0) }
-    var failure by remember { mutableStateOf<Int?>(null) }
+    val save = remember { SaveSlot<Theme>() }
     val scope = rememberCoroutineScope()
     BackHandler(onBack = onBack)
     LaunchedEffect(preferences) { preferences.preferences.collect { read = it } }
@@ -70,23 +65,19 @@ fun DisplayRoute(preferences: PreferencesStore, appTheme: AppTheme, onBack: () -
             Text(stringResource(R.string.display_read_failed), style = FouleeTheme.type.body, color = FouleeTheme.colors.danger)
         }
         is PreferencesRead.Read -> {
-            val stored = now.preferences.theme
+            val theme = save.shown(now.preferences.theme)
             DisplayPage(
-                theme = pending ?: stored,
+                theme = theme,
                 onTheme = { next ->
-                    if (pending == null && next != stored) {
-                        pending = next
-                        scope.launch {
-                            val saved = withContext(NonCancellable) { preferences.saveTheme(next) } == PreferenceSave.Saved
-                            if (saved) read = PreferencesRead.Read(now.preferences.copy(theme = next))
-                            failure = if (saved) null else ++failures
-                            pending = null
-                            if (saved) appTheme.apply(next)
-                        }
-                    }
+                    save.change(scope, theme, next, save = { preferences.saveTheme(it) == PreferenceSave.Saved }, onSaved = {
+                        // The other fields come from the latest read, not from the one at tap time.
+                        val latest = read
+                        if (latest is PreferencesRead.Read) read = PreferencesRead.Read(latest.preferences.copy(theme = it))
+                        appTheme.apply(it)
+                    })
                 },
                 onBack = onBack,
-                failure = failure,
+                failure = save.failure,
             )
         }
     }
