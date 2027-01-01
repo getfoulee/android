@@ -18,7 +18,7 @@ In development. There is no release to install yet. The target is the iPhone app
 | M0: Foundation | done |
 | M1: Truth: sessions, minutes, streak | done |
 | M2: The look | done |
-| M3: The day: steps, distance, calories | planned |
+| M3: The day: steps, distance, calories | done |
 | M4: First launch and settings | planned |
 | M5: Looking back: summary, statistics, detail | planned |
 | M6: At a glance: widgets, reminders | planned |
@@ -30,12 +30,15 @@ In development. There is no release to install yet. The target is the iPhone app
 
 ## What the app does today
 
-- Asks for access to the exercise sessions of Health Connect, and says why. It also handles Health
+- Asks for access to the exercise sessions and the steps of Health Connect, and says why. It also handles Health
   Connect missing or out of date, and a failed check, with a way to try again.
 - Shows the active minutes of the day against the goal, with a "goal reached" and a "rest day" state.
+- Shows the steps of the day against a steps goal, on a second track of the hero, and the distance on
+  foot and the calories below it. A figure Health Connect refuses shows as unknown, never as 0, with
+  a way to open the Health Connect settings.
 - Shows the streak of days in a row, and a week strip of the days kept.
 - Shows the last outing or session: its sport, its length and when it happened.
-- Lets you choose the daily minutes and the active days. A day left unchecked never breaks the streak.
+- Lets you choose the daily minutes, the daily steps and the active days. A day left unchecked never breaks the streak.
 - Says "at least" when Health Connect hides older days, and, where Health Connect allows it, can ask for the full history.
 - Follows midnight and time zone changes while it is open.
 - Works in French and English, in light and dark theme.
@@ -50,7 +53,7 @@ A rule changes there first, then in each app.
 
 ```
 app/        Android app: screens (Jetpack Compose), use cases, adapters, pictures of the screens
-domain/     pure Kotlin: goals, streak, active minutes, week, last outing. No Android import.
+domain/     pure Kotlin: goals, streak, active minutes, week, last outing, day figures. No Android import.
 contract/   cases shared by the iOS and Android apps
 design/     the target of every screen, taken from the iOS app
 docs/       roadmap, decisions, engineering rules, factory, knowledge
