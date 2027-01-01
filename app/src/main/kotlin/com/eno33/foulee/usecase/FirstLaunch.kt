@@ -19,7 +19,11 @@ sealed interface Entry {
 }
 
 /** Step logic of the first launch over [PreferencesStore]. [nowMillis] is a monotonic clock. */
-class FirstLaunch(private val store: PreferencesStore, private val nowMillis: () -> Long) {
+class FirstLaunch(
+    private val store: PreferencesStore,
+    private val markWhatsNewSeen: suspend () -> PreferenceSave,
+    private val nowMillis: () -> Long,
+) {
     private var lastNext: Long? = null
 
     val entry: Flow<Entry> = store.preferences.map { read ->
@@ -40,7 +44,11 @@ class FirstLaunch(private val store: PreferencesStore, private val nowMillis: ()
         return when (from) {
             FirstLaunchStep.Welcome -> store.saveFirstLaunchStep(FirstLaunchStep.Sports)
             FirstLaunchStep.Sports -> store.saveFirstLaunchStep(FirstLaunchStep.Goal)
-            FirstLaunchStep.Goal -> store.finishFirstLaunch()
+            FirstLaunchStep.Goal -> {
+                // Before finishing: `entry` flips to App at once and the home reads the marker. A failed write costs one sheet at most.
+                val _ = markWhatsNewSeen()
+                store.finishFirstLaunch()
+            }
         }
     }
 

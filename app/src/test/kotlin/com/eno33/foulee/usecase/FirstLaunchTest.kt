@@ -1,6 +1,7 @@
 package com.eno33.foulee.usecase
 
 import com.eno33.foulee.FakePreferencesStore
+import com.eno33.foulee.domain.AppVersion
 import com.eno33.foulee.domain.FavoriteSports
 import com.eno33.foulee.domain.Sport
 import kotlinx.coroutines.flow.first
@@ -14,7 +15,12 @@ class FirstLaunchTest {
     private fun store(step: FirstLaunchStep = FirstLaunchStep.Welcome, done: Boolean = false) =
         FakePreferencesStore(Preferences(FavoriteSports.Default, Theme.System, step, done, null))
 
-    private fun useCase(store: FakePreferencesStore) = FirstLaunch(store) { clock }
+    private val current = AppVersion("1.2")
+
+    private fun useCase(
+        store: FakePreferencesStore,
+        markSeen: suspend () -> PreferenceSave = { store.saveWhatsNewSeen(current) },
+    ) = FirstLaunch(store, markSeen) { clock }
 
     @Test
     fun `a fresh install opens on the welcome`() = runTest {
@@ -95,5 +101,54 @@ class FirstLaunchTest {
     fun `a failed save is reported`() = runTest {
         val store = store().apply { failSaves() }
         assertEquals(PreferenceSave.Failed, useCase(store).next(FirstLaunchStep.Welcome))
+    }
+
+    @Test
+    fun `finishing the first launch marks the current version as seen`() = runTest {
+        val store = store(FirstLaunchStep.Goal)
+        assertEquals(PreferenceSave.Saved, useCase(store).next(FirstLaunchStep.Goal))
+        assertEquals(current, store.current.whatsNewLastSeen)
+        assertEquals(true, store.current.firstLaunchDone)
+    }
+
+    @Test
+    fun `a failed what-is-new write still finishes the first launch`() = runTest {
+        val store = store(FirstLaunchStep.Goal)
+        val result = useCase(store, markSeen = { PreferenceSave.Failed }).next(FirstLaunchStep.Goal)
+        assertEquals(PreferenceSave.Saved, result)
+        assertEquals(true, store.current.firstLaunchDone)
+        assertEquals(null, store.current.whatsNewLastSeen)
+    }
+
+    @Test
+    fun `the marker is written before the first launch is done`() = runTest {
+        val store = store(FirstLaunchStep.Goal)
+        var doneWhenMarked: Boolean? = null
+        val markSeen: suspend () -> PreferenceSave = {
+            doneWhenMarked = store.current.firstLaunchDone
+            PreferenceSave.Saved
+        }
+        useCase(store, markSeen).next(FirstLaunchStep.Goal)
+        assertEquals(false, doneWhenMarked)
+    }
+
+    @Test
+    fun `the welcome and sports steps do not mark what is new`() = runTest {
+        val store = store()
+        val useCase = useCase(store)
+        useCase.next(FirstLaunchStep.Welcome)
+        clock += 400
+        useCase.next(FirstLaunchStep.Sports)
+        assertEquals(null, store.current.whatsNewLastSeen)
+    }
+
+    @Test
+    fun `a guarded call writes neither value`() = runTest {
+        val store = store(FirstLaunchStep.Goal)
+        val useCase = useCase(store)
+        useCase.next(FirstLaunchStep.Goal)
+        val writes = store.saveCount
+        useCase.next(FirstLaunchStep.Goal)
+        assertEquals(writes, store.saveCount)
     }
 }
