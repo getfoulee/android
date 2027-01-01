@@ -13,7 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import android.content.ComponentName
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Session
-import com.eno33.foulee.ui.GoalActivity
+import com.eno33.foulee.ui.settings.SettingsActivity
 import org.robolectric.Shadows.shadowOf
 import com.eno33.foulee.domain.Distance
 import com.eno33.foulee.domain.Energy
@@ -346,13 +346,13 @@ class MainActivityHomeTest {
     }
 
     @Test
-    fun `the goal action opens the goal screen`() {
+    fun `the goal action opens the settings screen`() {
         app.sessions = Source { today(15) }
         start()
         rule.onNodeWithContentDescription("Change your goal").performClick()
         scenario.onActivity {
             val started = shadowOf(it).nextStartedActivity
-            assertEquals(ComponentName(it, GoalActivity::class.java), started.component)
+            assertEquals(ComponentName(it, SettingsActivity::class.java), started.component)
         }
     }
 
@@ -383,14 +383,14 @@ class MainActivityHomeTest {
     }
 
     @Test
-    fun `two quick taps on the goal action start one goal screen`() {
+    fun `two quick taps on the goal action start one settings screen`() {
         app.sessions = Source { today(15) }
         start()
         rule.onNodeWithContentDescription("Change your goal").performClick()
         rule.onNodeWithContentDescription("Change your goal").performClick()
         scenario.onActivity {
             val shadow = shadowOf(it)
-            assertEquals(ComponentName(it, GoalActivity::class.java), shadow.nextStartedActivity.component)
+            assertEquals(ComponentName(it, SettingsActivity::class.java), shadow.nextStartedActivity.component)
             assertNull(shadow.nextStartedActivity)
         }
     }
@@ -404,7 +404,7 @@ class MainActivityHomeTest {
         comeBack()
         rule.onNodeWithContentDescription("Change your goal").performClick()
         scenario.onActivity {
-            assertEquals(ComponentName(it, GoalActivity::class.java), shadowOf(it).nextStartedActivity.component)
+            assertEquals(ComponentName(it, SettingsActivity::class.java), shadowOf(it).nextStartedActivity.component)
         }
     }
 

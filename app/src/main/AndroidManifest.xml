@@ -33,7 +33,7 @@
             android:name=".ui.PrivacyActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.GoalActivity"
+            android:name=".ui.settings.SettingsActivity"
             android:exported="false" />
         <activity-alias
             android:name=".ViewPermissionUsageActivity"

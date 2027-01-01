@@ -174,4 +174,15 @@
     <string name="goals_steps_footer">Counted all day, your sessions included.</string>
     <string name="goals_sports_title">Favorite sports</string>
     <string name="goals_sports_footer">Ahead of “Other sport”. Your streak counts all your activities, whatever you choose here.</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_close">Close</string>
+    <string name="settings_days_all">Every day</string>
+    <string name="settings_days_weekdays">Weekdays</string>
+    <string name="settings_days_weekend">Weekends</string>
+    <string name="settings_days_one">%1$ss</string>
+    <plurals name="settings_days_count">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="settings_goals_summary">%1$s · %2$s · %3$s steps</string>
 </resources>

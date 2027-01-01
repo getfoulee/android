@@ -151,6 +151,11 @@ class ScreenPicturesTest {
     }
 
     @Test
+    fun reglages() = picture("Reglages", 915) {
+        com.eno33.foulee.ui.settings.SettingsScreen("En semaine · 30 min · 8 000 pas", onOpenGoals = {}, onClose = {})
+    }
+
+    @Test
     fun acces() = picture("Acces", 915) {
         AccessScreen(AccessState.Missing, onAsk = {}, onOpenSettings = {}, onRetry = {}, canOpenSettings = true)
     }

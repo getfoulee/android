@@ -25,7 +25,7 @@ import com.eno33.foulee.ui.whatsnew.WhatsNewSheet
 import com.eno33.foulee.usecase.WhatsNew
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.theme.FouleeTheme
-import com.eno33.foulee.ui.GoalActivity
+import com.eno33.foulee.ui.settings.SettingsActivity
 import com.eno33.foulee.ui.HomeLoading
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.usecase.AccessState
@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
     private var canOpenSettings by mutableStateOf(false)
     private var whatsNew by mutableStateOf<Release<Note>?>(null)
     private var whatsNewChecked = false
-    private var goalOpening = false
+    private var settingsOpening = false
     private val settingsIntent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,10 +81,10 @@ class MainActivity : ComponentActivity() {
                 val onAskWhole = { request.launch(setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY)) }
                 val onOpenSettings = { startActivity(settingsIntent) }
                 val onOpenGoal = {
-                    // A second tap before the goal screen covers this one must not start a second copy.
-                    if (!goalOpening) {
-                        goalOpening = true
-                        startActivity(Intent(this, GoalActivity::class.java))
+                    // A second tap before the settings screen covers this one must not start a second copy.
+                    if (!settingsOpening) {
+                        settingsOpening = true
+                        startActivity(Intent(this, SettingsActivity::class.java))
                     }
                 }
                 when (val access = state) {
@@ -124,7 +124,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        goalOpening = false
+        settingsOpening = false
     }
 
     // Counts the taps on "Try again": a counter, so every tap is a new value.
