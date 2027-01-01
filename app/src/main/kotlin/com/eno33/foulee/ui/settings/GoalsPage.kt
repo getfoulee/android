@@ -33,6 +33,7 @@ import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.domain.stepsText
 import com.eno33.foulee.domain.toggling
 import com.eno33.foulee.ui.SaveFailedNote
+import com.eno33.foulee.ui.SaveState
 import com.eno33.foulee.ui.ScreenColumn
 import com.eno33.foulee.ui.WeekdayStyle
 import com.eno33.foulee.ui.appLocale
@@ -47,7 +48,7 @@ import com.eno33.foulee.ui.weekdayName
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
-import com.eno33.foulee.usecase.Preferences
+
 import com.eno33.foulee.usecase.PreferenceSave
 import com.eno33.foulee.usecase.PreferencesRead
 import com.eno33.foulee.usecase.PreferencesStore
@@ -59,17 +60,16 @@ import kotlinx.coroutines.withContext
 /**
  * Owns what the page shows: the goal and the favourites come from the two stores and every change is saved to them.
  * Nothing is drawn until both have answered. If either read failed, only the back button, the title and the message show:
- * nothing may be saved on top of a value the app could not read. An event during a save is ignored, so every change
+ * nothing may be saved on top of a value the app could not read. An event during a save of the same store is ignored (the other store still saves), so every change
  * builds on what is shown: the value being saved is shown at once and kept when the write succeeds (as `GoalRoute`).
  */
 @Composable
 fun GoalsRoute(goals: GoalStore, preferences: PreferencesStore, onBack: () -> Unit) {
     var goalRead by remember { mutableStateOf<GoalRead?>(null) }
     var preferencesRead by remember { mutableStateOf<PreferencesRead?>(null) }
-    var pendingGoal by remember { mutableStateOf<Goal?>(null) }
-    var pendingFavorites by remember { mutableStateOf<FavoriteSports?>(null) }
+    var goalSave by remember { mutableStateOf<SaveState<Goal>>(SaveState.Idle) }
+    var favoritesSave by remember { mutableStateOf<SaveState<FavoriteSports>>(SaveState.Idle) }
     var failures by remember { mutableIntStateOf(0) }
-    var failure by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     BackHandler(onBack = onBack)
     LaunchedEffect(goals) { goals.goal.collect { goalRead = it } }
@@ -78,26 +78,26 @@ fun GoalsRoute(goals: GoalStore, preferences: PreferencesStore, onBack: () -> Un
     val goalNow = goalRead
     val preferencesNow = preferencesRead
 
-    // A change that alters nothing is not written; a write in flight blocks the next one, so each change builds on what is shown.
+    // Each store has its own state: a change alters nothing or waits for the save of its own store, so it builds on what is shown.
     fun changeGoal(current: Goal, next: Goal) {
-        if (pendingGoal != null || pendingFavorites != null || next == current) return
-        pendingGoal = next
+        if (goalSave is SaveState.Saving<*> || next == current) return
+        goalSave = SaveState.Saving(next)
         scope.launch {
             val saved = withContext(NonCancellable) { goals.save(next) } == GoalSave.Saved
             if (saved) goalRead = GoalRead.Read(next)
-            failure = if (saved) null else ++failures
-            pendingGoal = null
+            goalSave = if (saved) SaveState.Idle else SaveState.Failed(++failures)
         }
     }
 
-    fun changeFavorites(current: Preferences, next: FavoriteSports) {
-        if (pendingGoal != null || pendingFavorites != null || next == current.favorites) return
-        pendingFavorites = next
+    fun changeFavorites(current: FavoriteSports, next: FavoriteSports) {
+        if (favoritesSave is SaveState.Saving<*> || next == current) return
+        favoritesSave = SaveState.Saving(next)
         scope.launch {
             val saved = withContext(NonCancellable) { preferences.saveFavorites(next) } == PreferenceSave.Saved
-            if (saved) preferencesRead = PreferencesRead.Read(current.copy(favorites = next))
-            failure = if (saved) null else ++failures
-            pendingFavorites = null
+            // The other fields come from the latest read, not from the one at tap time.
+            val latest = preferencesRead
+            if (saved && latest is PreferencesRead.Read) preferencesRead = PreferencesRead.Read(latest.preferences.copy(favorites = next))
+            favoritesSave = if (saved) SaveState.Idle else SaveState.Failed(++failures)
         }
     }
 
@@ -105,13 +105,15 @@ fun GoalsRoute(goals: GoalStore, preferences: PreferencesStore, onBack: () -> Un
         goalNow == null || preferencesNow == null -> Unit
         goalNow == GoalRead.Failed || preferencesNow == PreferencesRead.Failed -> GoalsReadFailed(onBack)
         goalNow is GoalRead.Read && preferencesNow is PreferencesRead.Read -> {
-            val goal = pendingGoal ?: goalNow.goal
-            val favorites = pendingFavorites ?: preferencesNow.preferences.favorites
+            val goal = (goalSave as? SaveState.Saving<Goal>)?.next ?: goalNow.goal
+            val favorites = (favoritesSave as? SaveState.Saving<FavoriteSports>)?.next ?: preferencesNow.preferences.favorites
+            // `failures` only grows, so the larger attempt is the latest failure: it is announced again.
+            val failure = listOfNotNull(goalSave as? SaveState.Failed, favoritesSave as? SaveState.Failed).maxOfOrNull { it.attempt }
             GoalsPage(
                 goal = goal,
                 favorites = favorites,
                 onGoal = { next -> changeGoal(goal, next) },
-                onToggle = { sport -> changeFavorites(preferencesNow.preferences, favorites.toggling(sport)) },
+                onToggle = { sport -> changeFavorites(favorites, favorites.toggling(sport)) },
                 onBack = onBack,
                 failure = failure,
             )
