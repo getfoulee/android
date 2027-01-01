@@ -52,6 +52,8 @@ data class FouleeColors(
     val aboutTint: Color,
     /** Tint of the Autorisations row icon: `Reglages.html` in light; the drawing has no dark, so it is kept. */
     val accessTint: Color,
+    /** Tint of the Affichage row icon: `Reglages.html` in light; the drawing has no dark, so it is kept. */
+    val displayTint: Color,
     /** Rule between the rows of a settings card: `ReglageApropos.html` in light; no dark drawing, so the track colour. */
     val divider: Color,
     val panoramaShade: Color,
@@ -95,6 +97,7 @@ val LightColors = FouleeColors(
     neutralTint = Color(0xFF8E8E93),
     aboutTint = Color(0xFF6B6570),
     accessTint = Color(0xFFD96C00),
+    displayTint = Color(0xFF5E5CE6),
     divider = Color(0xFFD9D2CF),
     onIllustration = Color(0xFFFFFFFF),
     sliderThumb = Color(0xFFFFFFFF),

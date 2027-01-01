@@ -4,6 +4,7 @@ import com.eno33.foulee.domain.AppVersion
 import com.eno33.foulee.domain.Release
 import com.eno33.foulee.ui.whatsnew.Note
 import com.eno33.foulee.usecase.AccessAsked
+import com.eno33.foulee.usecase.AppTheme
 import com.eno33.foulee.usecase.AccessCheck
 import com.eno33.foulee.usecase.DayTotals
 import com.eno33.foulee.usecase.GoalStore
@@ -21,6 +22,7 @@ class Ports(
     val goals: GoalStore,
     val asked: AccessAsked,
     val preferences: PreferencesStore,
+    val theme: AppTheme,
     val releases: List<Release<Note>>,
     val version: AppVersion,
     /** Read on every refresh: a [Clock] freezes its zone. */

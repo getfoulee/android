@@ -197,6 +197,14 @@
     <string name="about_source">Source code</string>
     <string name="about_copy_version">Copy the version</string>
     <string name="about_opens_in_browser">Opens in the browser</string>
+    <string name="display_title">Display</string>
+    <string name="display_theme_title">Theme</string>
+    <string name="display_theme_light">Light</string>
+    <string name="display_theme_dark">Dark</string>
+    <string name="display_theme_system">System</string>
+    <string name="display_theme_footer">“System” follows the light or dark setting of your phone.</string>
+    <string name="display_save_failed">Your choice could not be saved. The previous theme is kept.</string>
+    <string name="display_read_failed">Your theme could not be read, so it cannot be changed now. Close this screen and open it again.</string>
     <string name="access_title">Permissions</string>
     <string name="access_page_health_line">If a figure is missing, check Foulée’s access in Health Connect.</string>
     <string name="settings_access_all">All allowed</string>

@@ -32,6 +32,7 @@ class SettingsScreenTest {
 
     private var goalsOpened = 0
     private var accessOpened = 0
+    private var displayOpened = 0
     private var aboutOpened = 0
     private var closed = 0
 
@@ -40,7 +41,7 @@ class SettingsScreenTest {
             rule.activity.setContent {
                 FouleeTheme {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                        SettingsScreen(summary, accessSummary, "Version 0.1.0", onOpenGoals = { goalsOpened++ }, onOpenAccess = { accessOpened++ }, onOpenAbout = { aboutOpened++ }, onClose = { closed++ })
+                        SettingsScreen(summary, accessSummary, "System", "Version 0.1.0", onOpenGoals = { goalsOpened++ }, onOpenDisplay = { displayOpened++ }, onOpenAccess = { accessOpened++ }, onOpenAbout = { aboutOpened++ }, onClose = { closed++ })
                     }
                 }
             }

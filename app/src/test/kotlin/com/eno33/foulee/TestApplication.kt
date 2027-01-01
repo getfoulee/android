@@ -27,6 +27,7 @@ class TestApplication : FouleeApplication() {
     val goals = FakeGoalStore()
     val asked = FakeAsked()
     val preferences = FakePreferencesStore()
+    val theme = FakeAppTheme()
     var clock: Clock = fixedClock
     var releases: List<Release<Note>> = emptyList()
     var version = AppVersion("1.0")
@@ -45,6 +46,8 @@ class TestApplication : FouleeApplication() {
     var sessions: SessionSource = object : SessionSource {
         override suspend fun sessions(days: DayRange, zone: ZoneId) = SessionRead.Read(emptyList())
     }
+
+    override fun applyThemeAtStart() = Unit
 
     override val ports: Ports by lazy {
         Ports(
@@ -72,6 +75,7 @@ class TestApplication : FouleeApplication() {
             goals = goals,
             asked = asked,
             preferences = preferences,
+            theme = theme,
             releases = this@TestApplication.releases,
             version = this@TestApplication.version,
             clock = { this@TestApplication.clock },

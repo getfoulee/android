@@ -12,10 +12,12 @@ import com.eno33.foulee.domain.AppVersion
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.usecase.DayType
 import com.eno33.foulee.usecase.DayTypesRead
+import com.eno33.foulee.usecase.Theme
 import androidx.lifecycle.Lifecycle
 import java.time.DayOfWeek
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -77,9 +79,22 @@ class SettingsActivityTest {
         app.version = AppVersion("2.3.4")
         start()
         rule.onNodeWithText("Version 2.3.4").assertExists()
-        rule.onNodeWithText("About", substring = true).performClick()
+        rule.onNodeWithText("About", substring = true).performScrollTo().performClick()
         rule.onNodeWithText("Long press the version to copy it.").assertExists()
         back()
+        rule.onNodeWithText("Settings").assertExists()
+    }
+
+    @Test
+    fun `the display row shows the theme, opens the page and follows a pick`() {
+        start()
+        rule.onNodeWithText("System").assertExists()
+        rule.onNodeWithText("Display", substring = true).performClick()
+        rule.onNodeWithText("Dark").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(Theme.Dark), app.theme.applied)
+        back()
+        rule.onNodeWithText("Dark").assertExists()
         rule.onNodeWithText("Settings").assertExists()
     }
 

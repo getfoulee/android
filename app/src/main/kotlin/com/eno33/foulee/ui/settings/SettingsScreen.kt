@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,13 +24,15 @@ import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.SettingsRow
 import com.eno33.foulee.ui.theme.FouleeTheme
 
-/** Stateless, as `design/screens/Reglages.png`. [aboutSummary] is "Version <name>"; [goalsSummary] is null while the goal is unread or could not be read, [accessSummary] while the grants are unknown, unavailable or unreadable. */
+/** Stateless, as `design/screens/Reglages.png`. [aboutSummary] is "Version <name>"; [goalsSummary] is null while the goal is unread or could not be read, [accessSummary] while the grants are unknown, unavailable or unreadable; [displaySummary] is the theme label, null while it is unread or could not be read. */
 @Composable
 fun SettingsScreen(
     goalsSummary: String?,
     accessSummary: String?,
+    displaySummary: String?,
     aboutSummary: String,
     onOpenGoals: () -> Unit,
+    onOpenDisplay: () -> Unit,
     onOpenAccess: () -> Unit,
     onOpenAbout: () -> Unit,
     onClose: () -> Unit,
@@ -54,7 +57,11 @@ fun SettingsScreen(
                 SettingsRow(R.drawable.ic_goal, FouleeTheme.colors.success, stringResource(R.string.goals_title), goalsSummary, onOpenGoals)
             }
             SettingsCard {
-                SettingsRow(R.drawable.ic_shield_check, FouleeTheme.colors.accessTint, stringResource(R.string.access_title), accessSummary, onOpenAccess)
+                Column(verticalArrangement = Arrangement.spacedBy(space.settingsCardGap)) {
+                    SettingsRow(R.drawable.ic_display, FouleeTheme.colors.displayTint, stringResource(R.string.display_title), displaySummary, onOpenDisplay)
+                    HorizontalDivider(color = FouleeTheme.colors.divider)
+                    SettingsRow(R.drawable.ic_shield_check, FouleeTheme.colors.accessTint, stringResource(R.string.access_title), accessSummary, onOpenAccess)
+                }
             }
             SettingsCard {
                 SettingsRow(R.drawable.ic_info, FouleeTheme.colors.aboutTint, stringResource(R.string.about_title), aboutSummary, onOpenAbout)

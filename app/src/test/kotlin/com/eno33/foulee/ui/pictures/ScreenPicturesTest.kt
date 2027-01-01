@@ -153,9 +153,14 @@ class ScreenPicturesTest {
     @Test
     fun reglages() = picture("Reglages", 915) {
         com.eno33.foulee.ui.settings.SettingsScreen(
-            "En semaine · 30 min · 8 000 pas", "À autoriser\u00A0: Pas et Distance", "Version 0.1.0",
-            onOpenGoals = {}, onOpenAccess = {}, onOpenAbout = {}, onClose = {},
+            "En semaine · 30 min · 8 000 pas", "À autoriser\u00A0: Pas et Distance", "Système", "Version 0.1.0",
+            onOpenGoals = {}, onOpenDisplay = {}, onOpenAccess = {}, onOpenAbout = {}, onClose = {},
         )
+    }
+
+    @Test
+    fun reglageAffichage() = picture("ReglageAffichage", 420) {
+        com.eno33.foulee.ui.settings.DisplayPage(com.eno33.foulee.usecase.Theme.System, onTheme = {}, onBack = {})
     }
 
     @Test
