@@ -63,7 +63,7 @@ class AccessScreenTest {
     fun `every access state sits on the onboarding gutter`() {
         listOf(AccessState.Missing to "Allow access", AccessState.Unavailable to "Open Health Connect settings", AccessState.Failed to "Try again").forEach { (state, button) ->
             show(state)
-            assertEquals(24.dp, rule.onNodeWithText(button).performScrollTo().getBoundsInRoot().left)
+            assertEquals(24.dp, rule.onNodeWithText(button).getBoundsInRoot().left)
         }
     }
 
@@ -71,8 +71,8 @@ class AccessScreenTest {
     fun `missing says what is read and fires both buttons`() {
         show(AccessState.Missing)
         rule.onNodeWithText("start, end and pauses", substring = true).assertExists()
-        rule.onNodeWithText("Allow access").performScrollTo().performClick()
-        rule.onNodeWithText("Open Health Connect").performScrollTo().performClick()
+        rule.onNodeWithText("Allow access").performClick()
+        rule.onNodeWithText("Open Health Connect").performClick()
         assertEquals(listOf("ask", "settings"), calls)
     }
 
@@ -142,25 +142,9 @@ class AccessScreenTest {
                 }
             }
         }
-        rule.onNodeWithText("Open Health Connect").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Allow access").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Open Health Connect").assertIsDisplayed()
+        rule.onNodeWithText("Allow access").assertIsDisplayed()
     }
-
-    @Test
-    fun `at font scale 2 the last card and the first pill are one gap apart`() {
-        rule.runOnUiThread {
-            rule.activity.setContent {
-                val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
-                    FouleeTheme { AccessScreen(AccessState.Missing, {}, {}, {}, canOpenSettings = true) }
-                }
-            }
-        }
-        val pill = rule.onNodeWithText("Allow access").performScrollTo().getBoundsInRoot()
-        val card = rule.onNode(hasText("Your health data stays here") and hasText("Nothing leaves your phone", substring = true)).getBoundsInRoot()
-        assertEquals("card $card pill $pill", 28.dp, pill.top - card.bottom)
-    }
-
     @Test
     fun `unavailable says Health Connect is missing and offers settings only`() {
         show(AccessState.Unavailable)
@@ -202,6 +186,7 @@ class AccessScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "en-h915dp")
     fun `missing content sits between the system bars`() {
         rule.runOnUiThread {
             val host = FixedInsetsHost(rule.activity)
@@ -238,5 +223,31 @@ class AccessScreenTest {
     private companion object {
         const val STATUS_BAR = 100
         const val NAVIGATION_BAR = 150
+    }
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h600dp")
+    fun `at font scale 2 in a short window the pills are in view without scrolling`() {
+        listOf(
+            Triple(AccessState.Missing, "Your health data stays here", listOf("Allow access", "Open Health Connect")),
+            Triple(AccessState.Unavailable, "Health Connect is missing or needs an update. Update or install it, then come back.", listOf("Open Health Connect settings")),
+            Triple(AccessState.Failed, "Foulée could not check its access to Health Connect. Try again.", listOf("Try again")),
+        ).forEach { (state, last, pills) ->
+            rule.runOnUiThread {
+                rule.activity.setContent {
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                        FouleeTheme { AccessScreen(state, {}, {}, {}, canOpenSettings = true) }
+                    }
+                }
+            }
+            // The content above the pills scrolls: its last line is reached by scrolling, the pills stay in view.
+            rule.onNodeWithText(last).performScrollTo().assertIsDisplayed()
+            val root = rule.onRoot().getBoundsInRoot()
+            pills.forEach {
+                val pill = rule.onNodeWithText(it).getBoundsInRoot()
+                assertTrue("$state $it $pill root $root", pill.bottom <= root.bottom && pill.bottom - pill.top >= 48.dp)
+            }
+        }
     }
 }

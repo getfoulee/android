@@ -6,7 +6,6 @@ import android.content.IntentFilter
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -78,7 +77,7 @@ class MainActivityAccessTest {
     @Test
     fun `allow access requests exercise, steps, distance and active calories`() {
         resumeWith(AccessState.Missing)
-        rule.onNodeWithText("Allow access").performScrollTo().performClick()
+        rule.onNodeWithText("Allow access").performClick()
         val started = shadowOf(rule.activity).nextStartedActivityForResult.intent
         assertEquals(
             setOf(
@@ -121,7 +120,7 @@ class MainActivityAccessTest {
     fun `the day request result marks asked once and the home opens`() {
         app.asked.read = AskedRead.Read(false)
         resumeWith(AccessState.Granted)
-        rule.onNodeWithText("Allow access").performScrollTo().performClick()
+        rule.onNodeWithText("Allow access").performClick()
         val request = shadowOf(rule.activity).nextStartedActivityForResult
         // Only exercise answered: the result carries a partial set.
         val result = Intent().putExtra(RESULT_NAMES, arrayOf("android.permission.health.READ_EXERCISE"))

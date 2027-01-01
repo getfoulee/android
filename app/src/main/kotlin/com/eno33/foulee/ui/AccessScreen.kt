@@ -2,24 +2,15 @@ package com.eno33.foulee.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,15 +18,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.eno33.foulee.R
 import com.eno33.foulee.ui.components.IconSquare
+import com.eno33.foulee.ui.components.AppMark
+import com.eno33.foulee.ui.components.OnboardingPage
 import com.eno33.foulee.ui.components.PrimaryPill
 import com.eno33.foulee.ui.components.SecondaryPill
 import com.eno33.foulee.ui.theme.FouleeTheme
@@ -73,7 +64,7 @@ fun AccessScreen(
     }
 }
 
-/** App mark, title, line, optional [rows], then the pills at the bottom edge, or after the content when it does not fit. */
+/** App mark, title, line, optional [rows], then the pills pinned below. */
 @Composable
 private fun AccessPage(
     @StringRes title: Int,
@@ -82,42 +73,18 @@ private fun AccessPage(
     pills: @Composable () -> Unit,
 ) {
     val space = FouleeTheme.space
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(start = space.onboardingGutter, end = space.onboardingGutter, top = space.onboardingTop, bottom = space.onboardingBottom),
-        ) {
-            // One gap, then the free space: when the content does not fit, the pills stay one gap away.
-            AppMark(Modifier.align(Alignment.CenterHorizontally))
-            Spacer(Modifier.height(space.onboardingGap))
-            Column(verticalArrangement = Arrangement.spacedBy(space.tightGap)) {
-                Text(stringResource(title), style = FouleeTheme.type.largeTitle, modifier = Modifier.semantics { heading() })
-                Text(stringResource(line), style = FouleeTheme.type.body, color = FouleeTheme.colors.secondaryText)
-            }
-            if (rows != null) {
-                Spacer(Modifier.height(space.onboardingGap))
-                Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) { rows() }
-            }
-            Spacer(Modifier.height(space.onboardingGap))
-            Spacer(Modifier.weight(1f))
-            Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) { pills() }
+    OnboardingPage(top = space.onboardingTop, pills = { pills() }) {
+        AppMark(Modifier.align(Alignment.CenterHorizontally))
+        Spacer(Modifier.height(space.onboardingGap))
+        Column(verticalArrangement = Arrangement.spacedBy(space.tightGap)) {
+            Text(stringResource(title), style = FouleeTheme.type.largeTitle, modifier = Modifier.semantics { heading() })
+            Text(stringResource(line), style = FouleeTheme.type.body, color = FouleeTheme.colors.secondaryText)
         }
-    }
-}
-
-@Composable
-internal fun AppMark(modifier: Modifier) {
-    val tile = FouleeTheme.shapes.hero
-    Box(
-        modifier = modifier
-            .size(FouleeTheme.space.appMarkTile)
-            .shadow(FouleeTheme.space.appMarkShadow, tile, ambientColor = FouleeTheme.colors.heroCard, spotColor = FouleeTheme.colors.heroCard)
-            .clip(tile)
-            .background(FouleeTheme.colors.heroCard),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(painterResource(R.drawable.ic_app_mark), contentDescription = null)
+        if (rows != null) {
+            Spacer(Modifier.height(space.onboardingGap))
+            Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) { rows() }
+        }
+        Spacer(Modifier.height(space.onboardingGap))
     }
 }
 
