@@ -18,7 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -30,12 +33,17 @@ import kotlin.math.roundToInt
 
 private val TRACK_HEIGHT = 6.dp
 private val THUMB_SIZE = 18.dp
+private val COMPACT_THUMB_SIZE = 28.dp
+private val COMPACT_THUMB_SHADOW = 3.dp
+
+/** [Centered]: the goal screen, `Objectif.png`. [Compact]: the Settings goals page, `ReglageObjectifs.png`: the value at the start in [color], a white thumb with a shadow, no end labels. */
+enum class ValueSliderStyle { Centered, Compact }
 
 /**
  * The value under the thumb, big, with its [unitText], then a slider that snaps to [choices], then the labels of both ends,
  * as the activity card of `design/screens/Objectif.png`. [label] names the slider for TalkBack; the figure and the end labels are hidden from it, the slider says them. [onChange] gets a value of [choices] only, once when the thumb is released (or a step is taken), and only
  * when it differs from [value]. [figureText] writes a figure for the eyes and for TalkBack. Keyboard and TalkBack step by one choice and read `figure unitText`.
- * [choices] must be ascending with two values or more and [value] one of them (checked).
+ * [style] picks the drawing; [minLabel] and [maxLabel] show in [ValueSliderStyle.Centered] only. [choices] must be ascending with two values or more and [value] one of them (checked).
  */
 @Composable
 fun ValueSlider(
@@ -43,13 +51,14 @@ fun ValueSlider(
     choices: IntProgression,
     label: String,
     unitText: String,
-    minLabel: String,
-    maxLabel: String,
     color: Color,
     onChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    minLabel: String = "",
+    maxLabel: String = "",
     figureText: (Int) -> String = { "$it" },
+    style: ValueSliderStyle = ValueSliderStyle.Centered,
 ) {
     val colors = FouleeTheme.colors
     val sliderColors = SliderDefaults.colors(
@@ -69,15 +78,25 @@ fun ValueSlider(
     val figure = snap(state.value)
     val shownFigure = figureText(figure)
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.align(Alignment.CenterHorizontally).semantics { hideFromAccessibility() }.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(shownFigure, style = FouleeTheme.type.displayGoal, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
+        if (style == ValueSliderStyle.Compact) {
             Text(
-                unitText,
-                style = FouleeTheme.type.title3.copy(fontWeight = FontWeight.Normal),
-                color = colors.secondaryText,
+                "$shownFigure $unitText",
+                style = FouleeTheme.type.title3,
+                color = color,
                 maxLines = 1,
-                modifier = Modifier.alignByBaseline(),
+                modifier = Modifier.semantics { hideFromAccessibility() }.padding(bottom = 8.dp),
             )
+        } else {
+            Row(Modifier.align(Alignment.CenterHorizontally).semantics { hideFromAccessibility() }.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(shownFigure, style = FouleeTheme.type.displayGoal, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
+                Text(
+                    unitText,
+                    style = FouleeTheme.type.title3.copy(fontWeight = FontWeight.Normal),
+                    color = colors.secondaryText,
+                    maxLines = 1,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
         }
         Slider(
             state = state,
@@ -87,14 +106,18 @@ fun ValueSlider(
                 state.value = value.toFloat()
                 if (next != value) onChange(next)
             },
-            modifier = Modifier.fillMaxWidth().semantics {
+            modifier = Modifier.fillMaxWidth().then(if (style == ValueSliderStyle.Compact) Modifier.overhang(COMPACT_THUMB_SIZE) else Modifier).semantics {
                 contentDescription = label
                 stateDescription = "$shownFigure $unitText"
             },
             enabled = enabled,
             colors = sliderColors,
             thumb = {
-                Box(Modifier.size(THUMB_SIZE).background(color, CircleShape))
+                if (style == ValueSliderStyle.Compact) {
+                    Box(Modifier.size(COMPACT_THUMB_SIZE).shadow(COMPACT_THUMB_SHADOW, CircleShape).background(colors.sliderThumb, CircleShape))
+                } else {
+                    Box(Modifier.size(THUMB_SIZE).background(color, CircleShape))
+                }
             },
             track = { state: SliderState ->
                 SliderDefaults.Track(
@@ -109,9 +132,23 @@ fun ValueSlider(
                 )
             },
         )
-        Row(Modifier.fillMaxWidth().semantics { hideFromAccessibility() }, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(minLabel, style = FouleeTheme.type.caption, color = colors.secondaryText)
-            Text(maxLabel, style = FouleeTheme.type.caption, color = colors.secondaryText)
+        if (style == ValueSliderStyle.Centered) {
+            Row(Modifier.fillMaxWidth().semantics { hideFromAccessibility() }, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(minLabel, style = FouleeTheme.type.caption, color = colors.secondaryText)
+                Text(maxLabel, style = FouleeTheme.type.caption, color = colors.secondaryText)
+            }
         }
     }
+}
+
+/** Widens the slider by [extra] (half each side) without taking more room, so the track spans the content and the thumb overhangs it at both ends. */
+private fun Modifier.overhang(extra: Dp): Modifier = layout { measurable, constraints ->
+    // Unbounded width (scroll, intrinsics): nothing to widen against, measure as given.
+    if (!constraints.hasBoundedWidth) {
+        val placeable = measurable.measure(constraints)
+        return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+    val more = extra.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + more, maxWidth = constraints.maxWidth + more))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-more / 2, 0) }
 }

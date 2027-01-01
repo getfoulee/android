@@ -235,18 +235,23 @@ fun GoalScreen(
                     figureText = { stepsText(Steps(it), locale) },
                 )
             }
-            if (failure != null) {
-                key(failure) {
-                    val requester = remember { BringIntoViewRequester() }
-                    LaunchedEffect(Unit) { requester.bringIntoView() }
-                    Text(
-                        stringResource(R.string.goal_save_failed),
-                        style = FouleeTheme.type.body,
-                        color = colors.danger,
-                        modifier = Modifier.bringIntoViewRequester(requester).semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
-            }
+            SaveFailedNote(failure)
         }
+    }
+}
+
+/** The save-failure message, read aloud when it appears and scrolled into view; each [failure] count is a new announcement. */
+@Composable
+internal fun SaveFailedNote(failure: Int?) {
+    if (failure == null) return
+    key(failure) {
+        val requester = remember { BringIntoViewRequester() }
+        LaunchedEffect(Unit) { requester.bringIntoView() }
+        Text(
+            stringResource(R.string.goal_save_failed),
+            style = FouleeTheme.type.body,
+            color = FouleeTheme.colors.danger,
+            modifier = Modifier.bringIntoViewRequester(requester).semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
