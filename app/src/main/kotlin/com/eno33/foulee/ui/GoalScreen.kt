@@ -138,7 +138,7 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit, mode: GoalMode = GoalMode.Se
     }
 }
 
-/** Only the back button: nothing may be saved on top of a goal the app could not read. */
+/** Only the back button (the step indicator and Continue on first launch): nothing may be saved on top of a goal the app could not read. */
 @Composable
 private fun GoalReadFailed(onBack: () -> Unit, mode: GoalMode) {
     GoalFrame(mode) {
@@ -152,7 +152,9 @@ private fun GoalReadFailed(onBack: () -> Unit, mode: GoalMode) {
 /** The back button and the title, then the [subtitle] when there is one. */
 @Composable
 private fun GoalHeader(onBack: () -> Unit, mode: GoalMode, subtitle: String?) {
-    Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.sectionGap)) {
+    // First launch uses the sports step's indicator-to-title gap, so the title stays put between steps.
+    val gap = if (mode is GoalMode.FirstLaunch) FouleeTheme.space.blockGap else FouleeTheme.space.sectionGap
+    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
         when (mode) {
             GoalMode.Settings -> RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
             // ScreenColumn already pads the top by the gutter; add the rest to reach the sports step's top.
