@@ -30,6 +30,7 @@ import androidx.compose.ui.test.performClick
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -189,13 +190,13 @@ class AccessScreenTest {
 
     @Test
     @Config(qualifiers = "en-h915dp")
-    fun `missing content sits between the system bars`() = assertBetweenTheBars()
+    fun `missing content sits between the system bars`() = assertBetweenTheBars(titleInView = true)
 
     @Test
     @Config(qualifiers = "en-w412dp-h500dp")
-    fun `missing content sits between the system bars in a short window`() = assertBetweenTheBars()
+    fun `missing content sits between the system bars in a short window`() = assertBetweenTheBars(titleInView = false)
 
-    private fun assertBetweenTheBars() {
+    private fun assertBetweenTheBars(titleInView: Boolean) {
         rule.runOnUiThread {
             val host = FixedInsetsHost(rule.activity)
             host.addView(
@@ -208,12 +209,14 @@ class AccessScreenTest {
             rule.activity.setContentView(host)
         }
         rule.waitForIdle()
-        val pills = rule.onNodeWithText("Allow access").fetchSemanticsNode().boundsInRoot
-        assertTrue("pill ${pills.top} is under the status bar", pills.top >= STATUS_BAR)
         // The title can be scrolled out of a short window: the scrolling viewport is what must clear the status bar.
         val viewport = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNode().boundsInRoot
         val lastButton = rule.onNodeWithText("Open Health Connect").fetchSemanticsNode().boundsInRoot
         val rootHeight = rule.onRoot().fetchSemanticsNode().size.height
+        if (titleInView) {
+            val title = rule.onNodeWithText("Let’s connect", substring = true).fetchSemanticsNode().boundsInRoot
+            assertTrue("title ${title.top} is under the status bar", title.top >= STATUS_BAR)
+        }
         assertTrue("viewport ${viewport.top} is under the status bar", viewport.top >= STATUS_BAR)
         assertTrue("button ${lastButton.bottom} is under the navigation bar", lastButton.bottom <= rootHeight - NAVIGATION_BAR)
     }
@@ -240,6 +243,8 @@ class AccessScreenTest {
     @Config(qualifiers = "en-w412dp-h600dp")
     fun `the last card ends at least the onboarding gap above the pill`() {
         show(AccessState.Missing)
+        val scrolling = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        assertTrue("content must overflow for this guard to mean anything", scrolling.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue() > 0f)
         val card = rule.onNode(hasText("Your health data stays here") and hasText("Nothing leaves your phone", substring = true))
         // Scroll to the very end: performScrollTo only brings the card to the viewport edge.
         rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
@@ -261,7 +266,7 @@ class AccessScreenTest {
             }
         }
         // One body line: 22 sp at font scale 2.
-        assertTrue(rule.scrollViewportHeight() >= 44.dp)
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).assertHeightIsAtLeast(44.dp)
     }
 
     @Test

@@ -19,9 +19,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.assertNoTextCut
-import com.eno33.foulee.scrollViewportHeight
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -66,10 +66,12 @@ class WelcomeStepTest {
     @Config(qualifiers = "en-w412dp-h915dp-notnight-mdpi")
     fun `English texts are those of iOS`() {
         show()
-        listOf(
+        val tops = listOf(
             "Foulée", "Move a little,\nevery day.", "Every sport counts toward your streak",
             "Your phone or your watch records your sessions", "A simple goal, not a score", "Get started",
-        ).forEach { rule.onNodeWithText(it).assertIsDisplayed() }
+        ).map { rule.onNodeWithText(it).assertIsDisplayed().getBoundsInRoot().top }
+        assertEquals(tops.sorted(), tops)
+        assertEquals(tops.size, tops.distinct().size)
     }
 
     @Test
@@ -86,7 +88,7 @@ class WelcomeStepTest {
     fun `at font scale 2 in a short window the scrolling viewport keeps a line of body text`() {
         show(fontScale = 2f)
         // One body line: 22 sp at font scale 2.
-        assertTrue(rule.scrollViewportHeight() >= 44.dp)
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).assertHeightIsAtLeast(44.dp)
     }
 
     @Test

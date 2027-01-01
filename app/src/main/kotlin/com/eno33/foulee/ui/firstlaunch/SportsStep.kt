@@ -32,6 +32,7 @@ fun SportsStep(favorites: FavoriteSports, onToggle: (Sport) -> Unit, onContinue:
     Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
         OnboardingPage(
             top = space.sportsTop,
+            gapAbovePills = space.blockGap,
             pills = { PrimaryPill(stringResource(R.string.sports_continue), onClick = onContinue, modifier = Modifier.fillMaxWidth()) },
         ) {
             StepIndicator(current = 1, count = 3)
@@ -48,7 +49,6 @@ fun SportsStep(favorites: FavoriteSports, onToggle: (Sport) -> Unit, onContinue:
             }
             Spacer(Modifier.height(space.blockGap))
             FavoriteSportsList(favorites, onToggle)
-            Spacer(Modifier.height(space.blockGap))
         }
     }
 }

@@ -65,9 +65,3 @@ private fun assertInsideAncestors(text: String, start: LayoutInfo, scrolled: Lis
         child = parent
     }
 }
-
-/** Height of the vertically scrolling viewport on screen (the node with a vertical scroll range). */
-fun ComposeTestRule.scrollViewportHeight(): androidx.compose.ui.unit.Dp {
-    val node = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNodes().single()
-    return with(androidx.compose.ui.unit.Density(1f)) { node.size.height.toDp() }
-}

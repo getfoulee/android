@@ -21,7 +21,8 @@ import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onRoot
-import com.eno33.foulee.scrollViewportHeight
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -80,11 +81,19 @@ class SportsStepTest {
     }
 
     @Test
+    fun `a block gap of background separates the scrolling viewport from the pill`() {
+        show()
+        val viewport = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).getBoundsInRoot()
+        val pill = rule.onNodeWithText("Continuer").getBoundsInRoot()
+        assertTrue("gap ${pill.top - viewport.bottom}", pill.top - viewport.bottom >= 24.dp)
+    }
+
+    @Test
     @Config(qualifiers = "fr-w412dp-h500dp-night-mdpi")
     fun `at font scale 2 in a short window the scrolling viewport keeps a line of body text`() {
         show(fontScale = 2f)
         // One body line: 22 sp at font scale 2.
-        assertTrue(rule.scrollViewportHeight() >= 44.dp)
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).assertHeightIsAtLeast(44.dp)
         rule.onNodeWithText("Continuer").assertIsDisplayed()
     }
 
