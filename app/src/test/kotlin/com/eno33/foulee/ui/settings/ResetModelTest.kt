@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -72,5 +73,19 @@ class ResetModelTest {
         dispatcher.scheduler.runCurrent()
         assertEquals(1, model.failures)
         assertFalse(model.done)
+    }
+
+    @Test
+    fun `running is true while a store write is pending and false once it returns`() {
+        val gate = CompletableDeferred<Unit>()
+        goals.clearGate = gate
+        assertFalse(model.running)
+        model.start()
+        dispatcher.scheduler.runCurrent()
+        assertTrue(model.running)
+        gate.complete(Unit)
+        dispatcher.scheduler.runCurrent()
+        assertFalse(model.running)
+        assertTrue(model.done)
     }
 }

@@ -60,7 +60,7 @@ private const val LICENCE = "MIT"
  * With no app to show the address, the tap does nothing (no crash). The app opens no connection itself.
  */
 @Composable
-fun AboutRoute(versionName: String, reset: ResetModel, onBack: () -> Unit) {
+fun AboutRoute(versionName: String, failure: Int?, onConfirmReset: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val versionLabel = stringResource(R.string.about_version)
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -72,12 +72,12 @@ fun AboutRoute(versionName: String, reset: ResetModel, onBack: () -> Unit) {
         onCopyVersion = { copyToClipboard(context, versionLabel, versionName) },
         onOpenLink = { openInBrowser(context, it) },
         confirming = confirming,
-        failure = reset.failures.takeIf { it > 0 },
+        failure = failure,
         onAskReset = { confirming = true },
         onCancelReset = { confirming = false },
         onConfirmReset = {
             confirming = false
-            reset.start()
+            onConfirmReset()
         },
         onBack = onBack,
     )
