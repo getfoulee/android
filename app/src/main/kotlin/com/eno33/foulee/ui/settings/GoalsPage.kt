@@ -146,6 +146,7 @@ fun GoalsPage(
                 choices = Goal.MinuteChoices,
                 label = stringResource(R.string.goal_activity_title),
                 unitText = stringResource(R.string.goals_minutes_unit),
+                spokenUnit = stringResource(R.string.goal_minutes_unit),
                 color = colors.accent,
                 onChange = { onGoal(goal.copy(minutes = it)) },
                 style = ValueSliderStyle.Compact,

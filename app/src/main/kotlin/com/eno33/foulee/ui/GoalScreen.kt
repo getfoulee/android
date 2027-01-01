@@ -41,6 +41,7 @@ import com.eno33.foulee.ui.components.PrimaryPill
 import com.eno33.foulee.ui.components.SectionEyebrow
 import com.eno33.foulee.ui.components.StepIndicator
 import com.eno33.foulee.ui.components.ValueSlider
+import com.eno33.foulee.ui.components.ValueSliderStyle
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
@@ -79,7 +80,10 @@ private fun GoalFrame(mode: GoalMode, body: @Composable () -> Unit) {
 
 /** The onboarding gutter in first launch, so the content lines up with the footer pill. */
 @Composable
-private fun gutterFor(mode: GoalMode) = if (mode is GoalMode.FirstLaunch) FouleeTheme.space.onboardingGutter else FouleeTheme.space.gutter
+private fun gutterFor(mode: GoalMode) = when (mode) {
+    GoalMode.Settings -> FouleeTheme.space.gutter
+    is GoalMode.FirstLaunch -> FouleeTheme.space.onboardingGutter
+}
 
 /** What the route is doing with the store. [Failed.attempt] counts failures, so each one is a new live region. */
 internal sealed interface SaveState<out T> {
@@ -139,7 +143,10 @@ private fun GoalReadFailed(onBack: () -> Unit, mode: GoalMode) {
 @Composable
 private fun GoalHeader(onBack: () -> Unit, mode: GoalMode, subtitle: String?) {
     // First launch uses the sports step's indicator-to-title gap, so the title stays put between steps.
-    val gap = if (mode is GoalMode.FirstLaunch) FouleeTheme.space.blockGap else FouleeTheme.space.sectionGap
+    val gap = when (mode) {
+        GoalMode.Settings -> FouleeTheme.space.sectionGap
+        is GoalMode.FirstLaunch -> FouleeTheme.space.blockGap
+    }
     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
         when (mode) {
             GoalMode.Settings -> RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
@@ -198,8 +205,7 @@ fun GoalScreen(
                     choices = Goal.MinuteChoices,
                     label = stringResource(R.string.goal_slider_label),
                     unitText = stringResource(R.string.goal_minutes_unit),
-                    minLabel = stringResource(R.string.goal_slider_min, Goal.MinuteChoices.first),
-                    maxLabel = stringResource(R.string.goal_slider_max, Goal.MinuteChoices.last),
+                    style = ValueSliderStyle.Centered(minLabel = stringResource(R.string.goal_slider_min, Goal.MinuteChoices.first), maxLabel = stringResource(R.string.goal_slider_max, Goal.MinuteChoices.last)),
                     color = colors.minutes,
                     onChange = onMinutes,
                 )
@@ -214,8 +220,7 @@ fun GoalScreen(
                     choices = Goal.StepChoices,
                     label = stringResource(R.string.goal_steps_title),
                     unitText = stringResource(R.string.goal_steps_unit),
-                    minLabel = stepsText(Steps(Goal.StepChoices.first), locale),
-                    maxLabel = stepsText(Steps(Goal.StepChoices.last), locale),
+                    style = ValueSliderStyle.Centered(minLabel = stepsText(Steps(Goal.StepChoices.first), locale), maxLabel = stepsText(Steps(Goal.StepChoices.last), locale)),
                     color = colors.steps,
                     onChange = { onSteps(Steps(it)) },
                     figureText = { stepsText(Steps(it), locale) },
