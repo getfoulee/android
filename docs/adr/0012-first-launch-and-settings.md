@@ -74,7 +74,9 @@ API).
   `PreferenceSave` (`Saved`, `Failed`). Adapter in `adapter.storage`, catches `IOException` only.
 - **M3 users skip the first launch.** When `firstLaunchDone` is missing, the adapter reads it as
   true if the `goal` file holds a `minutes` key or the `access` file holds `dayTypesAsked = true`.
-  The adapter receives the three DataStores; no other layer sees raw keys.
+  The adapter receives the three DataStores; no other layer sees raw keys. Saving a first-launch
+  step also writes `firstLaunchDone = false`, so a goal saved during the first launch never makes a
+  new install read as an M3 one after a kill.
 
 ### First launch
 
