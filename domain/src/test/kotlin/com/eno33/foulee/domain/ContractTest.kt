@@ -161,6 +161,26 @@ class ContractTest {
     }
 
     @Test
+    fun favoriteSports() = eachCase("favorite-sports.json") { case ->
+        val favorites = FavoriteSports.of(case.sports("favorites").toSet())
+        val expected = case.sports("expected")
+        when (val kind = case.text("kind")) {
+            "toggle" -> assertEquals(expected.toSet(), favorites.toggling(Sport.valueOf(case.text("sport"))).sports)
+            "order" -> assertEquals(expected, favorites.ordered())
+            else -> error("unknown kind: $kind")
+        }
+    }
+
+    @Test
+    fun whatsNew() = eachCase("whats-new.json") { case ->
+        fun release(version: String) = Release(AppVersion(version), emptyList<String>())
+        val releases = case.getValue("releases").jsonArray.map { release(it.jsonPrimitive.content) }
+        val lastSeen = case.getValue("lastSeen").takeIf { it !is JsonNull }?.let { AppVersion(it.jsonPrimitive.content) }
+        val expected = case.getValue("expected").takeIf { it !is JsonNull }?.let { release(it.jsonPrimitive.content) }
+        assertEquals(expected, releases.toShow(AppVersion(case.text("current")), lastSeen))
+    }
+
+    @Test
     fun `the daily series fills the days without a session`() {
         val monday = LocalDate.parse("2026-12-28")
         assertEquals(
@@ -190,6 +210,9 @@ class ContractTest {
     }
 
     private fun JsonObject.sport(): Sport? = getValue("sport").jsonPrimitive.contentOrNull?.let(Sport::valueOf)
+
+    private fun JsonObject.sports(key: String): List<Sport> =
+        getValue(key).jsonArray.map { Sport.valueOf(it.jsonPrimitive.content) }
 
     private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
 
