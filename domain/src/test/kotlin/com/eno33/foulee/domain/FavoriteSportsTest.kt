@@ -42,10 +42,49 @@ class FavoriteSportsTest {
         assertEquals(18, ordered.toSet().size)
     }
 
+    // SportChoiceTests.favoriteOrderDoesNotMatter
     @Test
-    fun `ordered is stable between calls`() {
-        val favourites = of(Sport.Yoga, Sport.Walking)
-        assertEquals(favourites.ordered(), favourites.toggling(Sport.Rowing).toggling(Sport.Rowing).ordered())
+    fun `ticking the same favourites in another order lists them the same way`() {
+        val first = of(Sport.Yoga, Sport.Running, Sport.Cycling).ordered()
+        val second = of(Sport.Cycling, Sport.Running, Sport.Yoga).ordered()
+        assertEquals(first, second)
+        assertEquals(listOf(Sport.Running, Sport.Yoga, Sport.Cycling), first.take(3))
+    }
+
+    // SportChoiceTests.sections: all sports favourite leaves no other sport.
+    @Test
+    fun `all sports favourite gives the catalogue order`() {
+        assertEquals(Sport.entries.toList(), FavoriteSports.of(Sport.entries.toSet()).ordered())
+    }
+
+    // SportChoiceTests.sectionsCoverEverySportOnce. The iOS empty set does not apply: of(emptySet()) gives Default.
+    @Test
+    fun `each sport is listed once and favourites come first`() {
+        val sets = listOf(
+            setOf(Sport.Yoga, Sport.Running, Sport.Cycling),
+            setOf(Sport.Cycling, Sport.Running, Sport.Yoga),
+            Sport.entries.toSet(),
+        )
+        for (favourites in sets) {
+            val ordered = FavoriteSports.of(favourites).ordered()
+            assertEquals(18, ordered.size)
+            assertEquals(Sport.entries.toSet(), ordered.toSet())
+            assertEquals(favourites, ordered.take(favourites.size).toSet())
+        }
+    }
+
+    // SportChoiceTests.toggling: hiking in {hiking} stays, a last favourite that is not the Default.
+    @Test
+    fun `toggling the last favourite keeps it when it is not walking`() {
+        assertEquals(of(Sport.Hiking), of(Sport.Hiking).toggling(Sport.Hiking))
+    }
+
+    @Test
+    fun `of copies the set so the caller cannot empty it later`() {
+        val source = mutableSetOf(Sport.Running)
+        val favourites = FavoriteSports.of(source)
+        source.clear()
+        assertEquals(setOf(Sport.Running), favourites.sports)
     }
 
     @Test

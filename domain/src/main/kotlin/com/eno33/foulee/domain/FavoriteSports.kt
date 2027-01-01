@@ -11,7 +11,7 @@ value class FavoriteSports private constructor(val sports: Set<Sport>) {
     }
 
     /** Every Sport, favourites first, each group in Sport.entries order. */
-    fun ordered(): List<Sport> = Sport.entries.filter { it in sports } + Sport.entries.filter { it !in sports }
+    fun ordered(): List<Sport> = Sport.entries.partition { it in sports }.let { (favourites, rest) -> favourites + rest }
 
     fun isOnly(sport: Sport): Boolean = sports.size == 1 && sport in sports
 
@@ -19,6 +19,6 @@ value class FavoriteSports private constructor(val sports: Set<Sport>) {
         val Default: FavoriteSports = FavoriteSports(setOf(Sport.Walking))
 
         /** An empty set gives [Default], as iOS reads an empty stored array. */
-        fun of(sports: Set<Sport>): FavoriteSports = if (sports.isEmpty()) Default else FavoriteSports(sports)
+        fun of(sports: Set<Sport>): FavoriteSports = if (sports.isEmpty()) Default else FavoriteSports(sports.toSet())
     }
 }
