@@ -1,7 +1,7 @@
 package com.eno33.foulee.ui.components
 
 import androidx.activity.compose.setContent
-import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -35,9 +35,9 @@ class StepIndicatorTest {
     }
 
     @Test
-    fun `follows the current step`() {
+    fun `merges the dots into the one node`() {
         show(2, 4)
-        rule.onNodeWithContentDescription("Étape 2 sur 4").assertContentDescriptionEquals("Étape 2 sur 4")
+        rule.onNodeWithContentDescription("Étape 2 sur 4").onChildren().assertCountEquals(0)
     }
 
     @Test

@@ -17,10 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -31,11 +29,8 @@ import androidx.compose.ui.state.ToggleableState
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.FavoriteSports
 import com.eno33.foulee.domain.Sport
-import com.eno33.foulee.ui.home.icon
-import com.eno33.foulee.ui.home.label
 import com.eno33.foulee.ui.theme.FouleeTheme
-
-private const val UNTICKED_TINT_ALPHA = 0.15f
+import com.eno33.foulee.ui.theme.accentGradient
 
 /**
  * Every sport in `Sport.entries` order, ticked when a favourite: shared by the first launch and Settings.
@@ -47,7 +42,7 @@ fun FavoriteSportsList(favorites: FavoriteSports, onToggle: (Sport) -> Unit) {
         for (sport in Sport.entries) {
             SportRow(sport, ticked = sport in favorites.sports, only = favorites.isOnly(sport), onClick = { onToggle(sport) })
         }
-        if (favorites.sports.size == 1) {
+        if (favorites.sports.any(favorites::isOnly)) {
             Text(stringResource(R.string.sports_last_note), style = FouleeTheme.type.footnote, color = FouleeTheme.colors.secondaryText)
         }
     }
@@ -74,7 +69,7 @@ private fun SportRow(sport: Sport, ticked: Boolean, only: Boolean, onClick: () -
             .semantics { stateDescription = state; toggleableState = ToggleableState(ticked) }
             .padding(space.sportRowInset),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(space.welcomeRowIconGap),
+        horizontalArrangement = Arrangement.spacedBy(space.sportRowIconGap),
     ) {
         SportIcon(sport, ticked)
         Text(stringResource(sport.label), style = FouleeTheme.type.headline, color = colors.ink, modifier = Modifier.weight(1f))
@@ -87,15 +82,15 @@ private fun SportRow(sport: Sport, ticked: Boolean, only: Boolean, onClick: () -
     }
 }
 
-/** Ticked: accent gradient behind a card-coloured icon. Not ticked: accent at 15 % behind an accent icon. */
+/** Ticked: accent gradient behind a card-coloured icon. Not ticked: the shared [IconSquare], accent at 15 %. */
 @Composable
 private fun SportIcon(sport: Sport, ticked: Boolean) {
     val colors = FouleeTheme.colors
-    val fill: Brush = if (ticked) Brush.linearGradient(listOf(colors.accent, colors.accentEnd)) else SolidColor(colors.accent.copy(alpha = UNTICKED_TINT_ALPHA))
+    if (!ticked) return IconSquare(sport.icon, colors.accent)
     Box(
-        modifier = Modifier.size(FouleeTheme.space.iconSquare).clip(FouleeTheme.shapes.chip).background(fill),
+        modifier = Modifier.size(FouleeTheme.space.iconSquare).clip(FouleeTheme.shapes.chip).background(colors.accentGradient),
         contentAlignment = Alignment.Center,
     ) {
-        Image(painterResource(sport.icon), contentDescription = null, colorFilter = ColorFilter.tint(if (ticked) colors.card else colors.accent))
+        Image(painterResource(sport.icon), contentDescription = null, colorFilter = ColorFilter.tint(colors.card))
     }
 }

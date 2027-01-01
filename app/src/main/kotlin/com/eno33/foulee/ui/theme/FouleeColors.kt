@@ -106,6 +106,7 @@ val LightColors = FouleeColors(
 // TOKENS gives one dark value for the accent gradient and the success text: both repeat it.
 private val DarkSecondaryText = Color(0xFFB8AEC4)
 private val DarkTrack = Color(0xFF40354A)
+private val DarkQuiet = Color(0xFF33273F)
 
 val DarkColors = LightColors.copy(
     background = Color(0xFF17101F),
@@ -114,7 +115,7 @@ val DarkColors = LightColors.copy(
     aboutTint = DarkSecondaryText,
     divider = DarkTrack,
     card = Color(0xFF241731),
-    quietControl = Color(0xFF33273F),
+    quietControl = DarkQuiet,
     accent = Color(0xFFC5AFFF),
     accentEnd = Color(0xFFC5AFFF),
     accentText = Color(0xFFC5AFFF),
@@ -128,13 +129,16 @@ val DarkColors = LightColors.copy(
     track = DarkTrack,
     outline = Color(0xFF6B5F76),
     goalOutline = Color(0x408E8E93),
-    stepAhead = Color(0xFF33273F),
+    stepAhead = DarkQuiet,
     distanceGlyph = Color(0xFF4DA3FF),
     caloriesGlyph = Color(0xFFFF9F0A),
 )
 
 /** The gradient of the primary pill, shared with the selected day chip: CSS `linear-gradient(135deg, ...)` of the drawings. */
 val FouleeColors.pillGradient: Brush get() = Css135Gradient(pillStart, pillEnd)
+
+/** The accent gradient of a ticked sport row, same angle as [pillGradient]. */
+val FouleeColors.accentGradient: Brush get() = Css135Gradient(accent, accentEnd)
 
 /** Runs toward the bottom right at 45 degrees, its length reaching both corners, as CSS does for 135deg whatever the box. */
 private data class Css135Gradient(val start: Color, val end: Color) : ShaderBrush() {
