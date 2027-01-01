@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.eno33.foulee.domain.FavoriteSports
+import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.FirstLaunchStep
 import com.eno33.foulee.usecase.Preferences
@@ -20,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowSystemClock
 
 @RunWith(RobolectricTestRunner::class)
@@ -47,7 +49,7 @@ class MainActivityFirstLaunchTest {
         // Past the 400 ms minimum between two steps.
         ShadowSystemClock.advanceBy(Duration.ofMillis(500))
         rule.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
-        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        ShadowLooper.idleMainLooper()
         rule.waitForIdle()
     }
 
@@ -111,5 +113,25 @@ class MainActivityFirstLaunchTest {
         rule.waitForIdle()
         assertEquals(FirstLaunchStep.Goal, app.preferences.current.firstLaunchStep)
         assertEquals(false, app.preferences.current.firstLaunchDone)
+    }
+
+    @Test
+    fun tickingSportsInARowKeepsEveryOne() {
+        launch(step = FirstLaunchStep.Sports)
+        rule.onNodeWithText("Run").performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText("Trail").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        assertEquals(setOf(Sport.Walking, Sport.Running, Sport.TrailRunning), app.preferences.current.favorites.sports)
+    }
+
+    @Test
+    fun backOnTheWelcomeLeavesTheAppAndWritesNothing() {
+        launch()
+        back()
+        var finishing = false
+        scenario?.onActivity { finishing = it.isFinishing }
+        assertTrue(finishing)
+        assertEquals(FirstLaunchStep.Welcome, app.preferences.current.firstLaunchStep)
+        assertEquals(0, app.preferences.saveCount)
     }
 }
