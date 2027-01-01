@@ -24,8 +24,9 @@ import com.eno33.foulee.ui.appLocale
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.DayTypesRead
 import com.eno33.foulee.usecase.GoalRead
+import com.eno33.foulee.usecase.PreferencesRead
 
-private enum class Page { List, Goals, Access, About }
+private enum class Page { List, Goals, Display, Access, About }
 
 /**
  * Hosts the settings list and its pages in one activity, with one page state: system back goes page, list, home.
@@ -53,15 +54,18 @@ private fun SettingsHost(ports: Ports, onClose: () -> Unit) {
     val resources = LocalResources.current
     val locale = appLocale()
     val aboutSummary = stringResource(R.string.settings_about_summary, ports.version.name)
+    val preferencesRead by produceState<PreferencesRead?>(null, ports.preferences) { ports.preferences.preferences.collect { value = it } }
+    val displaySummary = (preferencesRead as? PreferencesRead.Read)?.let { themeLabel(it.preferences.theme) }
     val summary = remember(read, locale) { (read as? GoalRead.Read)?.let { goalsSummary(it.goal, locale, resources) } }
     val accessSummary = remember(missing, locale) { accessSummary(missing, locale, resources) }
     when (page) {
         Page.Goals -> GoalsRoute(ports.goals, ports.preferences, onBack = { page = Page.List })
+        Page.Display -> DisplayRoute(ports.preferences, ports.theme, onBack = { page = Page.List })
         Page.Access -> AccessRoute(onBack = { page = Page.List })
         Page.About -> AboutRoute(ports.version.name, onBack = { page = Page.List })
         Page.List -> SettingsScreen(
-            summary, accessSummary, aboutSummary,
-            onOpenGoals = { page = Page.Goals }, onOpenAccess = { page = Page.Access }, onOpenAbout = { page = Page.About }, onClose = onClose,
+            summary, accessSummary, displaySummary, aboutSummary,
+            onOpenGoals = { page = Page.Goals }, onOpenDisplay = { page = Page.Display }, onOpenAccess = { page = Page.Access }, onOpenAbout = { page = Page.About }, onClose = onClose,
         )
     }
 }

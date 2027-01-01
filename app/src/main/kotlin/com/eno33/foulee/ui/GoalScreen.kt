@@ -1,5 +1,6 @@
 package com.eno33.foulee.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
@@ -242,13 +243,13 @@ fun GoalScreen(
 
 /** The save-failure message, read aloud when it appears and scrolled into view; each [failure] count is a new announcement. */
 @Composable
-internal fun SaveFailedNote(failure: Int?) {
+internal fun SaveFailedNote(failure: Int?, @StringRes message: Int = R.string.goal_save_failed) {
     if (failure == null) return
     key(failure) {
         val requester = remember { BringIntoViewRequester() }
         LaunchedEffect(Unit) { requester.bringIntoView() }
         Text(
-            stringResource(R.string.goal_save_failed),
+            stringResource(message),
             style = FouleeTheme.type.body,
             color = FouleeTheme.colors.danger,
             modifier = Modifier.bringIntoViewRequester(requester).semantics { liveRegion = LiveRegionMode.Polite },
