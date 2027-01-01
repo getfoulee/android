@@ -53,4 +53,9 @@ data class FouleeSpace(
     val figureRuleWidth: Dp = 1.dp,
     val figureRuleHeight: Dp = 20.dp,
     val figureCellHeight: Dp = 44.dp,
+    /** Welcome step, `Bienvenue.html`. */
+    val welcomeGap: Dp = 32.dp,
+    val welcomeRowGap: Dp = 20.dp,
+    val welcomeRowIconGap: Dp = 14.dp,
+    val welcomeIconSquare: Dp = 36.dp,
 )
