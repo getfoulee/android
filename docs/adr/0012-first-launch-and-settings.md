@@ -1,6 +1,6 @@
 # ADR 0012: first launch, settings, theme, reset and what is new
 
-- Status: accepted (2027-01)
+- Status: accepted (2027-01); amended by ADR 0013 (see its Amends list)
 
 ## Context
 
