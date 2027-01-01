@@ -5,7 +5,11 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +37,9 @@ import com.eno33.foulee.ui.components.CardSection
 import com.eno33.foulee.ui.components.DayChip
 import com.eno33.foulee.ui.components.DayChipStyle
 import com.eno33.foulee.ui.components.RoundButton
+import com.eno33.foulee.ui.components.PrimaryPill
 import com.eno33.foulee.ui.components.SectionEyebrow
+import com.eno33.foulee.ui.components.StepIndicator
 import com.eno33.foulee.ui.components.ValueSlider
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
@@ -42,6 +48,41 @@ import java.time.DayOfWeek
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** Where the goal screen is shown: as the settings page, or as the third step of the first launch. */
+sealed interface GoalMode {
+    /** The goal screen as today, with its back arrow. */
+    data object Settings : GoalMode
+
+    /** Step indicator and a "Continue" footer in place of the back arrow. */
+    data class FirstLaunch(val onContinue: () -> Unit) : GoalMode
+}
+
+/** Puts [body] in the screen; in first launch the "Continue" pill stays at the bottom edge under the scrolling [body]. */
+@Composable
+private fun GoalFrame(mode: GoalMode, body: @Composable () -> Unit) {
+    Surface(modifier = Modifier.fillMaxSize()) {
+        when (mode) {
+            GoalMode.Settings -> body()
+            is GoalMode.FirstLaunch -> {
+                val space = FouleeTheme.space
+                Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    Box(Modifier.weight(1f)) { body() }
+                    PrimaryPill(
+                        stringResource(R.string.sports_continue),
+                        onClick = mode.onContinue,
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(start = space.onboardingGutter, end = space.onboardingGutter, bottom = space.onboardingBottom),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The onboarding gutter in first launch, so the content lines up with the footer pill. */
+@Composable
+private fun gutterFor(mode: GoalMode) = if (mode is GoalMode.FirstLaunch) FouleeTheme.space.onboardingGutter else FouleeTheme.space.gutter
 
 /** What the route is doing with the store. [Failed.attempt] counts failures, so each one is a new live region. */
 private sealed interface SaveState {
@@ -57,7 +98,7 @@ private sealed interface SaveState {
  * (a failure brings the stored goal back), and an event during a save is ignored, so every change builds on the goal shown. Accepted gaps: ADR 0009, point 3.
  */
 @Composable
-fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
+fun GoalRoute(store: GoalStore, onBack: () -> Unit, mode: GoalMode = GoalMode.Settings) {
     var shown by remember { mutableStateOf<GoalRead?>(null) }
     var save by remember { mutableStateOf<SaveState>(SaveState.Idle) }
     var failures by remember { mutableIntStateOf(0) }
@@ -81,13 +122,14 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
 
     when (val read = shown) {
         null -> Unit
-        GoalRead.Failed -> GoalReadFailed(onBack)
+        GoalRead.Failed -> GoalReadFailed(onBack, mode)
         is GoalRead.Read -> {
             val goal = (save as? SaveState.Saving)?.next ?: read.goal
             GoalScreen(
                 goal,
                 (save as? SaveState.Failed)?.attempt,
                 onBack = onBack,
+                mode = mode,
                 onMinutes = { change(goal.copy(minutes = it)) },
                 onSteps = { change(goal.copy(steps = it)) },
                 onToggle = { change(goal.copy(chosenDays = goal.activeDays.toggling(it, keepingOne = true))) },
@@ -96,12 +138,12 @@ fun GoalRoute(store: GoalStore, onBack: () -> Unit) {
     }
 }
 
-/** Only the back button: nothing may be saved on top of a goal the app could not read. */
+/** Only the back button (the step indicator and Continue on first launch): nothing may be saved on top of a goal the app could not read. */
 @Composable
-private fun GoalReadFailed(onBack: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize()) {
-        ScreenColumn(title = null, spacing = FouleeTheme.space.sectionGap) {
-            GoalHeader(onBack, subtitle = null)
+private fun GoalReadFailed(onBack: () -> Unit, mode: GoalMode) {
+    GoalFrame(mode) {
+        ScreenColumn(title = null, spacing = FouleeTheme.space.sectionGap, gutter = gutterFor(mode)) {
+            GoalHeader(onBack, mode, subtitle = null)
             Text(stringResource(R.string.goal_read_failed), style = FouleeTheme.type.body, color = FouleeTheme.colors.danger)
         }
     }
@@ -109,9 +151,17 @@ private fun GoalReadFailed(onBack: () -> Unit) {
 
 /** The back button and the title, then the [subtitle] when there is one. */
 @Composable
-private fun GoalHeader(onBack: () -> Unit, subtitle: String?) {
-    Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.sectionGap)) {
-        RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
+private fun GoalHeader(onBack: () -> Unit, mode: GoalMode, subtitle: String?) {
+    // First launch uses the sports step's indicator-to-title gap, so the title stays put between steps.
+    val gap = if (mode is GoalMode.FirstLaunch) FouleeTheme.space.blockGap else FouleeTheme.space.sectionGap
+    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+        when (mode) {
+            GoalMode.Settings -> RoundButton(R.drawable.ic_back, stringResource(R.string.goal_back), onBack)
+            // ScreenColumn already pads the top by the gutter; add the rest to reach the sports step's top.
+            is GoalMode.FirstLaunch -> Box(Modifier.padding(top = FouleeTheme.space.sportsTop - FouleeTheme.space.onboardingGutter)) {
+                StepIndicator(current = 2, count = 3)
+            }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.tightGap)) {
             Text(
                 stringResource(R.string.goal_title),
@@ -133,13 +183,14 @@ fun GoalScreen(
     onMinutes: (Int) -> Unit,
     onSteps: (Steps) -> Unit,
     onToggle: (DayOfWeek) -> Unit,
+    mode: GoalMode = GoalMode.Settings,
 ) {
     val locale = appLocale()
     val colors = FouleeTheme.colors
     val space = FouleeTheme.space
-    Surface(modifier = Modifier.fillMaxSize()) {
-        ScreenColumn(title = null, spacing = space.blockGap) {
-            GoalHeader(onBack, stringResource(R.string.goal_subtitle))
+    GoalFrame(mode) {
+        ScreenColumn(title = null, spacing = space.blockGap, gutter = gutterFor(mode)) {
+            GoalHeader(onBack, mode, stringResource(R.string.goal_subtitle))
             Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap)) {
                 SectionEyebrow(stringResource(R.string.goal_days_title))
                 Row(horizontalArrangement = Arrangement.spacedBy(space.dayChipGap)) {
