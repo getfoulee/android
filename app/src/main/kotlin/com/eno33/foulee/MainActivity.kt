@@ -12,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import android.os.SystemClock
+import com.eno33.foulee.adapter.healthconnect.dayPermissions
 import com.eno33.foulee.ui.firstlaunch.FirstLaunchFlow
 import com.eno33.foulee.usecase.Entry
 import com.eno33.foulee.usecase.FirstLaunch
@@ -20,10 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
-import androidx.health.connect.client.records.DistanceRecord
-import androidx.health.connect.client.records.ExerciseSessionRecord
-import androidx.health.connect.client.records.StepsRecord
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -98,7 +95,7 @@ class MainActivity : ComponentActivity() {
                 PermissionController.createRequestPermissionResultContract(),
             ) { lifecycleScope.launch { ports.asked.markAsked() } }
             FouleeTheme {
-                val onAsk = { requestDay.launch(dayPermissions) }
+                val onAsk = { requestDay.launch(dayPermissions()) }
                 val onAskWhole = { request.launch(setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY)) }
                 val onOpenSettings = { startActivity(settingsIntent) }
                 val onOpenGoal = {
@@ -220,11 +217,3 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val WHATS_NEW_OPEN = "whatsNewOpen"
-
-/** Exercise gates the home; the other three feed the day figures and may be refused (ADR 0011, answer 7). */
-internal val dayPermissions = setOf(
-    ExerciseSessionRecord::class,
-    StepsRecord::class,
-    DistanceRecord::class,
-    ActiveCaloriesBurnedRecord::class,
-).map { HealthPermission.getReadPermission(it) }.toSet()
