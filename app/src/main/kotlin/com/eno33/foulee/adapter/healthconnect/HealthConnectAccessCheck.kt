@@ -15,14 +15,14 @@ internal class HealthConnectAccessCheck(private val grants: Grants) : AccessChec
             null -> AccessState.Failed
             GrantRead.Unavailable -> AccessState.Unavailable
             is GrantRead.Granted ->
-                if (PERMISSIONS.getValue(DayType.Exercise) in read.permissions) AccessState.Granted else AccessState.Missing
+                if (readPermission(DayType.Exercise) in read.permissions) AccessState.Granted else AccessState.Missing
         }
 
     override suspend fun missingDayTypes(): DayTypesRead =
         when (val read = readOrNull()) {
             null -> DayTypesRead.Failed
             GrantRead.Unavailable -> DayTypesRead.Unavailable
-            is GrantRead.Granted -> DayTypesRead.Read(DayType.entries.filterNot { PERMISSIONS.getValue(it) in read.permissions }.toSet())
+            is GrantRead.Granted -> DayTypesRead.Read(DayType.entries.filterNot { readPermission(it) in read.permissions }.toSet())
         }
 
     /** The grants, or null when reading them failed in an expected way. */
@@ -41,15 +41,6 @@ internal class HealthConnectAccessCheck(private val grants: Grants) : AccessChec
         null
     } catch (e: IllegalArgumentException) {
         null
-    }
-
-    private companion object {
-        val PERMISSIONS = mapOf(
-            DayType.Exercise to "android.permission.health.READ_EXERCISE",
-            DayType.Steps to "android.permission.health.READ_STEPS",
-            DayType.Distance to "android.permission.health.READ_DISTANCE",
-            DayType.Calories to "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
-        )
     }
 }
 
