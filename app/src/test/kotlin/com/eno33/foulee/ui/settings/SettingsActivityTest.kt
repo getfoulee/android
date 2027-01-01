@@ -134,19 +134,39 @@ class SettingsActivityTest {
         rule.onNodeWithText("The reset did not finish", substring = true).assertExists()
     }
 
-    @Test
-    fun `a reset that ends after going back to the list still closes the settings`() {
+    private fun startGatedReset(fail: Boolean = false): kotlinx.coroutines.CompletableDeferred<Unit> {
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         app.goals.clearGate = gate
+        if (fail) app.preferences.failSaves()
         start()
         rule.onNodeWithText("About", substring = true).performScrollTo().performClick()
         rule.onNodeWithText("Reset Foulée").performScrollTo().performClick()
         rule.onNode(hasText("Reset") and hasClickAction()).performClick()
+        return gate
+    }
+
+    @Test
+    fun `system back and the header back do nothing on about while a reset runs, then it closes`() {
+        val gate = startGatedReset()
         back()
-        rule.onNodeWithText("Settings").assertExists()
+        rule.onNodeWithText("Reset Foulée").assertExists()
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("Reset Foulée").assertExists()
         gate.complete(Unit)
         rule.waitForIdle()
         assertFinishing()
+    }
+
+    @Test
+    fun `after a failed reset back returns to the list and the note is gone when about reopens`() {
+        val gate = startGatedReset(fail = true)
+        gate.complete(Unit)
+        rule.waitForIdle()
+        rule.onNodeWithText("The reset did not finish", substring = true).assertExists()
+        back()
+        rule.onNodeWithText("Settings").assertExists()
+        rule.onNodeWithText("About", substring = true).performScrollTo().performClick()
+        rule.onNodeWithText("The reset did not finish", substring = true).assertDoesNotExist()
     }
 
     @Test

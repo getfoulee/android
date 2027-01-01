@@ -70,7 +70,7 @@ class AboutPageTest {
             rule.activity.setContent {
                 FouleeTheme {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, if (largestFont) 2f else 1f)) {
-                        AboutRoute("0.1.0", model, onBack = { backs++ })
+                        AboutRoute("0.1.0", failure = model.failures.takeIf { it > 0 }, onConfirmReset = model::start, onBack = { backs++ })
                     }
                 }
             }

@@ -29,7 +29,11 @@ class ResetModel(private val reset: ResetFoulee) : ViewModel() {
         failures = 0
     }
 
-    private var running = false
+
+
+    /** True from the start of a reset to its end: the host keeps the person on About meanwhile. */
+    var running by mutableStateOf(false)
+        private set
 
     fun start() {
         if (running) return
