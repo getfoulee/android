@@ -38,7 +38,7 @@ class AccessPageTest {
         rule.runOnUiThread {
             rule.activity.setContent {
                 FouleeTheme {
-                    WithFontScale(if (largestFont) 2f else 1f) {
+                    WithFontScale(2f.takeIf { largestFont }) {
                         AccessRoute(onBack = { backs++ })
                     }
                 }

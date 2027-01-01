@@ -67,7 +67,7 @@ class AboutPageTest {
         rule.runOnUiThread {
             rule.activity.setContent {
                 FouleeTheme {
-                    WithFontScale(if (largestFont) 2f else 1f) {
+                    WithFontScale(2f.takeIf { largestFont }) {
                         AboutRoute("0.1.0", failure = model.failures.takeIf { it > 0 }, onConfirmReset = model::start, onBack = { backs++ })
                     }
                 }
