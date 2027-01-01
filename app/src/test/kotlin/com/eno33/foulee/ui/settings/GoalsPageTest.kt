@@ -1,13 +1,11 @@
 package com.eno33.foulee.ui.settings
 
+import com.eno33.foulee.WithFontScale
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
-import androidx.compose.ui.unit.Density
 import com.eno33.foulee.assertNoTextCut
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -73,12 +71,11 @@ class GoalsPageTest {
     private fun show(
         goalStore: GoalStore = goals,
         preferenceStore: PreferencesStore = preferences,
-        fontScale: Float = 1f,
+        fontScale: Float? = null,
         onBack: () -> Unit = {},
     ) = rule.runOnUiThread {
         rule.activity.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            WithFontScale(fontScale) {
                 FouleeTheme { GoalsRoute(goalStore, preferenceStore, onBack) }
             }
         }

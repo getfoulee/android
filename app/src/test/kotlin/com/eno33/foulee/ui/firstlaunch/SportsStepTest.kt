@@ -1,8 +1,7 @@
 package com.eno33.foulee.ui.firstlaunch
 
+import com.eno33.foulee.WithFontScale
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,7 +11,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.domain.FavoriteSports
@@ -22,8 +20,6 @@ import com.eno33.foulee.scrollViewport
 import com.eno33.foulee.ui.theme.FouleeTheme
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,10 +39,9 @@ class SportsStepTest {
     private var continues = 0
     private val toggled = mutableListOf<Sport>()
 
-    private fun show(fontScale: Float = 1f, favorites: FavoriteSports = FavoriteSports.Default) = rule.runOnUiThread {
+    private fun show(fontScale: Float? = null, favorites: FavoriteSports = FavoriteSports.Default) = rule.runOnUiThread {
         rule.activity.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            WithFontScale(fontScale) {
                 FouleeTheme { SportsStep(favorites, onToggle = { toggled += it }, onContinue = { continues++ }) }
             }
         }

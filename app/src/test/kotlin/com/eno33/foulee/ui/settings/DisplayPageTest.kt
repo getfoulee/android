@@ -1,8 +1,7 @@
 package com.eno33.foulee.ui.settings
 
+import com.eno33.foulee.WithFontScale
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -16,7 +15,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.FakeAppTheme
 import com.eno33.foulee.FakePreferencesStore
@@ -63,10 +61,9 @@ class DisplayPageTest {
         gate.complete(Unit)
     }
 
-    private fun show(preferences: PreferencesStore = store, fontScale: Float = 1f, onBack: () -> Unit = {}) = rule.runOnUiThread {
+    private fun show(preferences: PreferencesStore = store, fontScale: Float? = null, onBack: () -> Unit = {}) = rule.runOnUiThread {
         rule.activity.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            WithFontScale(fontScale) {
                 FouleeTheme { DisplayRoute(preferences, appTheme, onBack) }
             }
         }

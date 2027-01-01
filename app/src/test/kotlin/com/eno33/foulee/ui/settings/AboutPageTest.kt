@@ -1,13 +1,12 @@
 package com.eno33.foulee.ui.settings
 
+import com.eno33.foulee.WithFontScale
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -20,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.Density
 import com.eno33.foulee.FakeAppTheme
 import com.eno33.foulee.FakeAsked
 import com.eno33.foulee.FakeGoalStore
@@ -69,7 +67,7 @@ class AboutPageTest {
         rule.runOnUiThread {
             rule.activity.setContent {
                 FouleeTheme {
-                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, if (largestFont) 2f else 1f)) {
+                    WithFontScale(if (largestFont) 2f else 1f) {
                         AboutRoute("0.1.0", failure = model.failures.takeIf { it > 0 }, onConfirmReset = model::start, onBack = { backs++ })
                     }
                 }

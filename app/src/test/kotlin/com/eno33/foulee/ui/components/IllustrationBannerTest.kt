@@ -1,5 +1,6 @@
 package com.eno33.foulee.ui.components
 
+import com.eno33.foulee.WithFontScale
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -9,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import com.eno33.foulee.ui.theme.LightColors
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.toPixelMap
@@ -20,7 +20,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
@@ -48,7 +47,7 @@ class IllustrationBannerTest {
 
     private fun show(
         picture: Int?,
-        fontScale: Float = 1f,
+        fontScale: Float? = null,
         title: String = "Course",
         direction: LayoutDirection = LayoutDirection.Ltr,
         firstDay: Boolean = false,
@@ -56,19 +55,17 @@ class IllustrationBannerTest {
     ) {
         rule.runOnUiThread {
             rule.activity.setContent {
-                val density = LocalDensity.current
-                CompositionLocalProvider(
-                    LocalDensity provides Density(density.density, fontScale),
-                    LocalLayoutDirection provides direction,
-                ) {
-                    FouleeTheme {
-                        Box(Modifier.background(surface ?: FouleeTheme.colors.background)) {
-                            IllustrationBanner(
-                                if (picture == null) BannerArt.Tint(Color.Magenta) else BannerArt.Picture(picture), "Dernière sortie", title, "Ce matin · 2,9 km · 18 min",
-                                "Course, ce matin", Modifier.width(372.dp),
-                                titleStyle = if (firstDay) FouleeTheme.type.title1 else FouleeTheme.type.largeTitle,
-                                titleWidth = if (firstDay) 220.dp else Dp.Unspecified,
-                            )
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    WithFontScale(fontScale) {
+                        FouleeTheme {
+                            Box(Modifier.background(surface ?: FouleeTheme.colors.background)) {
+                                IllustrationBanner(
+                                    if (picture == null) BannerArt.Tint(Color.Magenta) else BannerArt.Picture(picture), "Dernière sortie", title, "Ce matin · 2,9 km · 18 min",
+                                    "Course, ce matin", Modifier.width(372.dp),
+                                    titleStyle = if (firstDay) FouleeTheme.type.title1 else FouleeTheme.type.largeTitle,
+                                    titleWidth = if (firstDay) 220.dp else Dp.Unspecified,
+                                )
+                            }
                         }
                     }
                 }

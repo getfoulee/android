@@ -28,8 +28,8 @@ import com.eno33.foulee.ui.theme.FouleeTheme
 @Composable
 fun OnboardingPage(
     top: Dp,
+    gapAbovePills: Dp,
     modifier: Modifier = Modifier,
-    gapAbovePills: Dp = 0.dp,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     pills: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,

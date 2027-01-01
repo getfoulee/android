@@ -23,11 +23,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.performClick
-import com.eno33.foulee.scrollViewportToMiddle
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
@@ -51,8 +47,7 @@ class AccessScreenTest {
     // Any host activity does: the screen replaces its content.
     private fun show(state: AccessState, canOpenSettings: Boolean = true, fontScale: Float? = null) = rule.runOnUiThread {
         rule.activity.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale ?: density.fontScale)) {
+            WithFontScale(fontScale) {
                 FouleeTheme {
                     AccessScreen(
                         state,
@@ -81,6 +76,14 @@ class AccessScreenTest {
         rule.onNodeWithText("Allow access").performClick()
         rule.onNodeWithText("Open Health Connect").performClick()
         assertEquals(listOf("ask", "settings"), calls)
+    }
+
+    @Test
+    fun `unavailable without a settings screen reserves no gap below the scroll`() {
+        show(AccessState.Unavailable, canOpenSettings = false)
+        val root = rule.onRoot().getBoundsInRoot()
+        val viewport = rule.scrollViewport().getBoundsInRoot()
+        assertEquals(32.dp, root.bottom - viewport.bottom)
     }
 
     @Test

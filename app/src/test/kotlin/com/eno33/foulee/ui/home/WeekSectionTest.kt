@@ -1,8 +1,7 @@
 package com.eno33.foulee.ui.home
 
+import com.eno33.foulee.WithFontScale
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -13,7 +12,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.Density
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.KeptDays
 import com.eno33.foulee.domain.PlannedDays
@@ -46,10 +44,9 @@ class WeekSectionTest {
     private val tuesday = LocalDate.of(2026, 12, 29)
     private val goal = Goal(30, setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY))
 
-    private fun show(week: WeekStrip, fontScale: Float = 1f) = rule.runOnUiThread {
+    private fun show(week: WeekStrip, fontScale: Float? = null) = rule.runOnUiThread {
         rule.activity.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            WithFontScale(fontScale) {
                 FouleeTheme { WeekSection(week, goal) }
             }
         }

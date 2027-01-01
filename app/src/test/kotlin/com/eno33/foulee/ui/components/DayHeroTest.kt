@@ -1,12 +1,12 @@
 package com.eno33.foulee.ui.components
 
+import com.eno33.foulee.WithFontScale
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
@@ -19,7 +19,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.dp
@@ -117,12 +116,13 @@ class DayHeroTest {
 
     private val twoTracks = tracks + HeroTrack("4 200 / 8 000 pas", 0.5f, Color.Green, "Pas", "4 200 pas sur 8 000")
 
-    private fun showTracks(shown: List<HeroTrack>, fontScale: Float = 1f, modifier: Modifier = Modifier.width(372.dp), title: String = "Encore 12 min", direction: LayoutDirection = LayoutDirection.Ltr) {
+    private fun showTracks(shown: List<HeroTrack>, fontScale: Float? = null, modifier: Modifier = Modifier.width(372.dp), title: String = "Encore 12 min", direction: LayoutDirection = LayoutDirection.Ltr) {
         rule.runOnUiThread {
             rule.activity.setContent {
-                val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale), LocalLayoutDirection provides direction) {
-                    FouleeTheme { DayHero(title, "pour atteindre ton objectif", shown, "18 minutes sur 30", modifier) }
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    WithFontScale(fontScale) {
+                        FouleeTheme { DayHero(title, "pour atteindre ton objectif", shown, "18 minutes sur 30", modifier) }
+                    }
                 }
             }
         }

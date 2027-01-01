@@ -1,8 +1,6 @@
 package com.eno33.foulee
 
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,7 +10,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.unit.Density
 import com.eno33.foulee.domain.FavoriteSports
 import com.eno33.foulee.ui.GoalMode
 import com.eno33.foulee.ui.GoalRoute
@@ -39,9 +36,9 @@ class GoalScreenFirstLaunchTest {
     @get:Rule
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
-    private fun showGoal(fontScale: Float = 1f, store: GoalStore = FakeGoalStore()) = rule.runOnUiThread {
+    private fun showGoal(fontScale: Float? = null, store: GoalStore = FakeGoalStore()) = rule.runOnUiThread {
         rule.activity.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            WithFontScale(fontScale) {
                 FouleeTheme { GoalRoute(store, onBack = {}, mode = GoalMode.FirstLaunch {}) }
             }
         }
@@ -49,7 +46,7 @@ class GoalScreenFirstLaunchTest {
 
     private fun showSports(fontScale: Float) = rule.runOnUiThread {
         rule.activity.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            WithFontScale(fontScale) {
                 FouleeTheme { SportsStep(FavoriteSports.Default, onToggle = {}, onContinue = {}) }
             }
         }

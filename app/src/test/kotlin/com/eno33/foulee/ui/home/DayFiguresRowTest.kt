@@ -1,12 +1,10 @@
 package com.eno33.foulee.ui.home
 
+import com.eno33.foulee.WithFontScale
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.unit.Density
 import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.textLayouts
 import com.eno33.foulee.domain.Distance
@@ -29,8 +27,7 @@ class DayFiguresRowTest {
 
     private fun show(distance: Reading<Distance>?, energy: Reading<Energy>?, fontScale: Float? = null) = rule.runOnUiThread {
         rule.activity.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale ?: density.fontScale)) {
+            WithFontScale(fontScale) {
                 FouleeTheme { DayFiguresRow(distance, energy) }
             }
         }

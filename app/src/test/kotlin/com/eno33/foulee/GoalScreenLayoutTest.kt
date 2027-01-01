@@ -1,8 +1,6 @@
 package com.eno33.foulee
 
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,7 +14,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.unit.Density
 import com.eno33.foulee.ui.GoalMode
 import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.PrivacyActivity
@@ -47,8 +44,7 @@ class GoalScreenLayoutTest {
 
     private fun show(fontScale: Float, store: GoalStore = FakeGoalStore(), mode: GoalMode = GoalMode.Settings) = rule.runOnUiThread {
         rule.activity.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            WithFontScale(fontScale) {
                 FouleeTheme { GoalRoute(store, onBack = {}, mode = mode) }
             }
         }

@@ -1,9 +1,7 @@
 package com.eno33.foulee.ui.settings
 
+import com.eno33.foulee.WithFontScale
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -40,7 +38,7 @@ class SettingsScreenTest {
         rule.runOnUiThread {
             rule.activity.setContent {
                 FouleeTheme {
-                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                    WithFontScale(2f) {
                         SettingsScreen(summary, accessSummary, "System", "Version 0.1.0", onOpenGoals = { goalsOpened++ }, onOpenDisplay = { displayOpened++ }, onOpenAccess = { accessOpened++ }, onOpenAbout = { aboutOpened++ }, onClose = { closed++ })
                     }
                 }
