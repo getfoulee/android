@@ -19,7 +19,11 @@ import com.eno33.foulee.domain.FavoriteSports
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onRoot
+import com.eno33.foulee.scrollViewportHeight
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,6 +67,25 @@ class SportsStepTest {
         rule.onNodeWithText("Course").performClick()
         assertEquals(1, continues)
         assertEquals(listOf(Sport.Running), toggled)
+    }
+
+    @Test
+    fun `the pill sits at the bottom edge on the gutter, the indicator under the sports top`() {
+        show()
+        val root = rule.onRoot().getBoundsInRoot()
+        val pill = rule.onNodeWithText("Continuer").getBoundsInRoot()
+        assertEquals(root.bottom - 32.dp, pill.bottom)
+        assertEquals(24.dp, pill.left)
+        assertEquals(56.dp, rule.onNodeWithContentDescription("Étape 1 sur 3").getBoundsInRoot().top)
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w412dp-h500dp-night-mdpi")
+    fun `at font scale 2 in a short window the scrolling viewport keeps a line of body text`() {
+        show(fontScale = 2f)
+        // One body line: 22 sp at font scale 2.
+        assertTrue(rule.scrollViewportHeight() >= 44.dp)
+        rule.onNodeWithText("Continuer").assertIsDisplayed()
     }
 
     @Test

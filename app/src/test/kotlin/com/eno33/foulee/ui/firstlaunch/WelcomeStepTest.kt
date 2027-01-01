@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.assertNoTextCut
+import com.eno33.foulee.scrollViewportHeight
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import org.junit.Assert.assertEquals
@@ -69,6 +70,23 @@ class WelcomeStepTest {
             "Foulée", "Move a little,\nevery day.", "Every sport counts toward your streak",
             "Your phone or your watch records your sessions", "A simple goal, not a score", "Get started",
         ).forEach { rule.onNodeWithText(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun `the pill sits at the bottom edge with the theme height`() {
+        show()
+        val root = rule.onRoot().getBoundsInRoot()
+        val pill = rule.onNodeWithText("Commencer").getBoundsInRoot()
+        assertEquals(root.bottom - 32.dp, pill.bottom)
+        assertEquals(56.dp, pill.bottom - pill.top)
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w412dp-h500dp-notnight-mdpi")
+    fun `at font scale 2 in a short window the scrolling viewport keeps a line of body text`() {
+        show(fontScale = 2f)
+        // One body line: 22 sp at font scale 2.
+        assertTrue(rule.scrollViewportHeight() >= 44.dp)
     }
 
     @Test
