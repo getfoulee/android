@@ -50,6 +50,8 @@ class DataStorePreferencesStore(
 
     override suspend fun saveWhatsNewSeen(version: AppVersion) = write { it[WhatsNew] = version.name }
 
+    override suspend fun clear() = write { it.clear() }
+
     private suspend fun write(change: (MutablePreferences) -> Unit): PreferenceSave = try {
         store.edit(change)
         PreferenceSave.Saved

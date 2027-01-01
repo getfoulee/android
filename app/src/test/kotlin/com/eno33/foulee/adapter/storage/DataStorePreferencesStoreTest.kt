@@ -210,4 +210,38 @@ class DataStorePreferencesStoreTest {
         override val data = flow<Stored> { throw e }
         override suspend fun updateData(transform: suspend (Stored) -> Stored): Stored = emptyPreferences()
     }
+
+    @Test
+    fun `clear puts the defaults back and leaves the goal and access files alone`() = runBlocking {
+        val store = store()
+        store.saveTheme(Theme.Dark)
+        store.finishFirstLaunch()
+        store.saveWhatsNewSeen(AppVersion("1.59"))
+        goalFile.edit { it[intPreferencesKey("minutes")] = 30 }
+        assertEquals(PreferenceSave.Saved, store.clear())
+        assertEquals(30, goalFile.data.first()[intPreferencesKey("minutes")])
+        goalFile.edit { it.clear() }
+        assertEquals(defaults, store.read())
+    }
+
+    @Test
+    fun `an M3 install stays done once the goal is cleared, until the preferences clear`() = runBlocking {
+        val store = store()
+        goalFile.edit { it[intPreferencesKey("minutes")] = 30 }
+        assertEquals(true, store.read().firstLaunchDone)
+        store.finishFirstLaunch()
+        goalFile.edit { it.clear() }
+        assertEquals(true, store.read().firstLaunchDone)
+        store.clear()
+        assertEquals(false, store.read().firstLaunchDone)
+    }
+
+    @Test
+    fun `a clear failure gives Failed`() = runBlocking {
+        val failing = object : DataStore<Stored> {
+            override val data = flow<Stored> { emit(emptyPreferences()) }
+            override suspend fun updateData(transform: suspend (Stored) -> Stored): Stored = throw IOException("disk full")
+        }
+        assertEquals(PreferenceSave.Failed, store(failing).clear())
+    }
 }

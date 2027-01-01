@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.eno33.foulee.FouleeApplication
 import com.eno33.foulee.Ports
 import com.eno33.foulee.R
@@ -25,6 +28,7 @@ import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.DayTypesRead
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.PreferencesRead
+import com.eno33.foulee.usecase.ResetFoulee
 
 private enum class Page { List, Goals, Display, Access, About }
 
@@ -33,16 +37,26 @@ private enum class Page { List, Goals, Display, Access, About }
  * It shows no health figure, so the recents thumbnail stays as it is.
  */
 class SettingsActivity : ComponentActivity() {
+    // Outlives the activity: resetting the theme recreates it while the reset runs.
+    private val reset: ResetModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val ports = (application as FouleeApplication).ports
+                ResetModel(ResetFoulee(ports.preferences, ports.goals, ports.asked, ports.theme))
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val ports = (application as FouleeApplication).ports
-        setContent { FouleeTheme { SettingsHost(ports, onClose = ::finish) } }
+        setContent { FouleeTheme { SettingsHost(ports, reset, onClose = ::finish) } }
     }
 }
 
 @Composable
-private fun SettingsHost(ports: Ports, onClose: () -> Unit) {
+private fun SettingsHost(ports: Ports, reset: ResetModel, onClose: () -> Unit) {
     var page by rememberSaveable { mutableStateOf(Page.List) }
     val read by produceState<GoalRead?>(null, ports.goals) { ports.goals.goal.collect { value = it } }
     // Read again on every resume: the grants change in Health Connect, outside the app (ADR 0006).
@@ -62,7 +76,7 @@ private fun SettingsHost(ports: Ports, onClose: () -> Unit) {
         Page.Goals -> GoalsRoute(ports.goals, ports.preferences, onBack = { page = Page.List })
         Page.Display -> DisplayRoute(ports.preferences, ports.theme, onBack = { page = Page.List })
         Page.Access -> AccessRoute(onBack = { page = Page.List })
-        Page.About -> AboutRoute(ports.version.name, onBack = { page = Page.List })
+        Page.About -> AboutRoute(ports.version.name, reset, onReset = onClose, onBack = { page = Page.List })
         Page.List -> SettingsScreen(
             summary, accessSummary, displaySummary, aboutSummary,
             onOpenGoals = { page = Page.Goals }, onOpenDisplay = { page = Page.Display }, onOpenAccess = { page = Page.Access }, onOpenAbout = { page = Page.About }, onClose = onClose,

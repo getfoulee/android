@@ -8,6 +8,9 @@ interface GoalStore {
     val goal: Flow<GoalRead>
 
     suspend fun save(goal: Goal): GoalSave
+
+    /** Forgets the saved goal: the next read is [Goal.Default]. */
+    suspend fun clear(): GoalSave
 }
 
 sealed interface GoalRead {

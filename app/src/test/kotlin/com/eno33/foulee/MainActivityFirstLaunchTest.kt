@@ -11,6 +11,8 @@ import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.FirstLaunchStep
 import com.eno33.foulee.usecase.Preferences
+import com.eno33.foulee.usecase.ResetFoulee
+import com.eno33.foulee.usecase.ResetResult
 import com.eno33.foulee.usecase.Theme
 import java.time.Duration
 import org.junit.After
@@ -69,6 +71,32 @@ class MainActivityFirstLaunchTest {
         tap("Continue")
         assertTrue(app.preferences.current.firstLaunchDone)
         rule.onNodeWithText("Allow access").assertExists()
+    }
+
+    @Test
+    fun aResetShowsTheWelcomeAgain() {
+        launch(done = true)
+        rule.onNodeWithText("Get started").assertDoesNotExist()
+        val reset = ResetFoulee(app.ports.preferences, app.ports.goals, app.ports.asked, app.ports.theme)
+        assertEquals(ResetResult.Done, kotlinx.coroutines.runBlocking { reset.reset() })
+        ShadowLooper.idleMainLooper()
+        rule.waitForIdle()
+        rule.onNodeWithText("Get started").assertExists()
+    }
+
+    @Test
+    fun aResetMakesNoHealthConnectCallWhileTheWelcomeShows() {
+        launch(done = true)
+        val before = app.access.stateCalls
+        val reset = ResetFoulee(app.ports.preferences, app.ports.goals, app.ports.asked, app.ports.theme)
+        kotlinx.coroutines.runBlocking { reset.reset() }
+        ShadowLooper.idleMainLooper()
+        rule.waitForIdle()
+        rule.onNodeWithText("Get started").assertExists()
+        scenario?.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
+        scenario?.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        assertEquals(before, app.access.stateCalls)
     }
 
     @Test

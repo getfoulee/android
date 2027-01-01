@@ -36,6 +36,16 @@ class DataStoreAccessAsked(private val store: DataStore<Preferences>) : AccessAs
         }
     }
 
+    override suspend fun clear(): AskedSave {
+        askedInProcess = false
+        return try {
+            store.edit { it.clear() }
+            AskedSave.Saved
+        } catch (_: IOException) {
+            AskedSave.Failed
+        }
+    }
+
     private companion object {
         val Key = booleanPreferencesKey("dayTypesAsked")
     }

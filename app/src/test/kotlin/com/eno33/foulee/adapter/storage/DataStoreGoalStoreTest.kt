@@ -201,4 +201,21 @@ class DataStoreGoalStoreTest {
         override val data = flow<Preferences> { throw e }
         override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = emptyPreferences()
     }
+
+    @Test
+    fun `clear gives the default goal back`() = runBlocking {
+        val store = DataStoreGoalStore(dataStore())
+        store.save(weekend())
+        assertEquals(GoalSave.Saved, store.clear())
+        assertEquals(GoalRead.Read(Goal.Default), store.goal.first())
+    }
+
+    @Test
+    fun `a clear failure gives Failed`() = runBlocking {
+        val failing = object : DataStore<Preferences> {
+            override val data = flow<Preferences> { emit(emptyPreferences()) }
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = throw IOException("disk full")
+        }
+        assertEquals(GoalSave.Failed, DataStoreGoalStore(failing).clear())
+    }
 }

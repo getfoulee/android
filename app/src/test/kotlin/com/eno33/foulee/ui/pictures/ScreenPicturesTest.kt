@@ -5,12 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.FakeGoalStore
 import com.eno33.foulee.R
@@ -164,11 +166,27 @@ class ScreenPicturesTest {
     }
 
     @Test
-    fun reglageApropos() = picture("ReglageApropos", 620) {
+    fun reglageApropos() = picture("ReglageApropos", 740) {
         com.eno33.foulee.ui.settings.AboutPage(
             "0.1.0", com.eno33.foulee.ui.settings.appLinks(java.util.Locale.FRENCH),
-            onCopyVersion = {}, onOpenLink = {}, onBack = {},
+            onCopyVersion = {}, onOpenLink = {}, confirming = false, failure = null, onAskReset = {}, onCancelReset = {}, onConfirmReset = {}, onBack = {},
         )
+    }
+
+    @Test
+    fun reinitialiser() = picture("Reinitialiser", 1184) {
+        // A dialog is a window the capture does not see: the page, the scrim of the drawing, then the dialog card.
+        Box(Modifier.fillMaxSize()) {
+            com.eno33.foulee.ui.settings.AboutPage(
+                "0.1.0", com.eno33.foulee.ui.settings.appLinks(java.util.Locale.FRENCH),
+                onCopyVersion = {}, onOpenLink = {}, confirming = false, failure = null,
+                onAskReset = {}, onCancelReset = {}, onConfirmReset = {}, onBack = {},
+            )
+            Box(Modifier.fillMaxSize().background(Color(0xFF241731).copy(alpha = 0.45f)))
+            Box(Modifier.padding(start = 32.dp, end = 32.dp, top = 330.dp)) {
+                com.eno33.foulee.ui.settings.ResetDialogBody(onCancel = {}, onConfirm = {})
+            }
+        }
     }
 
     @Test

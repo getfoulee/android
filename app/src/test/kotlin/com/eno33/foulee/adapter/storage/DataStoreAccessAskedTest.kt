@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -80,5 +81,20 @@ class DataStoreAccessAskedTest {
         assertEquals(AskedSave.Failed, store.markAsked())
         assertEquals(AskedRead.Read(true), store.asked())
         assertEquals(AskedRead.Read(false), DataStoreAccessAsked(failing(write = IOException("disk full"))).asked())
+    }
+
+    @Test
+    fun `clear forgets the flag, also in the process`() = runBlocking {
+        val raw = dataStore()
+        val store = DataStoreAccessAsked(raw)
+        store.markAsked()
+        assertEquals(AskedSave.Saved, store.clear())
+        assertEquals(AskedRead.Read(false), store.asked())
+        assertEquals(emptyPreferences(), raw.data.first())
+    }
+
+    @Test
+    fun `a clear failure gives Failed`() = runBlocking {
+        assertEquals(AskedSave.Failed, DataStoreAccessAsked(failing(write = IOException("disk full"))).clear())
     }
 }

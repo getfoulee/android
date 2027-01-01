@@ -6,6 +6,9 @@ interface AccessAsked {
     suspend fun asked(): AskedRead
 
     suspend fun markAsked(): AskedSave
+
+    /** Forgets the flag, as on a new install. */
+    suspend fun clear(): AskedSave
 }
 
 sealed interface AskedRead {

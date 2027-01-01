@@ -203,6 +203,14 @@
     <string name="about_source">Code source</string>
     <string name="about_copy_version">Copier la version</string>
     <string name="about_opens_in_browser">S’ouvre dans le navigateur</string>
+    <string name="reset_title">Réinitialiser Foulée</string>
+    <string name="reset_summary">Remet les réglages par défaut</string>
+    <string name="reset_footer">Tes données Santé Connect ne sont pas touchées.</string>
+    <string name="reset_dialog_title">Réinitialiser Foulée&#160;?</string>
+    <string name="reset_dialog_message">Tes réglages reviennent à zéro. Tes données Santé Connect restent intactes.</string>
+    <string name="reset_cancel">Annuler</string>
+    <string name="reset_confirm">Réinitialiser</string>
+    <string name="reset_failed">La réinitialisation n’a pas abouti. Réessaie.</string>
     <string name="display_title">Affichage</string>
     <string name="display_theme_title">Thème</string>
     <string name="display_theme_light">Clair</string>

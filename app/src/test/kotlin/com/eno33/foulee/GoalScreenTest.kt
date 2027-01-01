@@ -387,6 +387,8 @@ class GoalScreenTest {
             override val goal: Flow<GoalRead> = flowOf(GoalRead.Read(Goal.Default))
 
             override suspend fun save(goal: Goal) = GoalSave.Saved
+
+            override suspend fun clear() = GoalSave.Saved
         })
         moveTo(25f)
         assertMinutes(25)

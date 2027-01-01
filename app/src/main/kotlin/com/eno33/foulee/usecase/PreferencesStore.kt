@@ -43,4 +43,7 @@ interface PreferencesStore {
     suspend fun finishFirstLaunch(): PreferenceSave
 
     suspend fun saveWhatsNewSeen(version: AppVersion): PreferenceSave
+
+    /** Removes every M4 preference of the own file; the goal and access files belong to their stores. */
+    suspend fun clear(): PreferenceSave
 }

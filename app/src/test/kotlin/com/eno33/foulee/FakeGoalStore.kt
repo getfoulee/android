@@ -38,6 +38,12 @@ class FakeGoalStore(initial: Goal = Goal.Default) : GoalStore {
         failingSaves = true
     }
 
+    override suspend fun clear(): GoalSave {
+        if (failingSaves) return GoalSave.Failed
+        state.value = GoalRead.Read(Goal.Default)
+        return GoalSave.Saved
+    }
+
     override suspend fun save(goal: Goal): GoalSave {
         if (failingSaves) return GoalSave.Failed
         state.value = GoalRead.Read(goal)

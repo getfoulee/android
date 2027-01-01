@@ -21,6 +21,22 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
+import com.eno33.foulee.FakeAppTheme
+import com.eno33.foulee.FakeAsked
+import com.eno33.foulee.FakeGoalStore
+import com.eno33.foulee.FakePreferencesStore
+import com.eno33.foulee.domain.FavoriteSports
+import com.eno33.foulee.domain.Goal
+import com.eno33.foulee.domain.Sport
+import com.eno33.foulee.usecase.FirstLaunchStep
+import com.eno33.foulee.usecase.Preferences
+import com.eno33.foulee.usecase.ResetFoulee
+import com.eno33.foulee.usecase.Theme
+import java.time.DayOfWeek
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import com.eno33.foulee.usecase.AskedRead
+import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
@@ -42,13 +58,20 @@ class AboutPageTest {
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
     private var backs = 0
+    private var resets = 0
+    private val goals = FakeGoalStore(Goal(60, setOf(DayOfWeek.MONDAY), Goal.Default.steps))
+    private val asked = FakeAsked()
+    private val theme = FakeAppTheme()
+    private val preferences = FakePreferencesStore(Preferences(FavoriteSports.of(setOf(Sport.Running)), Theme.Dark, FirstLaunchStep.Goal, true, null))
+    private val reset = ResetFoulee(preferences, goals, asked, theme)
+    private val model = ResetModel(reset)
 
     private fun show(largestFont: Boolean = false) {
         rule.runOnUiThread {
             rule.activity.setContent {
                 FouleeTheme {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, if (largestFont) 2f else 1f)) {
-                        AboutRoute("0.1.0", onBack = { backs++ })
+                        AboutRoute("0.1.0", model, onReset = { resets++ }, onBack = { backs++ })
                     }
                 }
             }
@@ -124,5 +147,51 @@ class AboutPageTest {
     fun `largest font scale cuts no text`() {
         show(largestFont = true)
         rule.assertNoTextCut()
+    }
+
+    @Test
+    fun `the reset card names what it does and what it spares`() {
+        show()
+        rule.onNodeWithText("Reset Foulée").assertExists()
+        rule.onNodeWithText("Puts the settings back to their defaults").assertExists()
+        rule.onNodeWithText("Your Health Connect data is not touched.").assertExists()
+        rule.onNodeWithText("Reset Foulée?").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the dialog has a heading title and Cancel clears nothing`() {
+        show()
+        rule.onNodeWithText("Reset Foulée").performClick()
+        rule.onNode(isHeading() and hasText("Reset Foulée?")).assertExists()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.onNodeWithText("Reset Foulée?").assertDoesNotExist()
+        assertEquals(true, preferences.current.firstLaunchDone)
+        assertEquals(60, (runBlocking { goals.goal.first() } as GoalRead.Read).goal.minutes)
+        assertEquals(0, resets)
+    }
+
+    @Test
+    fun `Reset puts every setting back, applies the system theme and hands over`() {
+        show()
+        rule.onNodeWithText("Reset Foulée").performClick()
+        rule.onNode(hasText("Reset") and hasClickAction()).performClick()
+        rule.waitForIdle()
+        assertEquals(Preferences(FavoriteSports.Default, Theme.System, FirstLaunchStep.Welcome, false, null), preferences.current)
+        assertEquals(Goal.Default, (runBlocking { goals.goal.first() } as GoalRead.Read).goal)
+        assertEquals(AskedRead.Read(false), runBlocking { asked.asked() })
+        assertEquals(listOf(Theme.System), theme.applied)
+        assertEquals(1, resets)
+    }
+
+    @Test
+    fun `a failed reset says so and does not hand over`() {
+        preferences.failSaves()
+        show()
+        rule.onNodeWithText("Reset Foulée").performClick()
+        rule.onNode(hasText("Reset") and hasClickAction()).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("The reset did not finish", substring = true).assertExists()
+        assertEquals(0, resets)
+        assertEquals(true, preferences.current.firstLaunchDone)
     }
 }
