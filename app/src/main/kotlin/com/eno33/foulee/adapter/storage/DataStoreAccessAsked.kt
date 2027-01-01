@@ -44,5 +44,4 @@ class DataStoreAccessAsked(private val store: DataStore<Preferences>) : AccessAs
             AskedSave.Failed
         }
     }
-
 }

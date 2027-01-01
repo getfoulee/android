@@ -93,6 +93,5 @@ class DataStorePreferencesStore(
         val StepKey = stringPreferencesKey("firstLaunchStep")
         val Done = booleanPreferencesKey("firstLaunchDone")
         val WhatsNew = stringPreferencesKey("whatsNewLastSeen")
-
     }
 }

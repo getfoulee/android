@@ -30,7 +30,7 @@ class DataStoreGoalStore(private val store: DataStore<Preferences>) : GoalStore 
 
     override suspend fun save(goal: Goal): GoalSave = try {
         store.edit {
-            it[Minutes] = goal.minutes
+            it[GoalMinutesKey] = goal.minutes
             it[StepsKey] = goal.steps.count
             it[Days] = goal.activeDays.fold(0) { mask, day -> mask or (1 shl day.ordinal) }
         }
@@ -47,7 +47,7 @@ class DataStoreGoalStore(private val store: DataStore<Preferences>) : GoalStore 
     }
 
     private fun toGoal(prefs: Preferences): Goal {
-        val minutes = prefs[Minutes]
+        val minutes = prefs[GoalMinutesKey]
         val mask = prefs[Days]
         if (minutes == null || minutes !in Goal.MinuteChoices || mask == null || mask !in 1..127) return Goal.Default
         // A missing or invalid steps key (an M2 install) must not reset the stored minutes and days.
@@ -56,7 +56,6 @@ class DataStoreGoalStore(private val store: DataStore<Preferences>) : GoalStore 
     }
 
     private companion object {
-        val Minutes = GoalMinutesKey
         val Days = intPreferencesKey("days")
         val StepsKey = intPreferencesKey("steps")
     }
