@@ -1,8 +1,7 @@
 package com.eno33.foulee.ui.firstlaunch
 
+import com.eno33.foulee.WithFontScale
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getBoundsInRoot
@@ -16,7 +15,6 @@ import androidx.compose.ui.test.assertTextEquals
 
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.ui.PrivacyActivity
@@ -42,10 +40,9 @@ class WelcomeStepTest {
 
     private var starts = 0
 
-    private fun show(fontScale: Float = 1f) = rule.runOnUiThread {
+    private fun show(fontScale: Float? = null) = rule.runOnUiThread {
         rule.activity.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            WithFontScale(fontScale) {
                 FouleeTheme { WelcomeStep(onStart = { starts++ }) }
             }
         }

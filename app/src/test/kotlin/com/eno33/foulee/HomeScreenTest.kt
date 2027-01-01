@@ -12,9 +12,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Distance
@@ -57,8 +54,7 @@ class HomeScreenTest {
 
     private fun show(result: TodayResult?, fontScale: Float? = null, canOpenSettings: Boolean = true) = rule.runOnUiThread {
         rule.activity.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale ?: density.fontScale)) {
+            WithFontScale(fontScale) {
                 FouleeTheme {
                     if (result == null) HomeLoading() else HomeScreen(
                         result, today, zone,

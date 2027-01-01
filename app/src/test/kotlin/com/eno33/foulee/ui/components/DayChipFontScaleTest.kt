@@ -1,15 +1,13 @@
 package com.eno33.foulee.ui.components
 
+import com.eno33.foulee.WithFontScale
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.ui.PrivacyActivity
@@ -32,8 +30,7 @@ class DayChipFontScaleTest {
     private fun show(content: @Composable () -> Unit) {
         rule.runOnUiThread {
             rule.activity.setContent {
-                val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, FONT_SCALE)) {
+                WithFontScale(FONT_SCALE) {
                     // 412 dp screen minus 2 x 20 dp gutter.
                     FouleeTheme { Row(Modifier.width(372.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { content() } }
                 }

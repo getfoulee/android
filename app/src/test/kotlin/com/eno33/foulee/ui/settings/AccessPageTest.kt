@@ -1,10 +1,9 @@
 package com.eno33.foulee.ui.settings
 
+import com.eno33.foulee.WithFontScale
 import android.content.ComponentName
 import android.content.Intent
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -12,7 +11,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.Density
 import androidx.health.connect.client.HealthConnectClient
 import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.ui.PrivacyActivity
@@ -40,7 +38,7 @@ class AccessPageTest {
         rule.runOnUiThread {
             rule.activity.setContent {
                 FouleeTheme {
-                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, if (largestFont) 2f else 1f)) {
+                    WithFontScale(if (largestFont) 2f else 1f) {
                         AccessRoute(onBack = { backs++ })
                     }
                 }

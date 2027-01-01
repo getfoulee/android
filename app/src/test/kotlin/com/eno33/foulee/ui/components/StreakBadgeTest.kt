@@ -1,13 +1,11 @@
 package com.eno33.foulee.ui.components
 
+import com.eno33.foulee.WithFontScale
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.ui.PrivacyActivity
@@ -32,8 +30,7 @@ class StreakBadgeTest {
     fun `streak badge stays on one line at font scale 2 in a narrow box`() {
         rule.runOnUiThread {
             rule.activity.setContent {
-                val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                WithFontScale(2f) {
                     FouleeTheme { Box(Modifier.width(100.dp)) { StreakBadge("30+ j", "30 jours") } }
                 }
             }

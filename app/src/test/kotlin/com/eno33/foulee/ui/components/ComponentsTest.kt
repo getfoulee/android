@@ -1,5 +1,6 @@
 package com.eno33.foulee.ui.components
 
+import com.eno33.foulee.WithFontScale
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -14,7 +15,6 @@ import androidx.compose.ui.test.onRoot
 import org.robolectric.annotation.GraphicsMode
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.TextLayoutResult
@@ -30,7 +30,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -54,13 +53,10 @@ class ComponentsTest {
     @get:Rule
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
-    private fun show(fontScale: Float = 1f, content: @Composable () -> Unit) {
+    private fun show(fontScale: Float? = null, content: @Composable () -> Unit) {
         rule.runOnUiThread {
             rule.activity.setContent {
-                val density = LocalDensity.current
-                androidx.compose.runtime.CompositionLocalProvider(
-                    LocalDensity provides Density(density.density, fontScale),
-                ) { FouleeTheme { Box(Modifier.width(412.dp)) { content() } } }
+                WithFontScale(fontScale) { FouleeTheme { Box(Modifier.width(412.dp)) { content() } } }
             }
         }
     }

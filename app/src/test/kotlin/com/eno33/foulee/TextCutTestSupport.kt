@@ -67,16 +67,3 @@ private fun assertInsideAncestors(text: String, start: LayoutInfo, scrolled: Lis
         child = parent
     }
 }
-
-/** The vertical scroll viewport of a first-launch page. */
-fun ComposeTestRule.scrollViewport(): SemanticsNodeInteraction =
-    onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-
-/** Scrolls the viewport to half of its range, where only a gap outside the scroll is still visible. */
-fun ComposeTestRule.scrollViewportToMiddle() {
-    val viewport = scrollViewport()
-    val max = viewport.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue()
-    assertTrue("content must overflow for this guard to mean anything", max > 0f)
-    viewport.performSemanticsAction(SemanticsActions.ScrollBy) { check(it(0f, max / 2)) }
-    waitForIdle()
-}
