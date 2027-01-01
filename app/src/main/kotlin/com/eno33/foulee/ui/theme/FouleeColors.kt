@@ -35,6 +35,8 @@ data class FouleeColors(
     val outline: Color,
     /** Unselected goal chip outline: light from `Objectif.html`; dark is iOS `FouleeColor.hairline` (gray at 25 %), no drawing. */
     val goalOutline: Color,
+    /** Step dots still ahead: `ChoixSports.html` in light; dark is the quiet control, as iOS `controlFill`. */
+    val stepAhead: Color,
     val heroCard: Color,
     val heroTrack: Color,
     val highlight: Color,
@@ -73,6 +75,7 @@ val LightColors = FouleeColors(
     track = Color(0xFFE9E1DC),
     outline = Color(0xFFB5ADB4),
     goalOutline = Color(0xFFC9C1C6),
+    stepAhead = Color(0xFFD9D0C7),
     heroCard = Color(0xFF241731),
     heroTrack = Color(0xFF48374E),
     highlight = Color(0xFFFFE67B),
@@ -105,6 +108,7 @@ val DarkColors = LightColors.copy(
     track = Color(0xFF40354A),
     outline = Color(0xFF6B5F76),
     goalOutline = Color(0x408E8E93),
+    stepAhead = Color(0xFF33273F),
     distanceGlyph = Color(0xFF4DA3FF),
     caloriesGlyph = Color(0xFFFF9F0A),
 )

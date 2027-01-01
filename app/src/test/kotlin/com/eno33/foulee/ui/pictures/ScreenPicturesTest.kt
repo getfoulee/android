@@ -27,6 +27,8 @@ import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.GoalScreen
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.ui.firstlaunch.WelcomeStep
+import com.eno33.foulee.ui.firstlaunch.SportsStep
+import com.eno33.foulee.domain.FavoriteSports
 import com.eno33.foulee.ui.components.CardSection
 import com.eno33.foulee.ui.components.DayChip
 import com.eno33.foulee.ui.components.DayChipStyle
@@ -122,6 +124,11 @@ class ScreenPicturesTest {
 
     @Test
     fun bienvenue() = picture("Bienvenue", 915) { WelcomeStep(onStart = {}) }
+
+    @Test
+    fun choixSports() = picture("ChoixSports", 1000) {
+        SportsStep(FavoriteSports.of(setOf(Sport.Walking, Sport.Running, Sport.Hiking)), onToggle = {}, onContinue = {})
+    }
 
     @Test
     fun acces() = picture("Acces", 915) {

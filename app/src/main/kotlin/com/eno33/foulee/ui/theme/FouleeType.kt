@@ -28,6 +28,8 @@ data class FouleeType(
     val welcomeTitle: TextStyle = style(44.sp, 52.sp, FontWeight.Bold).copy(letterSpacing = (-1).sp),
     /** Line under the welcome title, iOS `FouleeFont.lead`. */
     val lead: TextStyle = style(20.sp, 25.sp, FontWeight.Normal),
+    /** Line under the sports title: body size with the 24 sp line of `ChoixSports.html`. */
+    val sportsLine: TextStyle = style(17.sp, 24.sp, FontWeight.Normal),
     val largeTitle: TextStyle = style(34.sp, 41.sp, FontWeight.Bold),
     val title1: TextStyle = style(28.sp, 34.sp, FontWeight.Bold),
     val title2: TextStyle = style(22.sp, 28.sp, FontWeight.Bold),
