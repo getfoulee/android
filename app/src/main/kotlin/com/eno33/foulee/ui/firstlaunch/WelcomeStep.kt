@@ -44,15 +44,16 @@ fun WelcomeStep(onStart: () -> Unit) {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight)
-                    .padding(start = space.onboardingGutter, end = space.onboardingGutter, top = space.onboardingTop, bottom = space.onboardingBottom),
+                    .padding(start = space.onboardingGutter, end = space.onboardingGutter, top = space.welcomeTop, bottom = space.onboardingBottom),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Spacer(Modifier.weight(1f))
+                Spacer(Modifier.height(space.welcomeColumnGap))
                 AppMark(Modifier)
                 Spacer(Modifier.height(space.welcomeGap))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(space.tightGap)) {
                     Text(
-                        stringResource(R.string.welcome_title), style = FouleeTheme.type.welcomeTitle,
+                        stringResource(R.string.app_name), style = FouleeTheme.type.welcomeTitle, textAlign = TextAlign.Center,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(

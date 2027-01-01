@@ -156,7 +156,6 @@
     </plurals>
     <string name="home_spoken_left">Encore %1$s d’activité</string>
     <string name="home_spoken_reached_line">Bravo, %1$s d’activité</string>
-    <string name="welcome_title">Foulée</string>
     <string name="welcome_line">Bouge un peu,\nchaque jour.</string>
     <string name="welcome_row_sports">Chaque sport compte pour tes jours d’affilée</string>
     <string name="welcome_row_record">Ton téléphone ou ta montre enregistre tes séances</string>
