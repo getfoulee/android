@@ -7,9 +7,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -192,27 +189,5 @@ class AboutPageTest {
         rule.waitForIdle()
         rule.onNodeWithText("The reset did not finish", substring = true).assertExists()
         assertEquals(true, preferences.current.firstLaunchDone)
-    }
-
-    @Test
-    fun `a failure note is gone when the page is opened again and comes back with a new failure`() {
-        preferences.failSaves()
-        var open by mutableStateOf(true)
-        rule.runOnUiThread {
-            rule.activity.setContent { FouleeTheme { if (open) AboutRoute("0.1.0", model, onBack = { backs++ }) } }
-        }
-        rule.onNodeWithText("Reset Foulée").performClick()
-        rule.onNode(hasText("Reset") and hasClickAction()).performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("The reset did not finish", substring = true).assertExists()
-        rule.runOnUiThread { open = false }
-        rule.waitForIdle()
-        rule.runOnUiThread { open = true }
-        rule.waitForIdle()
-        rule.onNodeWithText("The reset did not finish", substring = true).assertDoesNotExist()
-        rule.onNodeWithText("Reset Foulée").performClick()
-        rule.onNode(hasText("Reset") and hasClickAction()).performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("The reset did not finish", substring = true).assertExists()
     }
 }

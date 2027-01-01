@@ -78,10 +78,10 @@ private fun SettingsHost(ports: Ports, reset: ResetModel, onClose: () -> Unit) {
         Page.Goals -> GoalsRoute(ports.goals, ports.preferences, onBack = { page = Page.List })
         Page.Display -> DisplayRoute(ports.preferences, ports.theme, onBack = { page = Page.List })
         Page.Access -> AccessRoute(onBack = { page = Page.List })
-        Page.About -> AboutRoute(ports.version.name, reset, onBack = { page = Page.List })
+        Page.About -> AboutRoute(ports.version.name, reset, onBack = { reset.dismissFailure(); page = Page.List })
         Page.List -> SettingsScreen(
             summary, accessSummary, displaySummary, aboutSummary,
-            onOpenGoals = { page = Page.Goals }, onOpenDisplay = { page = Page.Display }, onOpenAccess = { page = Page.Access }, onOpenAbout = { page = Page.About }, onClose = onClose,
+            onOpenGoals = { page = Page.Goals }, onOpenDisplay = { page = Page.Display }, onOpenAccess = { page = Page.Access }, onOpenAbout = { reset.dismissFailure(); page = Page.About }, onClose = onClose,
         )
     }
 }

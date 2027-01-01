@@ -23,7 +23,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -72,6 +71,6 @@ class ResetModelTest {
         model.start()
         dispatcher.scheduler.runCurrent()
         assertEquals(1, model.failures)
-        assertTrue(!model.done)
+        assertFalse(model.done)
     }
 }
