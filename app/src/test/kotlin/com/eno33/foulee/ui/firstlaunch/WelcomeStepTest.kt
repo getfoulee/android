@@ -9,6 +9,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -97,6 +98,15 @@ class WelcomeStepTest {
     fun `at font scale 2 nothing is cut and the button is reachable`() {
         show(fontScale = 2f)
         rule.assertNoTextCut(expected = french.size)
-        rule.onNodeWithText("Commencer").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Commencer").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w412dp-h600dp-notnight-mdpi")
+    fun `at font scale 2 in a short window the button is in view without scrolling`() {
+        show(fontScale = 2f)
+        val root = rule.onRoot().getBoundsInRoot()
+        val pill = rule.onNodeWithText("Commencer").getBoundsInRoot()
+        assertTrue("pill $pill root $root", pill.bottom <= root.bottom && pill.bottom - pill.top >= 48.dp)
     }
 }
