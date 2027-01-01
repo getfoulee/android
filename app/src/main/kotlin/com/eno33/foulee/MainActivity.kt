@@ -6,7 +6,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import android.os.SystemClock
+import com.eno33.foulee.ui.firstlaunch.FirstLaunchFlow
+import com.eno33.foulee.usecase.Entry
+import com.eno33.foulee.usecase.FirstLaunch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.health.connect.client.HealthConnectClient
@@ -51,6 +59,8 @@ class MainActivity : ComponentActivity() {
     private var whatsNew by mutableStateOf<Release<Note>?>(null)
     private var whatsNewChecked = false
     private var settingsOpening = false
+    private val entry = MutableStateFlow<Entry>(Entry.Loading)
+    private val firstLaunch by lazy { FirstLaunch(ports.preferences, SystemClock::elapsedRealtime) }
     private val settingsIntent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,7 +70,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Today's minutes and the streak are health data: keep them out of the recent-apps thumbnail.
         setRecentsScreenshotEnabled(false)
+        lifecycleScope.launch { firstLaunch.entry.collect { entry.value = it } }
         lifecycleScope.launch {
+            // No Health Connect read, and no sheet, until the first launch is over.
+            entry.first { it is Entry.App || it is Entry.Failed }
             // Resuming restarts the flow, so it also refreshes the sessions; a save while resumed refreshes at once.
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 combine(ports.goals.goal, localDays(ports.clock), retries) { goal, day, _ -> goal to day }
@@ -87,7 +100,11 @@ class MainActivity : ComponentActivity() {
                         startActivity(Intent(this, SettingsActivity::class.java))
                     }
                 }
-                when (val access = state) {
+                val shownEntry by entry.collectAsState()
+                when (val now = shownEntry) {
+                    Entry.Loading -> Surface(Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {}
+                    is Entry.FirstLaunch -> FirstLaunchFlow(now, firstLaunch, ports.goals)
+                    Entry.App, Entry.Failed -> when (val access = state) {
                     null, AccessState.Granted -> {
                         // Today and the zone come from the LocalDay of the figures: while loading there is none.
                         val shown = home
@@ -112,6 +129,7 @@ class MainActivity : ComponentActivity() {
                     }
                     AccessState.Missing, AccessState.DayTypesNotAsked, AccessState.Unavailable, AccessState.Failed ->
                         AccessScreen(access, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = { retries.value++ }, canOpenSettings = canOpenSettings)
+                    }
                 }
             }
         }
