@@ -65,7 +65,7 @@ class ValueSliderTest {
                     Box(Modifier.width(372.dp)) {
                         ValueSlider(
                             value = shown, choices = choices, unitText = unitText,
-                            label = "Objectif", minLabel = "10 min", maxLabel = "60 min", color = Color.Red,
+                            label = "Objectif", style = ValueSliderStyle.Centered("10 min", "60 min"), color = Color.Red,
                             onChange = { calls += it; if (applyChange) shown = it }, enabled = enabled, figureText = figureText,
                         )
                     }

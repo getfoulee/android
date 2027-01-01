@@ -47,6 +47,7 @@ import com.eno33.foulee.ui.components.RoundButton
 import com.eno33.foulee.ui.components.SecondaryPill
 import com.eno33.foulee.ui.components.StreakBadge
 import com.eno33.foulee.ui.components.ValueSlider
+import com.eno33.foulee.ui.components.ValueSliderStyle
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.GoalSave
@@ -279,7 +280,7 @@ class ScreenPicturesTest {
             CardSection(title = null, footer = null) {
                 ValueSlider(
                     value = 30, choices = Goal.MinuteChoices, unitText = "minutes",
-                    label = "Objectif quotidien", minLabel = "10 min", maxLabel = "60 min", color = FouleeTheme.colors.minutes, onChange = {}, enabled = true,
+                    label = "Objectif quotidien", style = ValueSliderStyle.Centered("10 min", "60 min"), color = FouleeTheme.colors.minutes, onChange = {}, enabled = true,
                 )
             }
         }

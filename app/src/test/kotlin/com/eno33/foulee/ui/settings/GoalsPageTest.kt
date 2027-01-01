@@ -419,7 +419,7 @@ class GoalsPageTest {
     fun `sliders read their value`() {
         show()
         val state = rule.onNode(slider("Activity goal")).fetchSemanticsNode().config[SemanticsProperties.StateDescription]
-        assertEquals("20 min", state)
+        assertEquals("20 minutes", state)
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllSliders() =

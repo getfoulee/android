@@ -37,13 +37,16 @@ private val COMPACT_THUMB_SIZE = 28.dp
 private val COMPACT_THUMB_SHADOW = 3.dp
 
 /** [Centered]: the goal screen, `Objectif.png`. [Compact]: the Settings goals page, `ReglageObjectifs.png`: the value at the start in [color], a white thumb with a shadow, no end labels. */
-enum class ValueSliderStyle { Centered, Compact }
+sealed interface ValueSliderStyle {
+    data class Centered(val minLabel: String, val maxLabel: String) : ValueSliderStyle
+    data object Compact : ValueSliderStyle
+}
 
 /**
  * The value under the thumb, big, with its [unitText], then a slider that snaps to [choices], then the labels of both ends,
  * as the activity card of `design/screens/Objectif.png`. [label] names the slider for TalkBack; the figure and the end labels are hidden from it, the slider says them. [onChange] gets a value of [choices] only, once when the thumb is released (or a step is taken), and only
  * when it differs from [value]. [figureText] writes a figure for the eyes and for TalkBack. Keyboard and TalkBack step by one choice and read `figure unitText`.
- * [style] picks the drawing; [minLabel] and [maxLabel] show in [ValueSliderStyle.Centered] only. [choices] must be ascending with two values or more and [value] one of them (checked).
+ * [style] picks the drawing and carries the end labels of [ValueSliderStyle.Centered]. TalkBack reads [spokenUnit] after the figure. [choices] must be ascending with two values or more and [value] one of them (checked).
  */
 @Composable
 fun ValueSlider(
@@ -53,12 +56,11 @@ fun ValueSlider(
     unitText: String,
     color: Color,
     onChange: (Int) -> Unit,
+    style: ValueSliderStyle,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    minLabel: String = "",
-    maxLabel: String = "",
     figureText: (Int) -> String = { "$it" },
-    style: ValueSliderStyle = ValueSliderStyle.Centered,
+    spokenUnit: String = unitText,
 ) {
     val colors = FouleeTheme.colors
     val sliderColors = SliderDefaults.colors(
@@ -78,16 +80,15 @@ fun ValueSlider(
     val figure = snap(state.value)
     val shownFigure = figureText(figure)
     Column(modifier.fillMaxWidth()) {
-        if (style == ValueSliderStyle.Compact) {
-            Text(
+        when (style) {
+            ValueSliderStyle.Compact -> Text(
                 "$shownFigure $unitText",
                 style = FouleeTheme.type.title3,
                 color = color,
                 maxLines = 1,
                 modifier = Modifier.semantics { hideFromAccessibility() }.padding(bottom = 8.dp),
             )
-        } else {
-            Row(Modifier.align(Alignment.CenterHorizontally).semantics { hideFromAccessibility() }.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            is ValueSliderStyle.Centered -> Row(Modifier.align(Alignment.CenterHorizontally).semantics { hideFromAccessibility() }.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(shownFigure, style = FouleeTheme.type.displayGoal, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
                 Text(
                     unitText,
@@ -106,17 +107,16 @@ fun ValueSlider(
                 state.value = value.toFloat()
                 if (next != value) onChange(next)
             },
-            modifier = Modifier.fillMaxWidth().then(if (style == ValueSliderStyle.Compact) Modifier.overhang(COMPACT_THUMB_SIZE) else Modifier).semantics {
+            modifier = Modifier.fillMaxWidth().then(when (style) { ValueSliderStyle.Compact -> Modifier.overhang(COMPACT_THUMB_SIZE); is ValueSliderStyle.Centered -> Modifier }).semantics {
                 contentDescription = label
-                stateDescription = "$shownFigure $unitText"
+                stateDescription = "$shownFigure $spokenUnit"
             },
             enabled = enabled,
             colors = sliderColors,
             thumb = {
-                if (style == ValueSliderStyle.Compact) {
-                    Box(Modifier.size(COMPACT_THUMB_SIZE).shadow(COMPACT_THUMB_SHADOW, CircleShape).background(colors.sliderThumb, CircleShape))
-                } else {
-                    Box(Modifier.size(THUMB_SIZE).background(color, CircleShape))
+                when (style) {
+                    ValueSliderStyle.Compact -> Box(Modifier.size(COMPACT_THUMB_SIZE).shadow(COMPACT_THUMB_SHADOW, CircleShape).background(colors.sliderThumb, CircleShape))
+                    is ValueSliderStyle.Centered -> Box(Modifier.size(THUMB_SIZE).background(color, CircleShape))
                 }
             },
             track = { state: SliderState ->
@@ -132,10 +132,11 @@ fun ValueSlider(
                 )
             },
         )
-        if (style == ValueSliderStyle.Centered) {
-            Row(Modifier.fillMaxWidth().semantics { hideFromAccessibility() }, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(minLabel, style = FouleeTheme.type.caption, color = colors.secondaryText)
-                Text(maxLabel, style = FouleeTheme.type.caption, color = colors.secondaryText)
+        when (style) {
+            ValueSliderStyle.Compact -> Unit
+            is ValueSliderStyle.Centered -> Row(Modifier.fillMaxWidth().semantics { hideFromAccessibility() }, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(style.minLabel, style = FouleeTheme.type.caption, color = colors.secondaryText)
+                Text(style.maxLabel, style = FouleeTheme.type.caption, color = colors.secondaryText)
             }
         }
     }
