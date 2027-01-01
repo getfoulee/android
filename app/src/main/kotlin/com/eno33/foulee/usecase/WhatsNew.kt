@@ -1,0 +1,26 @@
+package com.eno33.foulee.usecase
+
+import com.eno33.foulee.domain.AppVersion
+import com.eno33.foulee.domain.Release
+import com.eno33.foulee.domain.toShow
+import kotlinx.coroutines.flow.first
+
+/** Decides whether the "Nouveautés" sheet is due at the home's opening (iOS `WhatsNewStore`). */
+class WhatsNew<T>(
+    private val store: PreferencesStore,
+    private val releases: List<Release<T>>,
+    private val current: AppVersion,
+) {
+    /** The release to show now, or null. Nothing to show marks [current] as seen at once. */
+    suspend fun pending(): Release<T>? {
+        val read = store.preferences.first()
+        if (read !is PreferencesRead.Read) return null
+        val lastSeen = read.preferences.whatsNewLastSeen
+        if (lastSeen == current) return null
+        val release = releases.toShow(current, lastSeen)
+        if (release == null) store.saveWhatsNewSeen(current)
+        return release
+    }
+
+    suspend fun markSeen(): PreferenceSave = store.saveWhatsNewSeen(current)
+}
