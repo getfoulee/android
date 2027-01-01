@@ -3,6 +3,19 @@ package com.eno33.foulee.usecase
 /** Whether the app may read exercise sessions. */
 interface AccessCheck {
     suspend fun state(): AccessState
+
+    /** The day types whose read permission is not granted. */
+    suspend fun missingDayTypes(): DayTypesRead
+}
+
+enum class DayType { Exercise, Steps, Distance, Calories }
+
+sealed interface DayTypesRead {
+    data class Read(val missing: Set<DayType>) : DayTypesRead
+
+    data object Unavailable : DayTypesRead
+
+    data object Failed : DayTypesRead
 }
 
 sealed interface AccessState {

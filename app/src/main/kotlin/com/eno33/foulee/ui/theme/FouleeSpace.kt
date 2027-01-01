@@ -49,6 +49,9 @@ data class FouleeSpace(
     /** Streak badge minimum height, `Main.html`. */
     val streakBadge: Dp = 44.dp,
     val rowTextGap: Dp = 2.dp,
+    /** Notice with an action, `ReglageAutorisations.html`: text to pill, and the icon size. */
+    val noticeGap: Dp = 14.dp,
+    val noticeIcon: Dp = 22.dp,
     /** Settings > À propos (`ReglageApropos.html`): between the parts of a row */
     val aboutRowGap: Dp = 12.dp,
     /** Between the rows of the info card, `ReglageApropos.html`. */

@@ -203,4 +203,12 @@
     <string name="about_source">Code source</string>
     <string name="about_copy_version">Copier la version</string>
     <string name="about_opens_in_browser">S’ouvre dans le navigateur</string>
+    <string name="access_title">Autorisations</string>
+    <string name="access_page_health_line">Si un chiffre manque, vérifie l’accès de Foulée dans Santé Connect.</string>
+    <string name="settings_access_all">Tout est autorisé</string>
+    <string name="settings_access_missing">À autoriser&#160;: %1$s</string>
+    <string name="day_type_exercise">Séances</string>
+    <string name="day_type_steps">Pas</string>
+    <string name="day_type_distance">Distance</string>
+    <string name="day_type_calories">Calories</string>
 </resources>

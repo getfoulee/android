@@ -152,7 +152,10 @@ class ScreenPicturesTest {
 
     @Test
     fun reglages() = picture("Reglages", 915) {
-        com.eno33.foulee.ui.settings.SettingsScreen("En semaine · 30 min · 8 000 pas", "Version 0.1.0", onOpenGoals = {}, onOpenAbout = {}, onClose = {})
+        com.eno33.foulee.ui.settings.SettingsScreen(
+            "En semaine · 30 min · 8 000 pas", "À autoriser\u00A0: Pas et Distance", "Version 0.1.0",
+            onOpenGoals = {}, onOpenAccess = {}, onOpenAbout = {}, onClose = {},
+        )
     }
 
     @Test
@@ -161,6 +164,11 @@ class ScreenPicturesTest {
             "0.1.0", com.eno33.foulee.ui.settings.appLinks(java.util.Locale.FRENCH),
             onCopyVersion = {}, onOpenLink = {}, onBack = {},
         )
+    }
+
+    @Test
+    fun reglageAutorisations() = picture("ReglageAutorisations", 915) {
+        com.eno33.foulee.ui.settings.AccessPage(canOpenHealthConnect = true, onOpenHealthConnect = {}, onBack = {})
     }
 
     @Test
