@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.text.TextLayoutResult
 import org.junit.Assert.assertEquals
@@ -64,4 +66,17 @@ private fun assertInsideAncestors(text: String, start: LayoutInfo, scrolled: Lis
         assertTrue("$text cut in width: $left..$right outside 0..${parent.coordinates.size.width}", left >= -1 && right <= parent.coordinates.size.width + 1)
         child = parent
     }
+}
+
+/** The vertical scroll viewport of a first-launch page. */
+fun ComposeTestRule.scrollViewport(): SemanticsNodeInteraction =
+    onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+
+/** Scrolls the viewport to half of its range, where only a gap outside the scroll is still visible. */
+fun ComposeTestRule.scrollViewportToMiddle() {
+    val viewport = scrollViewport()
+    val max = viewport.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue()
+    assertTrue("content must overflow for this guard to mean anything", max > 0f)
+    viewport.performSemanticsAction(SemanticsActions.ScrollBy) { check(it(0f, max / 2)) }
+    waitForIdle()
 }

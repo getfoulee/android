@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.ui.PrivacyActivity
+import com.eno33.foulee.scrollViewport
+import com.eno33.foulee.scrollViewportToMiddle
 import com.eno33.foulee.ui.theme.FouleeTheme
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import org.junit.Assert.assertEquals
@@ -88,7 +90,7 @@ class WelcomeStepTest {
     fun `at font scale 2 in a short window the scrolling viewport keeps a line of body text`() {
         show(fontScale = 2f)
         // One body line: 22 sp at font scale 2.
-        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).assertHeightIsAtLeast(44.dp)
+        rule.scrollViewport().assertHeightIsAtLeast(44.dp)
     }
 
     @Test
@@ -130,5 +132,14 @@ class WelcomeStepTest {
         val root = rule.onRoot().getBoundsInRoot()
         val pill = rule.onNodeWithText("Commencer").getBoundsInRoot()
         assertTrue("pill $pill root $root", pill.bottom <= root.bottom && pill.bottom - pill.top >= 48.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w412dp-h500dp-notnight-mdpi")
+    fun `at font scale 2 the welcome gap stays above the pill when scrolled to the middle`() {
+        show(fontScale = 2f)
+        rule.scrollViewportToMiddle()
+        val gap = rule.onNodeWithText("Commencer").getBoundsInRoot().top - rule.scrollViewport().getBoundsInRoot().bottom
+        assertEquals(32.dp, gap)
     }
 }

@@ -37,7 +37,7 @@ fun WelcomeStep(onStart: () -> Unit) {
     val space = FouleeTheme.space
     Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
         OnboardingPage(
-            top = space.welcomeTop, horizontalAlignment = Alignment.CenterHorizontally,
+            top = space.welcomeTop, gapAbovePills = space.welcomeGap, horizontalAlignment = Alignment.CenterHorizontally,
             pills = { PrimaryPill(stringResource(R.string.welcome_start), onClick = onStart, modifier = Modifier.fillMaxWidth()) },
         ) {
             Spacer(Modifier.weight(1f))
@@ -64,7 +64,6 @@ fun WelcomeStep(onStart: () -> Unit) {
                 WelcomeRow(R.drawable.ic_welcome_record, R.string.welcome_row_record)
                 WelcomeRow(R.drawable.ic_welcome_goal, R.string.welcome_row_goal)
             }
-            Spacer(Modifier.height(space.welcomeGap))
             Spacer(Modifier.weight(1f))
         }
     }
