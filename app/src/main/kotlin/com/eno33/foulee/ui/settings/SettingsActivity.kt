@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalResources
@@ -35,14 +36,12 @@ class SettingsActivity : ComponentActivity() {
 @Composable
 private fun SettingsHost(ports: Ports, onClose: () -> Unit) {
     var page by rememberSaveable { mutableStateOf(Page.List) }
+    val read by produceState<GoalRead?>(null, ports.goals) { ports.goals.goal.collect { value = it } }
+    val resources = LocalResources.current
+    val locale = appLocale()
+    val summary = remember(read, locale) { (read as? GoalRead.Read)?.let { goalsSummary(it.goal, locale, resources) } }
     when (page) {
         Page.Goals -> GoalsRoute(ports.goals, ports.preferences, onBack = { page = Page.List })
-        Page.List -> {
-            val read by produceState<GoalRead?>(null, ports.goals) { ports.goals.goal.collect { value = it } }
-            val resources = LocalResources.current
-            val locale = appLocale()
-            val summary = (read as? GoalRead.Read)?.let { goalsSummary(it.goal, locale, resources) }
-            SettingsScreen(summary, onOpenGoals = { page = Page.Goals }, onClose = onClose)
-        }
+        Page.List -> SettingsScreen(summary, onOpenGoals = { page = Page.Goals }, onClose = onClose)
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.eno33.foulee.TestApplication
@@ -44,13 +45,15 @@ class SettingsActivityTest {
     }
 
     @Test
-    fun `the row shows the goal and the page follows a change`() {
+    fun `the row shows the goal and follows a change made on the goals page`() {
         runBlocking { app.goals.save(Goal(30, DayOfWeek.entries.take(5).toSet())) }
         start()
         rule.onNodeWithText("Weekdays · 30 min · 6,000 steps").assertExists()
-        runBlocking { app.goals.save(Goal(45, setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))) }
-        rule.waitForIdle()
-        rule.onNodeWithText("Weekends · 45 min · 6,000 steps").assertExists()
+        rule.onNodeWithText("Goals", substring = true).performClick()
+        rule.onNodeWithContentDescription("Saturday").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Sunday").performScrollTo().performClick()
+        back()
+        rule.onNodeWithText("Every day · 30 min · 6,000 steps").assertExists()
     }
 
     @Test
