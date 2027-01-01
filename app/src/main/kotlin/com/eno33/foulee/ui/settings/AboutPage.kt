@@ -23,7 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,13 +61,13 @@ private const val LICENCE = "MIT"
  * With no app to show the address, the tap does nothing (no crash). The app opens no connection itself.
  */
 @Composable
-fun AboutRoute(versionName: String, reset: ResetModel, onReset: () -> Unit, onBack: () -> Unit) {
+fun AboutRoute(versionName: String, reset: ResetModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val versionLabel = stringResource(R.string.about_version)
     var confirming by rememberSaveable { mutableStateOf(false) }
     // The open dialog has its own back handling: the window takes the press and dismisses.
     BackHandler(onBack = onBack)
-    LaunchedEffect(reset.done) { if (reset.done) onReset() }
+    DisposableEffect(reset) { onDispose { reset.dismissFailure() } }
     AboutPage(
         versionName = versionName,
         links = appLinks(appLocale()),

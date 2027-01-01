@@ -58,6 +58,8 @@ class SettingsActivity : ComponentActivity() {
 @Composable
 private fun SettingsHost(ports: Ports, reset: ResetModel, onClose: () -> Unit) {
     var page by rememberSaveable { mutableStateOf(Page.List) }
+    // Watched here, not in À propos: the reset may end after the person went back to the list.
+    LaunchedEffect(reset.done) { if (reset.done) onClose() }
     val read by produceState<GoalRead?>(null, ports.goals) { ports.goals.goal.collect { value = it } }
     // Read again on every resume: the grants change in Health Connect, outside the app (ADR 0006).
     var missing by remember { mutableStateOf<DayTypesRead?>(null) }
@@ -76,7 +78,7 @@ private fun SettingsHost(ports: Ports, reset: ResetModel, onClose: () -> Unit) {
         Page.Goals -> GoalsRoute(ports.goals, ports.preferences, onBack = { page = Page.List })
         Page.Display -> DisplayRoute(ports.preferences, ports.theme, onBack = { page = Page.List })
         Page.Access -> AccessRoute(onBack = { page = Page.List })
-        Page.About -> AboutRoute(ports.version.name, reset, onReset = onClose, onBack = { page = Page.List })
+        Page.About -> AboutRoute(ports.version.name, reset, onBack = { page = Page.List })
         Page.List -> SettingsScreen(
             summary, accessSummary, displaySummary, aboutSummary,
             onOpenGoals = { page = Page.Goals }, onOpenDisplay = { page = Page.Display }, onOpenAccess = { page = Page.Access }, onOpenAbout = { page = Page.About }, onClose = onClose,

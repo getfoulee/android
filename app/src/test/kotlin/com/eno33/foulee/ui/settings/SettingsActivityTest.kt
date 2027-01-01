@@ -102,6 +102,21 @@ class SettingsActivityTest {
 
 
     @Test
+    fun `a reset that ends after going back to the list still closes the settings`() {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        app.goals.clearGate = gate
+        start()
+        rule.onNodeWithText("About", substring = true).performScrollTo().performClick()
+        rule.onNodeWithText("Reset Foulée").performScrollTo().performClick()
+        rule.onNode(hasText("Reset") and hasClickAction()).performClick()
+        back()
+        rule.onNodeWithText("Settings").assertExists()
+        gate.complete(Unit)
+        rule.waitForIdle()
+        assertFinishing()
+    }
+
+    @Test
     fun `a reset still closes the settings when the theme change recreates the activity`() {
         start()
         scenario.onActivity { activity -> app.theme.onApply = { activity.recreate() } }
