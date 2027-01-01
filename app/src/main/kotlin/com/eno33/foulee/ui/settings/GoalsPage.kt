@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -33,7 +32,7 @@ import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.domain.stepsText
 import com.eno33.foulee.domain.toggling
 import com.eno33.foulee.ui.SaveFailedNote
-import com.eno33.foulee.ui.SaveState
+import com.eno33.foulee.ui.SaveSlot
 import com.eno33.foulee.ui.ScreenColumn
 import com.eno33.foulee.ui.WeekdayStyle
 import com.eno33.foulee.ui.appLocale
@@ -48,14 +47,11 @@ import com.eno33.foulee.ui.weekdayName
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.GoalStore
-
 import com.eno33.foulee.usecase.PreferenceSave
 import com.eno33.foulee.usecase.PreferencesRead
 import com.eno33.foulee.usecase.PreferencesStore
 import java.time.DayOfWeek
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Owns what the page shows: the goal and the favourites come from the two stores and every change is saved to them.
@@ -67,9 +63,8 @@ import kotlinx.coroutines.withContext
 fun GoalsRoute(goals: GoalStore, preferences: PreferencesStore, onBack: () -> Unit) {
     var goalRead by remember { mutableStateOf<GoalRead?>(null) }
     var preferencesRead by remember { mutableStateOf<PreferencesRead?>(null) }
-    var goalSave by remember { mutableStateOf<SaveState<Goal>>(SaveState.Idle) }
-    var favoritesSave by remember { mutableStateOf<SaveState<FavoriteSports>>(SaveState.Idle) }
-    var failures by remember { mutableIntStateOf(0) }
+    val goalSave = remember { SaveSlot<Goal>() }
+    val favoritesSave = remember { SaveSlot<FavoriteSports>() }
     val scope = rememberCoroutineScope()
     BackHandler(onBack = onBack)
     LaunchedEffect(goals) { goals.goal.collect { goalRead = it } }
@@ -78,44 +73,30 @@ fun GoalsRoute(goals: GoalStore, preferences: PreferencesStore, onBack: () -> Un
     val goalNow = goalRead
     val preferencesNow = preferencesRead
 
-    // Each store has its own state: a change alters nothing or waits for the save of its own store, so it builds on what is shown.
-    fun changeGoal(current: Goal, next: Goal) {
-        if (goalSave is SaveState.Saving<*> || next == current) return
-        goalSave = SaveState.Saving(next)
-        scope.launch {
-            val saved = withContext(NonCancellable) { goals.save(next) } == GoalSave.Saved
-            if (saved) goalRead = GoalRead.Read(next)
-            goalSave = if (saved) SaveState.Idle else SaveState.Failed(++failures)
-        }
-    }
+    fun changeGoal(current: Goal, next: Goal) =
+        goalSave.change(scope, current, next, save = { goals.save(it) == GoalSave.Saved }, onSaved = { goalRead = GoalRead.Read(it) })
 
-    fun changeFavorites(current: FavoriteSports, next: FavoriteSports) {
-        if (favoritesSave is SaveState.Saving<*> || next == current) return
-        favoritesSave = SaveState.Saving(next)
-        scope.launch {
-            val saved = withContext(NonCancellable) { preferences.saveFavorites(next) } == PreferenceSave.Saved
+    fun changeFavorites(current: FavoriteSports, next: FavoriteSports) =
+        favoritesSave.change(scope, current, next, save = { preferences.saveFavorites(it) == PreferenceSave.Saved }, onSaved = {
             // The other fields come from the latest read, not from the one at tap time.
             val latest = preferencesRead
-            if (saved && latest is PreferencesRead.Read) preferencesRead = PreferencesRead.Read(latest.preferences.copy(favorites = next))
-            favoritesSave = if (saved) SaveState.Idle else SaveState.Failed(++failures)
-        }
-    }
+            if (latest is PreferencesRead.Read) preferencesRead = PreferencesRead.Read(latest.preferences.copy(favorites = it))
+        })
 
     when {
         goalNow == null || preferencesNow == null -> Unit
         goalNow == GoalRead.Failed || preferencesNow == PreferencesRead.Failed -> GoalsReadFailed(onBack)
         goalNow is GoalRead.Read && preferencesNow is PreferencesRead.Read -> {
-            val goal = (goalSave as? SaveState.Saving<Goal>)?.next ?: goalNow.goal
-            val favorites = (favoritesSave as? SaveState.Saving<FavoriteSports>)?.next ?: preferencesNow.preferences.favorites
-            // `failures` only grows, so the larger attempt is the latest failure: it is announced again.
-            val failure = listOfNotNull(goalSave as? SaveState.Failed, favoritesSave as? SaveState.Failed).maxOfOrNull { it.attempt }
+            val goal = goalSave.shown(goalNow.goal)
+            val favorites = favoritesSave.shown(preferencesNow.preferences.favorites)
             GoalsPage(
                 goal = goal,
                 favorites = favorites,
                 onGoal = { next -> changeGoal(goal, next) },
                 onToggle = { sport -> changeFavorites(favorites, favorites.toggling(sport)) },
                 onBack = onBack,
-                failure = failure,
+                goalFailure = goalSave.failure,
+                favoritesFailure = favoritesSave.failure,
             )
         }
     }
@@ -130,7 +111,7 @@ private fun GoalsReadFailed(onBack: () -> Unit) {
     }
 }
 
-/** Stateless, as `design/screens/ReglageObjectifs.png`. [failure] counts failed saves: each one is announced again. */
+/** Stateless, as `design/screens/ReglageObjectifs.png`. Each failure count is its own store's: a new one is announced again. */
 @Composable
 fun GoalsPage(
     goal: Goal,
@@ -138,7 +119,8 @@ fun GoalsPage(
     onGoal: (Goal) -> Unit,
     onToggle: (Sport) -> Unit,
     onBack: () -> Unit,
-    failure: Int? = null,
+    goalFailure: Int? = null,
+    favoritesFailure: Int? = null,
 ) {
     val locale = appLocale()
     val colors = FouleeTheme.colors
@@ -186,7 +168,8 @@ fun GoalsPage(
             FavoriteSportsList(favorites, onToggle)
             Text(stringResource(R.string.goals_sports_footer), style = FouleeTheme.type.footnote, color = colors.secondaryText)
         }
-        SaveFailedNote(failure)
+        SaveFailedNote(goalFailure)
+        SaveFailedNote(favoritesFailure, R.string.favorites_save_failed)
     }
 }
 

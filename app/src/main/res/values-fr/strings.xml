@@ -37,6 +37,7 @@
     <string name="goal_slider_min">%1$d min</string>
     <string name="goal_slider_max">%1$d min</string>
     <string name="goal_save_failed">Ton choix n’a pas été enregistré. L’objectif précédent est conservé.</string>
+    <string name="favorites_save_failed">Ton choix n’a pas été enregistré. Tes sports favoris précédents sont conservés.</string>
     <string name="goal_steps_title">Objectif de pas</string>
     <!-- Also used by home_steps_track. -->
     <string name="goal_steps_unit">pas</string>

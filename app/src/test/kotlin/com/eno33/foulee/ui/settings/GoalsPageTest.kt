@@ -30,11 +30,11 @@ import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.GoalSave
 import com.eno33.foulee.usecase.PreferenceSave
-import kotlinx.coroutines.CompletableDeferred
 import com.eno33.foulee.usecase.GoalStore
 import com.eno33.foulee.usecase.PreferencesRead
 import com.eno33.foulee.usecase.PreferencesStore
 import java.time.DayOfWeek
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -43,6 +43,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +61,14 @@ class GoalsPageTest {
 
     private val goals = FakeGoalStore()
     private val preferences = FakePreferencesStore()
+
+    // Held by the gated tests; released after every test, also when an assertion failed.
+    private val gate = CompletableDeferred<Unit>()
+
+    @After
+    fun releaseGate() {
+        gate.complete(Unit)
+    }
 
     private fun show(
         goalStore: GoalStore = goals,
@@ -218,14 +228,67 @@ class GoalsPageTest {
         rule.onNodeWithContentDescription("Saturday").assertIsOff()
     }
 
+    private val favoritesNote = "Your choice could not be saved. Your previous favourite sports are kept."
+
     @Test
-    fun `a failed favourites save shows the same message`() {
+    fun `a failed favourites save shows the favourites message`() {
         preferences.failSaves()
         show()
         rule.onNodeWithText("Run").performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Your choice could not be saved. The previous goal is kept.").assertExists()
+        rule.onNodeWithText(favoritesNote).assertExists()
+        rule.onNodeWithText("Your choice could not be saved. The previous goal is kept.").assertDoesNotExist()
         assertEquals(FavoriteSports.Default, preferences.current.favorites)
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w412dp-h915dp-notnight-mdpi")
+    fun `a failed favourites save shows the favourites message in French`() {
+        preferences.failSaves()
+        show()
+        rule.onNodeWithText("Course").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Ton choix n’a pas été enregistré. Tes sports favoris précédents sont conservés.").assertExists()
+    }
+
+    @Test
+    fun `a goal failure note is not composed again when a favourites failure then succeeds on retry`() {
+        var favoriteCalls = 0
+        goals.failSaves()
+        show(preferenceStore = object : PreferencesStore by preferences {
+            override suspend fun saveFavorites(favorites: FavoriteSports): PreferenceSave =
+                if (++favoriteCalls == 1) PreferenceSave.Failed else this@GoalsPageTest.preferences.saveFavorites(favorites)
+        })
+        rule.onNodeWithContentDescription("Saturday").performScrollTo().performClick()
+        rule.waitForIdle()
+        val goalNoteId = rule.onNodeWithText(note).fetchSemanticsNode().id
+        rule.onNodeWithText("Run").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(favoritesNote).assertExists()
+        rule.onNodeWithText("Run").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(favoritesNote).assertDoesNotExist()
+        assertEquals(goalNoteId, rule.onNodeWithText(note).fetchSemanticsNode().id)
+    }
+
+    @Test
+    fun `each store failing again is a new note`() {
+        goals.failSaves()
+        preferences.failSaves()
+        show()
+        rule.onNodeWithContentDescription("Saturday").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Run").performScrollTo().performClick()
+        rule.waitForIdle()
+        val goalId = rule.onNodeWithText(note).fetchSemanticsNode().id
+        val favoritesId = rule.onNodeWithText(favoritesNote).fetchSemanticsNode().id
+        rule.onNodeWithContentDescription("Sunday").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertNotEquals(goalId, rule.onNodeWithText(note).fetchSemanticsNode().id)
+        assertEquals(favoritesId, rule.onNodeWithText(favoritesNote).fetchSemanticsNode().id)
+        rule.onNodeWithText("Run").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertNotEquals(favoritesId, rule.onNodeWithText(favoritesNote).fetchSemanticsNode().id)
     }
 
     private val note = "Your choice could not be saved. The previous goal is kept."
@@ -249,7 +312,7 @@ class GoalsPageTest {
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Saturday").performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onNodeWithText(note).assertExists()
+        rule.onNodeWithText(favoritesNote).assertExists()
     }
 
     @Test
@@ -275,7 +338,6 @@ class GoalsPageTest {
 
     @Test
     fun `a favourites tap is saved while a goal save runs`() {
-        val gate = CompletableDeferred<Unit>()
         show(goalStore = object : GoalStore by goals {
             override suspend fun save(goal: Goal): GoalSave {
                 gate.await()
@@ -287,12 +349,10 @@ class GoalsPageTest {
         rule.onNodeWithText("Run").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(FavoriteSports.of(setOf(Sport.Walking, Sport.Running)), preferences.current.favorites)
-        gate.complete(Unit)
     }
 
     @Test
     fun `a goal change is saved while a favourites save runs`() {
-        val gate = CompletableDeferred<Unit>()
         show(preferenceStore = object : PreferencesStore by preferences {
             override suspend fun saveFavorites(favorites: FavoriteSports): PreferenceSave {
                 gate.await()
@@ -304,12 +364,10 @@ class GoalsPageTest {
         rule.onNodeWithContentDescription("Saturday").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(setOf(DayOfWeek.SATURDAY), saved().activeDays - Goal.Default.activeDays)
-        gate.complete(Unit)
     }
 
     @Test
     fun `a second change to the store already saving is ignored`() {
-        val gate = CompletableDeferred<Unit>()
         var saves = 0
         show(preferenceStore = object : PreferencesStore by preferences {
             override suspend fun saveFavorites(favorites: FavoriteSports): PreferenceSave {
@@ -323,7 +381,6 @@ class GoalsPageTest {
         rule.onNodeWithText("Walk").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(1, saves)
-        gate.complete(Unit)
     }
 
     @Test

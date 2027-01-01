@@ -37,6 +37,7 @@
     <string name="goal_slider_min">%1$d min</string>
     <string name="goal_slider_max">%1$d min</string>
     <string name="goal_save_failed">Your choice could not be saved. The previous goal is kept.</string>
+    <string name="favorites_save_failed">Your choice could not be saved. Your previous favourite sports are kept.</string>
     <string name="goal_steps_title">Step goal</string>
     <!-- Also used by home_steps_track. -->
     <string name="goal_steps_unit">steps</string>
