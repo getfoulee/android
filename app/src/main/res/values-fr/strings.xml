@@ -179,4 +179,16 @@
     <string name="goals_steps_footer">Compté toute la journée, tes séances incluses.</string>
     <string name="goals_sports_title">Sports favoris</string>
     <string name="goals_sports_footer">En tête de «&#160;Autre sport&#160;». Tes jours d’affilée comptent toutes tes activités, quel que soit ce choix.</string>
+    <string name="settings_title">Réglages</string>
+    <string name="settings_close">Fermer</string>
+    <string name="settings_days_all">Tous les jours</string>
+    <string name="settings_days_weekdays">En semaine</string>
+    <string name="settings_days_weekend">Le week-end</string>
+    <string name="settings_days_one">Le %1$s</string>
+    <plurals name="settings_days_count">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d jours</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <string name="settings_goals_summary">%1$s · %2$s · %3$s pas</string>
 </resources>
