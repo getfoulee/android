@@ -1,5 +1,81 @@
 # Knowledge log
 
+## 2027-01-01 (launcher icons and problem report, #326)
+
+No emulator, no system image and no `emulator` binary exist in this environment (`adb devices`
+empty; `/opt/android-sdk` has only `build-tools`, `cmdline-tools`, `platform-tools`, `platforms`).
+Every emulator point below is **not verified**. What follows is read at the source.
+
+### Launcher icons through `activity-alias`
+
+- `setComponentEnabledSetting(ComponentName, int, int)` overrides the manifest state of an activity;
+  `DONT_KILL_APP` means "you don't want to kill the app containing the component", with the warning
+  that changing component states can make the app's behaviour unpredictable. Source:
+  developer.android.com/reference/android/content/pm/PackageManager (fetched 2027-01-01).
+- Without `DONT_KILL_APP` the process is killed: `ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE`
+  (API 34) is "killed because ... any of its component states have changed without
+  `PackageManager.DONT_KILL_APP`". Source: reference of `ApplicationExitInfo`.
+- With `DONT_KILL_APP` the change is delayed, not immediate: `PackageManagerService` queues the
+  component in `mPendingBroadcasts` and sends the package-changed broadcast after
+  `BROADCAST_DELAY = 1 s` (`10 s` during system startup). A call that changes nothing returns at once.
+  Source: `services/core/java/com/android/server/pm/PackageManagerService.java`, branch
+  `android14-release`, lines 941-942, 4026-4056.
+- AOSP Launcher3 reacts in `PackageUpdatedTask` (`OP_UPDATE`): a workspace shortcut whose target
+  component is no longer enabled (`LauncherApps.isActivityEnabled`) is removed; when the component
+  was removed and the app is still there, `updateWorkspaceItemIntent` retargets the shortcut to
+  another launcher activity of the package. So on Launcher3 the home-screen icon probably follows the
+  switch, and a pinned app icon survives. Source: `packages/apps/Launcher3/src/com/android/launcher3/model/PackageUpdatedTask.java`,
+  branch `android14-release`, lines 133-150, 236-262. Pixel Launcher and OEM launchers are closed
+  source: their behaviour is **not verified**.
+- `ViewPermissionUsageActivity` (ADR 0006) is a separate alias with its own intent filter and no
+  `LAUNCHER` category. Enabling or disabling other aliases does not touch it; it targets
+  `PrivacyActivity`. Reading of `app/src/main/AndroidManifest.xml`; the runtime behaviour is **not
+  verified**.
+- Design consequence if the block is built: the `LAUNCHER` intent filter must move from `MainActivity`
+  to one alias per icon (six), with `MainActivity` no longer a launcher entry, and exactly one alias
+  enabled at a time. Existing installs switch launcher entry on update. Two enabled aliases would
+  show two icons.
+- Widgets (M6): a widget provider is a receiver, a separate component from the launcher aliases. By
+  the same reading it is not disabled by the switch. **Not verified**, and nothing read on how a
+  launcher treats a widget when the package-changed broadcast arrives.
+- **Not verified, needs an emulator or phone:** whether the icon changes on API 34 and 35 or later
+  with the default launcher; the delay seen by the user; whether the app is killed or the task
+  survives; the recents entry and its icon; a pinned shortcut; Pixel Launcher.
+- Conclusion: feasible on paper with the documented side effect (about one second of delay, launchers
+  may briefly show no icon or reposition it). Not concluded as "without side effects".
+
+### "Signaler un problème"
+
+- iOS keeps MetricKit payloads on the device and builds `ProblemReport(version, device, system,
+  records)`. Nothing is sent; the user attaches or shares it. Source: `getfoulee/foulee` at 4e8c9d2,
+  `Foulee/Diagnostics/DiagnosticsCollector.swift`.
+- `ActivityManager.getHistoricalProcessExitReasons(packageName, pid, maxNum)` exists since API 30;
+  `packageName = null` matches the packages of the caller's UID, and another UID needs `DUMP`. No
+  permission and no service are declared for one's own app. Records come from a ring buffer, so only
+  the most recent ones remain. Source: reference of `ActivityManager` (fetched 2027-01-01).
+- `ApplicationExitInfo` (API 37 stubs in `android.jar`, `javap`): `getReason()` with `REASON_CRASH`
+  (unhandled Java exception), `REASON_CRASH_NATIVE`, `REASON_ANR`; `getTimestamp()`, `getImportance()`,
+  `getStatus()`, `getPss()`, `getRss()`, `getProcessName()`, `getPid()`, `getDescription()` (system
+  text, nullable), `getTraceInputStream()` (ANR traces; native tombstone protobuf from API 31, may be
+  null after the global buffer wraps), `getProcessStateSummary()` (bytes the app set itself with
+  `setProcessStateSummary`). The record holds no exception class, message or stack for a Java crash;
+  what `getDescription()` holds for `REASON_CRASH` is **not verified**.
+- A summary with no identifier, no health figure and no position: app version name and code, device
+  model, Android version and API level, and per incident the reason name, the timestamp and the
+  importance. Leave out `getTraceInputStream()` (stack traces and thread names), `getDescription()`,
+  `getPid()`, `getProcessName()` and the UIDs unless a read of their content shows they are safe. This
+  is a proposal from the API surface, not a tested result.
+- A prefilled GitHub issue from the browser: `https://github.com/<owner>/<repo>/issues/new?title=...&body=...`;
+  an over-long URL returns 414, an invalid one 404. Source: docs.github.com, "Creating an issue".
+  The repository is `getfoulee/android` (`git remote`). Opening it is an `ACTION_VIEW` intent: the
+  app keeps no `INTERNET` permission (manifest has none) and makes no connection. The exact URL length
+  limit, and whether `startActivity` with an `https` intent needs a `<queries>` entry on API 34, are
+  **not verified**. Keep the body to a few hundred characters and offer "copy the full report" or a share sheet for the rest, as iOS does.
+- **Not verified, needs an emulator:** what records a real crash and a real ANR produce on API 34
+  (fields filled, `description` text), and the latency of `getHistoricalProcessExitReasons`.
+- Conclusion: feasible by the API surface and the browser path, with no permission and no connection.
+  The content of the records must be read on an emulator before the story fixes what the summary holds.
+
 Dated facts, each with its source. Newest first.
 
 ## 2026-12-28 (Compose for #4)
