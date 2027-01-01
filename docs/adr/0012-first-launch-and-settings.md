@@ -62,57 +62,87 @@ API).
 ### Storage
 
 - A third Preferences DataStore file, `preferences`, built once by the application with the same
-  corruption handler as `goal` (ADR 0007). Keys:
+  corruption handler as `goal` (ADR 0007): the existing `goalDataStore(...)` factory, renamed. Keys:
   - `favoriteSports`: string set of iOS raw values (`walking`, `trailRunning`...). Unknown values are
     skipped on read; an empty or missing set reads as `{Walking}`.
   - `theme`: `light`, `dark` or `system`. Missing or unknown reads as `system`.
-  - `firstLaunchStep`: `welcome`, `sports` or `goal`, the step to show. Missing reads as `welcome`.
-  - `firstLaunchDone`: boolean.
+  - `firstLaunch`: `welcome`, `sports`, `goal` or `done`. One key holds both the step and the end, so
+    there is no second flag to keep in step with it. Missing reads as `welcome`.
   - `whatsNewLastSeen`: the version name last shown or skipped.
 - A port `PreferencesStore` in `usecase`, same shape as `GoalStore`: a `Flow<PreferencesRead>`
-  (`Read(Preferences)` or `Failed`) and one `suspend` save per field returning a sealed
-  `PreferenceSave` (`Saved`, `Failed`). Adapter in `adapter.storage`, catches `IOException` only.
-- **M3 users skip the first launch.** When `firstLaunchDone` is missing, the adapter reads it as
-  true if the `goal` file holds a `minutes` key or the `access` file holds `dayTypesAsked = true`.
-  The adapter receives the three DataStores; no other layer sees raw keys. Saving a first-launch
-  step also writes `firstLaunchDone = false`, so a goal saved during the first launch never makes a
-  new install read as an M3 one after a kill.
+  (`Read(Preferences)` or `Failed`) and one `suspend save(Preferences)` returning a sealed
+  `PreferenceSave` (`Saved`, `Failed`). The adapter writes every key of the value in one `edit`, so
+  a change that touches two keys (below) cannot be half written. Adapter in `adapter.storage`,
+  catches `IOException` only.
+- **M3 users skip the first launch.** A one-shot `DataMigration<Preferences>` on the `preferences`
+  store (`PreferenceDataStoreFactory.create(corruptionHandler, migrations, scope, produceFile)`;
+  `androidx/datastore/core/DataMigration.class` is in `datastore-core-api.jar` of the resolved
+  DataStore 1.3.0, as the review checked) writes `firstLaunch = done` when the key is missing and
+  the `goal` file holds a `minutes` key or the `access` file holds `dayTypesAsked = true`. It
+  reads those two files through the shared instances. The migration is a no-op once `firstLaunch`
+  exists. Every first-launch step writes that key before the next one can save anything (the goal
+  step is only reached after `firstLaunch = goal` is saved), so a goal saved during a first launch
+  never makes a new install read as an M3 one. The reset writes `firstLaunch = welcome` (not a
+  removal), so it cannot re-trigger the migration either.
+- **One instance per file.** A second DataStore on the same file throws at run time. `goal` and
+  `access` are built inline in `Ports(...)` today: the storage story pulls the three instances out
+  and shares them between the adapters, the migration and the reset.
 
 ### First launch
 
-- `MainActivity` draws the first launch while `firstLaunchDone` is false, in place of the home:
+- `MainActivity` draws the first launch while `firstLaunch` is not `done`, in place of the home:
   welcome (`Bienvenue.png`), favourite sports (`ChoixSports.png`), then the goal screen in
   first-launch mode (`GoalScreen` with the step indicator and a "Continuer" footer in place of the
   back arrow, as `OnboardingGoalView`). It is one activity with a step state, not new activities.
-- "Continuer" on the goal step saves `firstLaunchDone = true`. The fourth step is then the access
-  gate that already exists: `AccessScreen`, drawn as `Acces.png`, shown by the existing rule
-  (access not granted or day types never asked). It is chained, not redrawn, and it keeps its
-  refusal path. When access is already granted and asked, the fourth step does not show, since it
-  would have nothing to ask.
-- **Resume.** Each "Continuer" saves the next step before moving. Favourites and goal values are
-  saved on each change, as today. After the app is killed the flow opens at the saved step.
+- "Continuer" on the goal step saves `firstLaunch = done` and `whatsNewLastSeen = current` in the
+  same save (one `edit`: a kill between two writes would show "Nouveautés" to a brand-new
+  install). The fourth step is then the access gate that already exists: `AccessScreen`, drawn as
+  `Acces.png`, shown by the existing rule (access not granted or day types never asked). It is
+  chained, not redrawn, and it keeps its refusal path. When access is already granted and asked,
+  the fourth step does not show, since it would have nothing to ask. The step indicator counts
+  three as on iOS: our two screens show 1 and 2 of 3, and the access step is drawn as `Acces.png`
+  without change. When it is skipped the flow ends on 2 of 3. Whether `Acces.png` carries its own
+  indicator: not verified, the implementing story checks the picture.
+- **Resume.** Each "Continuer" saves the next `firstLaunch` value before moving. Favourites and goal
+  values are saved on each change, as today. After the app is killed the flow opens at the saved
+  step.
 - **Back gesture.** Android has a system back that iOS does not. On the sports and goal steps, back
   returns to the previous step (and saves it): every step has already saved its values, so going
   back loses nothing. On the welcome step, back leaves the app as usual, and the saved step stays.
-  This departs from iOS's forward-only flow on purpose (`VISION.md` principle 4: Android back
-  gesture).
+  On the access step `firstLaunch` is already `done`, so back leaves the app too, on purpose: the
+  goal is saved and the gate is the one an M3 user meets. This departs from iOS's forward-only flow
+  on purpose (`VISION.md` principle 4: Android back gesture).
 - A second "Continuer" within 400 ms of the previous one is ignored, as on iOS.
 
 ### Theme
 
-- The stored `theme` is the truth. A port `AppTheme` (`fun apply(theme: Theme)`, in `usecase`), implemented by
-  `UiModeAppTheme` in `adapter.system`, calls `UiModeManager.setApplicationNightMode` with `MODE_NIGHT_NO`,
-  `MODE_NIGHT_YES` or `MODE_NIGHT_AUTO` (for `system`) after each save. The system persists it and
-  recreates the activities; `FouleeTheme` keeps reading `isSystemInDarkTheme()`, the status bar
-  keeps `enableEdgeToEdge()` defaults, and `Theme.Foulee` gains a `values-night` window background so
-  a cold start in dark does not flash the light colour. No `AppCompatDelegate`, no new library.
+- The stored `theme` is the truth. A port `AppTheme` (`fun apply(theme: Theme)`, in `usecase`),
+  implemented by `UiModeAppTheme` in `adapter.system`, calls `UiModeManager.setApplicationNightMode`
+  with `MODE_NIGHT_NO`, `MODE_NIGHT_YES` or `MODE_NIGHT_AUTO` (for `system`) only after a save
+  returned `Saved`, and once at start from the stored value, so a `preferences` file replaced by the
+  corruption handler cannot leave the system copy on dark. The system persists it and recreates the
+  activities; `FouleeTheme` keeps reading `isSystemInDarkTheme()`, the status bar keeps
+  `enableEdgeToEdge()` defaults. `values-night/themes.xml` already sets the dark
+  `android:windowBackground`, so a cold start in dark does not flash the light colour. No
+  `AppCompatDelegate`, no new library.
 
 ### Reset
 
-- A use case `ResetFoulee` clears the three DataStore files (`preferences`, `goal`, `access`) and
-  applies the theme `system`. Every setting goes back to a new install's, and the first launch shows
-  again, including the access step. Health Connect data and grants are not touched. The dialog drops
-  the iOS clause about merged sessions.
+- A use case `ResetFoulee` returns a sealed `ResetResult` (`Done`, `Failed`). It goes through the
+  existing instances and their ports, never by deleting files under them: a live DataStore keeps its
+  data in memory and would write it back on the next `edit`.
+  1. `preferences`: one `edit` that clears every key and writes `firstLaunch = welcome`. Done first:
+     if a later step fails or the app is killed, the first launch already shows again and the M3
+     rule cannot read the install as done, since the key exists.
+  2. `goal`: `GoalStore` gains a `clear` (`edit { clear() }`).
+  3. `access`: `AccessAsked` gains a `clear` that drops the in-process `askedInProcess` flag as well
+     as the stored key. Without it `asked()` keeps answering from memory and the access step is
+     skipped until the process dies, although the Health Connect grants are kept.
+  4. The theme `system` is applied, after the save as above.
+  A `Failed` step stops the reset and gives `Failed`; running it again is safe, every step being
+  idempotent. Every setting goes back to a new install's, and the first launch shows again,
+  including the access step. Health Connect data and grants are not touched. The dialog drops the
+  iOS clause about merged sessions.
 
 ### What is new
 
@@ -121,10 +151,9 @@ API).
 - The Android notes are Kotlin data in `app` (`ui.whatsnew`): a list of releases whose items name a
   drawable and two string resources, in `values/` and `values-fr/`. No JSON, no parser. The list
   may be empty: then nothing ever shows.
-- The end of the first launch saves the current version name as seen. The home shows the sheet once
-  when `Release.toShow` returns one, saves the version when it appears, and saves it at once when
-  there is nothing to show.
-
+- The end of the first launch saves the current version name as seen, in the same save as
+  `firstLaunch = done`. The home shows the sheet once when `Release.toShow` returns one, saves the
+  version when it appears, and saves it at once when there is nothing to show.
 ### Left out
 
 - The six launcher icons and "Signaler un problème" wait for a research story (emulator check of
@@ -134,6 +163,13 @@ API).
 
 ## Rejected
 
+- **Two keys `firstLaunchStep` and `firstLaunchDone`**: a step save would also have to write
+  `done = false`, and ending the first launch would need two writes.
+- **Deriving "done" from `goal` and `access` on every read**: re-derives the rule forever from two
+  other files; a one-shot migration does it once.
+- **Reusing `PrivacyActivity` for the access step, as the epic words it**: it is the Health Connect
+  rationale page, not the access step. This ADR overrides that wording and reuses `GoalScreen` and
+  `AccessScreen`.
 - **Re-using `GoalActivity` and starting new activities for each step**: the resume and back rules
   would be split across activities and their task stack; one step state in `MainActivity` is one
   place to test.
@@ -156,7 +192,9 @@ API).
   backups (checked by `DataExtractionRulesTest`).
 - The system keeps its own copy of the night mode; "Clear storage" in the system settings resets
   both, a reset in the app applies `system` explicitly.
-- Two rules become shared cases: favourites order and toggle, and `toShow`. `contract/` is
+- Three rules become shared cases: favourites order and toggle, `toShow`, and what a reset clears
+  (favourites, theme, goal, first launch, what-is-new; not Health). Android has no merges, so the
+  iOS merge undo is not a case. `contract/` is
   protected: a `type:chore area:factory` issue asks the board to add them; the domain stories test
   with unit tests meanwhile.
 - Not verified on an emulator or a phone: the theme switch, the night window background, the
