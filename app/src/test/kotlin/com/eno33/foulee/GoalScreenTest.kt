@@ -33,6 +33,7 @@ import com.eno33.foulee.domain.stepsText
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.theme.DarkColors
 import com.eno33.foulee.ui.theme.LightColors
+import com.eno33.foulee.ui.GoalMode
 import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.usecase.GoalRead
@@ -70,8 +71,8 @@ class GoalScreenTest {
         }
     }
 
-    private fun show(store: GoalStore, onBack: () -> Unit = {}) = rule.runOnUiThread {
-        rule.activity.setContent { FouleeTheme { GoalRoute(store, onBack) } }
+    private fun show(store: GoalStore, onBack: () -> Unit = {}, mode: GoalMode = GoalMode.Settings) = rule.runOnUiThread {
+        rule.activity.setContent { FouleeTheme { GoalRoute(store, onBack, mode) } }
     }
 
     private fun day(name: String) = rule.onNodeWithContentDescription(name)
@@ -398,6 +399,48 @@ class GoalScreenTest {
         rule.onNodeWithText("Your goal could not be read", substring = true).assertExists()
         rule.onNode(sliderMatcher).assertDoesNotExist()
         day("Saturday").assertDoesNotExist()
+    }
+
+    @Test
+    fun `first launch shows step 2 of 3 and Continue but no back button`() {
+        show(FakeGoalStore(), mode = GoalMode.FirstLaunch(onContinue = {}))
+        rule.onNodeWithContentDescription("Step 2 of 3").assertExists()
+        rule.onNodeWithContentDescription("Back").assertDoesNotExist()
+        rule.onNodeWithText("Continue").assertExists()
+        rule.onNodeWithText("Your goal").assertExists()
+    }
+
+    @Test
+    fun `settings mode has no indicator and no Continue`() {
+        show(FakeGoalStore())
+        rule.onNodeWithContentDescription("Step 2 of 3").assertDoesNotExist()
+        rule.onNodeWithText("Continue").assertDoesNotExist()
+    }
+
+    @Test
+    fun `first launch Continue calls onContinue once after a change was saved`() {
+        val store = CountingStore(FakeGoalStore())
+        var continues = 0
+        show(store, mode = GoalMode.FirstLaunch(onContinue = { continues++ }))
+        moveTo(25f)
+        rule.onNodeWithText("Continue").performClick()
+        assertEquals(1, continues)
+        assertEquals(listOf(25), store.saved.map { it.minutes })
+    }
+
+    @Test
+    fun `first launch after a read failure shows the message and Continue still goes on`() {
+        var continues = 0
+        show(
+            object : GoalStore by FakeGoalStore() {
+                override val goal: Flow<GoalRead> = flowOf(GoalRead.Failed)
+            },
+            mode = GoalMode.FirstLaunch(onContinue = { continues++ }),
+        )
+        rule.onNodeWithText("Your goal could not be read", substring = true).assertExists()
+        rule.onNodeWithContentDescription("Back").assertDoesNotExist()
+        rule.onNodeWithText("Continue").performClick()
+        assertEquals(1, continues)
     }
 
     @Test

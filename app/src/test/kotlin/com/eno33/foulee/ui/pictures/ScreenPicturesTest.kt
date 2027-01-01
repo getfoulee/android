@@ -24,6 +24,7 @@ import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.WeekStrip
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.GoalRoute
+import com.eno33.foulee.ui.GoalMode
 import com.eno33.foulee.ui.GoalScreen
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.ui.firstlaunch.WelcomeStep
@@ -120,6 +121,11 @@ class ScreenPicturesTest {
     @Test
     fun objectifReadFailed() = picture("Objectif-readFailed", 915) {
         GoalRoute(FakeGoalStore().also { it.fail() }, onBack = {})
+    }
+
+    @Test
+    fun objectifPremierLancement() = picture("ObjectifPremierLancement", 915) {
+        GoalScreen(goalWithSteps, failure = null, onBack = {}, onMinutes = {}, onSteps = {}, onToggle = {}, mode = GoalMode.FirstLaunch {})
     }
 
     @Test
