@@ -22,6 +22,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,7 +35,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.eno33.foulee.R
 import com.eno33.foulee.ui.ScreenColumn
@@ -51,19 +52,20 @@ private const val LICENCE = "MIT"
 @Composable
 fun AboutRoute(versionName: String, onBack: () -> Unit) {
     val context = LocalContext.current
+    val versionLabel = stringResource(R.string.about_version)
     BackHandler(onBack = onBack)
     AboutPage(
         versionName = versionName,
         links = appLinks(appLocale()),
-        onCopyVersion = { copyToClipboard(context, versionName) },
+        onCopyVersion = { copyToClipboard(context, versionLabel, versionName) },
         onOpenLink = { openInBrowser(context, it) },
         onBack = onBack,
     )
 }
 
-private fun copyToClipboard(context: Context, text: String) {
+private fun copyToClipboard(context: Context, label: String, text: String) {
     // Android 13+ shows its own confirmation, so no toast.
-    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(text, text))
+    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(label, text))
 }
 
 private fun openInBrowser(context: Context, url: String) {
@@ -92,13 +94,14 @@ internal fun AboutPage(
                 color = colors.ink,
                 modifier = Modifier.semantics { heading() },
             )
-            AboutCard(Arrangement.spacedBy(space.settingsDaysGap)) {
+            AboutCard(Arrangement.spacedBy(space.aboutInfoGap)) {
                 val copyLabel = stringResource(R.string.about_copy_version)
+                val copy by rememberUpdatedState(onCopyVersion)
                 InfoRow(
                     stringResource(R.string.about_version),
                     versionName,
-                    Modifier.semantics(mergeDescendants = true) { onLongClick(copyLabel) { onCopyVersion(); true } }
-                        .pointerInput(onCopyVersion) { detectTapGestures(onLongPress = { onCopyVersion() }) },
+                    Modifier.semantics(mergeDescendants = true) { onLongClick(copyLabel) { copy(); true } }
+                        .pointerInput(Unit) { detectTapGestures(onLongPress = { copy() }) },
                 )
                 HorizontalDivider(color = colors.divider)
                 InfoRow(stringResource(R.string.about_author), AUTHOR)
@@ -106,7 +109,7 @@ internal fun AboutPage(
                 InfoRow(stringResource(R.string.about_licence), LICENCE)
                 Text(stringResource(R.string.about_copy_hint), style = FouleeTheme.type.footnote, color = colors.secondaryText)
             }
-            AboutCard(Arrangement.spacedBy(space.aboutLinksGap)) {
+            AboutCard(Arrangement.spacedBy(space.tightGap)) {
                 LinkRow(R.drawable.ic_shield_check, stringResource(R.string.about_privacy)) { onOpenLink(links.privacy) }
                 HorizontalDivider(color = colors.divider)
                 LinkRow(R.drawable.ic_help, stringResource(R.string.about_support)) { onOpenLink(links.support) }
@@ -138,13 +141,13 @@ private fun InfoRow(label: String, value: String, modifier: Modifier = Modifier)
 private fun LinkRow(@DrawableRes icon: Int, title: String, onClick: () -> Unit) {
     val colors = FouleeTheme.colors
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        Modifier.fillMaxWidth().heightIn(min = FouleeTheme.space.touchTarget)
             .clickable(onClickLabel = stringResource(R.string.about_opens_in_browser), role = Role.Button, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.aboutRowGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(21.dp), tint = colors.accent)
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(FouleeTheme.space.aboutLinkIcon), tint = colors.accent)
         Text(title, style = FouleeTheme.type.body, color = colors.ink, modifier = Modifier.weight(1f))
-        Icon(painterResource(R.drawable.ic_external), contentDescription = null, modifier = Modifier.size(17.dp), tint = colors.secondaryText)
+        Icon(painterResource(R.drawable.ic_external), contentDescription = null, modifier = Modifier.size(FouleeTheme.space.externalIcon), tint = colors.secondaryText)
     }
 }

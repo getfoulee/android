@@ -98,12 +98,15 @@ val LightColors = FouleeColors(
 )
 
 // TOKENS gives one dark value for the accent gradient and the success text: both repeat it.
+private val DarkSecondaryText = Color(0xFFB8AEC4)
+private val DarkTrack = Color(0xFF40354A)
+
 val DarkColors = LightColors.copy(
     background = Color(0xFF17101F),
     ink = Color(0xFFFBF7F0),
-    secondaryText = Color(0xFFB8AEC4),
-    aboutTint = Color(0xFFB8AEC4),
-    divider = Color(0xFF40354A),
+    secondaryText = DarkSecondaryText,
+    aboutTint = DarkSecondaryText,
+    divider = DarkTrack,
     card = Color(0xFF241731),
     quietControl = Color(0xFF33273F),
     accent = Color(0xFFC5AFFF),
@@ -116,7 +119,7 @@ val DarkColors = LightColors.copy(
     successText = Color(0xFF30D158),
     danger = Color(0xFFFF5C7A),
     water = Color(0xFF40C8E0),
-    track = Color(0xFF40354A),
+    track = DarkTrack,
     outline = Color(0xFF6B5F76),
     goalOutline = Color(0x408E8E93),
     stepAhead = Color(0xFF33273F),
