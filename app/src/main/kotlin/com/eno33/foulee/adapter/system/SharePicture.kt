@@ -33,6 +33,13 @@ class SharePicture internal constructor(private val context: Context, private va
 
     fun share(kind: ShareKind, image: ImageBitmap): ShareOutcome {
         val file = File(dir, kind.fileName)
+        val uri = try {
+            FileProvider.getUriForFile(context, "${context.packageName}.share", file)
+        } catch (_: IllegalArgumentException) { // the file is not under a root of share_paths.xml
+            return ShareOutcome.Failed
+        }
+        // The URI is stable and the file is replaced: drop the grants of earlier shares so no app keeps reading new figures.
+        context.revokeUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         // Written beside the target then renamed, so a receiver never reads a half-written picture.
         val temp = File(dir, "${kind.fileName}.tmp")
         try {
@@ -44,11 +51,6 @@ class SharePicture internal constructor(private val context: Context, private va
             }
         } catch (_: IOException) {
             temp.delete()
-            return ShareOutcome.Failed
-        }
-        val uri = try {
-            FileProvider.getUriForFile(context, "${context.packageName}.share", file)
-        } catch (_: IllegalArgumentException) { // the file is not under a root of share_paths.xml
             return ShareOutcome.Failed
         }
         val send = Intent(Intent.ACTION_SEND)
