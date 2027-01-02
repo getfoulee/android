@@ -19,7 +19,7 @@ In development. There is no release to install yet. The target is the iPhone app
 | M1: Truth: sessions, minutes, streak | done |
 | M2: The look | done |
 | M3: The day: steps, distance, calories | done |
-| M4: First launch and settings | planned |
+| M4: First launch and settings | done |
 | M5: Looking back: summary, statistics, detail | planned |
 | M6: At a glance: widgets, reminders | planned |
 | M7: Hydration | planned |
@@ -30,6 +30,9 @@ In development. There is no release to install yet. The target is the iPhone app
 
 ## What the app does today
 
+- On a fresh install, goes through a welcome, a choice of favourite sports, the goal and the access to
+  Health Connect, then opens the home. It resumes at the same step after a back gesture or a kill, and
+  shows these steps again only after a reset (`FirstLaunchFlow.kt:46-54`, `FirstLaunch.kt:35-60`).
 - Asks for access to the exercise sessions and the steps of Health Connect, and says why. It also handles Health
   Connect missing or out of date, and a failed check, with a way to try again.
 - Shows the active minutes of the day against the goal, with a "goal reached" and a "rest day" state.
@@ -39,6 +42,12 @@ In development. There is no release to install yet. The target is the iPhone app
 - Shows the streak of days in a row, and a week strip of the days kept.
 - Shows the last outing or session: its sport, its length and when it happened.
 - Lets you choose the daily minutes, the daily steps and the active days. A day left unchecked never breaks the streak.
+- Opens a settings screen from the gear button of the home (`HomeTop.kt:67`, `SettingsScreen.kt`), with
+  four pages: goals, display (light, dark or system theme), permissions (opens Health Connect) and
+  about (version, long press to copy it, links to the privacy policy, the support page and the source
+  code, which open in the browser).
+- Resets every setting of Foulée from the about page, after a confirmation, and shows the first launch
+  again. No Health Connect data is touched (`AboutPage.kt:188`, `ResetFoulee.kt:23-30`).
 - Says "at least" when Health Connect hides older days, and, where Health Connect allows it, can ask for the full history.
 - Follows midnight and time zone changes while it is open.
 - Works in French and English, in light and dark theme.
@@ -53,7 +62,7 @@ A rule changes there first, then in each app.
 
 ```
 app/        Android app: screens (Jetpack Compose), use cases, adapters, pictures of the screens
-domain/     pure Kotlin: goals, streak, active minutes, week, last outing, day figures. No Android import.
+domain/     pure Kotlin: goals, streak, active minutes, week, last outing, day figures, favourite sports, what is new. No Android import.
 contract/   cases shared by the iOS and Android apps
 design/     the target of every screen, taken from the iOS app
 docs/       roadmap, decisions, engineering rules, factory, knowledge
