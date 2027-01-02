@@ -173,6 +173,21 @@ class RecapScreenTest {
     }
 
     @Test
+    fun `Fermer stays on screen while loading, after a failed read and with an access notice`() {
+        var expected = 0
+        for ((result, access) in listOf(
+            null to AccessState.Granted,
+            RecapResult.Failed to AccessState.Granted,
+            RecapResult.Failed to AccessState.Missing,
+        )) {
+            show(result, access)
+            rule.onNodeWithContentDescription(text(R.string.recap_close)).performClick()
+            expected++
+            assertEquals(expected, closed)
+        }
+    }
+
+    @Test
     fun `nothing is cut at the largest font scale`() {
         show(RecapFixtures.ready(), fontScale = 2f)
         rule.waitForIdle()

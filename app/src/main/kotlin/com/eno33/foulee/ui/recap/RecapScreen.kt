@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.TextAutoSize
@@ -72,16 +73,28 @@ fun RecapScreen(
     onOpenSettings: () -> Unit,
     canOpenSettings: Boolean,
 ) {
+    val notice: @Composable (AccessState) -> Unit = { state -> AccessScreen(state, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings) }
     if (access != AccessState.Granted) {
-        AccessScreen(access, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings)
+        WithClose(onClose) { notice(access) }
         return
     }
     when (result) {
-        null -> HomeLoading()
         is RecapResult.Ready -> Ready(result, today, zone, onClose, onOpenSettings, canOpenSettings)
-        RecapResult.NotAllowed -> AccessScreen(AccessState.Missing, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings)
-        RecapResult.Unavailable -> AccessScreen(AccessState.Unavailable, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings)
-        RecapResult.Failed -> ReadFailed(onRetry)
+        null -> WithClose(onClose) { HomeLoading() }
+        RecapResult.NotAllowed -> WithClose(onClose) { notice(AccessState.Missing) }
+        RecapResult.Unavailable -> WithClose(onClose) { notice(AccessState.Unavailable) }
+        RecapResult.Failed -> WithClose(onClose) { ReadFailed(onRetry) }
+    }
+}
+
+/** A screen opened over the home needs its exit on screen in every state, as iOS overlays "Fermer" on all of them. */
+@Composable
+private fun WithClose(onClose: () -> Unit, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        content()
+        Box(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(FouleeTheme.space.gutter).padding(top = FouleeTheme.space.settingsTop)) {
+            RoundButton(R.drawable.ic_close, stringResource(R.string.recap_close), onClose)
+        }
     }
 }
 
