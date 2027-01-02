@@ -45,7 +45,6 @@
     <string name="goal_read_failed">Ton objectif n’a pas pu être lu, donc il ne peut pas être modifié pour le moment. Ferme cet écran et rouvre-le.</string>
     <string name="app_language">fr</string>
     <string name="home_loading">Chargement</string>
-    <string name="home_change_goal">Changer ton objectif</string>
     <string name="home_title">Aujourd’hui</string>
     <string name="home_hero_left">Encore %1$d min</string>
     <string name="home_hero_left_line">pour atteindre ton objectif</string>

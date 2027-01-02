@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
                 val onAsk = { requestDay.launch(dayPermissions()) }
                 val onAskWhole = { request.launch(setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY)) }
                 val onOpenSettings = { startActivity(settingsIntent) }
-                val onOpenGoal = {
+                val onOpenAppSettings = {
                     // A second tap before the settings screen covers this one must not start a second copy.
                     if (!settingsOpening) {
                         settingsOpening = true
@@ -126,7 +126,7 @@ class MainActivity : ComponentActivity() {
                                 onAsk = onAsk,
                                 onAskWhole = onAskWhole,
                                 onOpenSettings = onOpenSettings,
-                                onOpenGoal = onOpenGoal,
+                                onOpenAppSettings = onOpenAppSettings,
                                 canOpenSettings = canOpenSettings,
                                 figures = shown.figures,
                             )

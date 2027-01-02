@@ -62,7 +62,7 @@ class HomeScreenTest {
                         onAsk = { calls += "ask" },
                         onAskWhole = { calls += "whole" },
                         onOpenSettings = { calls += "settings" },
-                        onOpenGoal = { calls += "goal" },
+                        onOpenAppSettings = { calls += "goal" },
                         canOpenSettings = canOpenSettings,
                         figures = figures,
                     )
@@ -253,7 +253,7 @@ class HomeScreenTest {
         listOf("12 / 20 min", "4 days").forEach {
             rule.onNodeWithText(it, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         }
-        rule.onNodeWithContentDescription("Change your goal").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription("Settings").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -509,7 +509,7 @@ class HomeScreenTest {
         listOf("Read the full history", settingsEn).forEach {
             rule.onNodeWithText(it).performScrollTo().assertIsDisplayed()
         }
-        rule.onNodeWithContentDescription("Change your goal").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription("Settings").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -536,7 +536,7 @@ class HomeScreenTest {
         listOf(ready(Streak(1, 1, false)), TodayResult.NothingRecorded(goal, today, canAskWhole = false, week = week)).forEach {
             calls.clear()
             show(it)
-            rule.onNodeWithContentDescription("Change your goal").performScrollTo().performClick()
+            rule.onNodeWithContentDescription("Settings").performScrollTo().performClick()
             assertEquals(listOf("goal"), calls)
         }
     }
@@ -545,7 +545,7 @@ class HomeScreenTest {
     fun `the goal action is absent while loading and after a failure`() {
         listOf(null, TodayResult.Failed).forEach {
             show(it)
-            rule.onNodeWithContentDescription("Change your goal").assertDoesNotExist()
+            rule.onNodeWithContentDescription("Settings").assertDoesNotExist()
         }
     }
 }
