@@ -4,6 +4,7 @@ import android.app.Application
 import com.eno33.foulee.adapter.healthconnect.healthConnectAccessCheck
 import com.eno33.foulee.adapter.healthconnect.healthConnectDayTotals
 import com.eno33.foulee.adapter.healthconnect.healthConnectPeriodFigures
+import com.eno33.foulee.adapter.healthconnect.healthConnectSessionDetails
 import com.eno33.foulee.adapter.healthconnect.healthConnectHistoryLimit
 import com.eno33.foulee.adapter.healthconnect.healthConnectSessions
 import com.eno33.foulee.adapter.storage.DataStoreAccessAsked
@@ -39,6 +40,7 @@ open class FouleeApplication : Application() {
             history = healthConnectHistoryLimit(this) { clock().instant() },
             sessions = healthConnectSessions(this),
             dayTotals = healthConnectDayTotals(this),
+            sessionDetails = healthConnectSessionDetails(this),
             periodFigures = healthConnectPeriodFigures(this),
             goals = DataStoreGoalStore(goalStore),
             asked = DataStoreAccessAsked(accessStore),

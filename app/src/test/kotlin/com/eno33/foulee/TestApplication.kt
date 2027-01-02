@@ -77,6 +77,7 @@ class TestApplication : FouleeApplication() {
 
                 override suspend fun energy(day: LocalDay): Reading<Energy> = this@TestApplication.energy
             },
+            sessionDetails = FakeSessionDetails(),
             periodFigures = FakePeriodFigures(),
             goals = goals,
             asked = asked,
