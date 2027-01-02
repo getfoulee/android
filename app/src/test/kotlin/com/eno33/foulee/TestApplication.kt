@@ -13,6 +13,7 @@ import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.DayTotals
 import com.eno33.foulee.usecase.LocalDay
+import com.eno33.foulee.usecase.FakePeriodFigures
 import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.usecase.HistoryAccess
 import com.eno33.foulee.usecase.HistoryLimit
@@ -76,6 +77,7 @@ class TestApplication : FouleeApplication() {
 
                 override suspend fun energy(day: LocalDay): Reading<Energy> = this@TestApplication.energy
             },
+            periodFigures = FakePeriodFigures(),
             goals = goals,
             asked = asked,
             preferences = preferences,
