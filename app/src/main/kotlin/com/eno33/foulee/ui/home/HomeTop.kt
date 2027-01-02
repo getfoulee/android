@@ -47,7 +47,7 @@ internal fun HomeTop(
     streak: HomeStreak?,
     today: LocalDate,
     steps: Reading<Steps>?,
-    onOpenGoal: () -> Unit,
+    onOpenAppSettings: () -> Unit,
 ) {
     val colors = FouleeTheme.colors
     val title = stringResource(R.string.home_title)
@@ -64,7 +64,7 @@ internal fun HomeTop(
                     // Spoken with the title below.
                     Text(date, style = FouleeTheme.type.headline, color = colors.secondaryText, modifier = Modifier.semantics { hideFromAccessibility() })
                 }
-                RoundButton(R.drawable.ic_settings, stringResource(R.string.home_change_goal), onOpenGoal)
+                RoundButton(R.drawable.ic_settings, stringResource(R.string.settings_title), onOpenAppSettings)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.eyebrowGap), verticalAlignment = Alignment.CenterVertically) {
                 Text(

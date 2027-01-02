@@ -63,7 +63,7 @@ class RefusedFiguresTest {
                 HomeScreen(
                     result, today, ZoneOffset.UTC,
                     onRetry = {}, onAsk = {}, onAskWhole = { calls += "whole" },
-                    onOpenSettings = { calls += "settings" }, onOpenGoal = {},
+                    onOpenSettings = { calls += "settings" }, onOpenAppSettings = {},
                     canOpenSettings = canOpenSettings, figures = figures,
                 )
             }

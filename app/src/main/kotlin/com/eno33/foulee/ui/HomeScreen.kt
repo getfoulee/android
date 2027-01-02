@@ -56,7 +56,7 @@ fun HomeScreen(
     onAsk: () -> Unit,
     onAskWhole: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenGoal: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     canOpenSettings: Boolean,
     // Null while the figures are read: the steps track and the day figures row show as unknown, with no spinner.
     figures: DayFigures? = null,
@@ -65,7 +65,7 @@ fun HomeScreen(
         is TodayResult.Ready -> Page {
             val atLeast = result.streak.isAtLeast
             val streak = result.streak.takeIf { it.current > 0 }?.let { HomeStreak(it, spokenStreak(it, result.readableFrom != null)) }
-            HomeTop(result.minutes, result.goal, streak, today, figures?.steps, onOpenGoal)
+            HomeTop(result.minutes, result.goal, streak, today, figures?.steps, onOpenAppSettings)
             WeekSection(result.week, result.goal)
             result.lastOuting?.let { LastOutingBanner(it, today, zone) }
             DayFiguresRow(figures?.distance, figures?.energy)
@@ -73,7 +73,7 @@ fun HomeScreen(
             if (result.canAskWhole && atLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
         }
         is TodayResult.NothingRecorded -> Page {
-            HomeTop(0, result.goal, null, today, figures?.steps, onOpenGoal)
+            HomeTop(0, result.goal, null, today, figures?.steps, onOpenAppSettings)
             WeekSection(result.week, result.goal)
             val since = appDate(result.since, "yMMMd")
             NothingSinceBanner(stringResource(R.string.home_nothing_since, since))

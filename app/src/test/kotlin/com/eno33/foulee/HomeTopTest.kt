@@ -51,7 +51,7 @@ class HomeTopTest {
             FouleeTheme {
                 HomeScreen(
                     result, today, ZoneOffset.UTC, onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {},
-                    onOpenGoal = { calls += "goal" }, canOpenSettings = true, figures = steps?.let { DayFigures(it, Reading.NoData, Reading.NoData) },
+                    onOpenAppSettings = { calls += "goal" }, canOpenSettings = true, figures = steps?.let { DayFigures(it, Reading.NoData, Reading.NoData) },
                 )
             }
         }
@@ -105,13 +105,13 @@ class HomeTopTest {
         show(TodayResult.NothingRecorded(goal, tuesday, canAskWhole = false, week = week))
         text("Encore 30 min").assertExists()
         text("0 / 30 min").assertExists()
-        rule.onNodeWithContentDescription("Changer ton objectif").assertExists()
+        rule.onNodeWithContentDescription("Réglages").assertExists()
     }
 
     @Test
     fun `the round button opens the goal and is a button`() {
         show(ready(18, Streak(12, 12, false)))
-        rule.onNodeWithContentDescription("Changer ton objectif").performScrollTo().assertIsDisplayed().performClick()
+        rule.onNodeWithContentDescription("Réglages").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(listOf("goal"), calls)
     }
 
@@ -227,7 +227,7 @@ class HomeTopTest {
                     FouleeTheme {
                         HomeScreen(
                             ready(18, Streak(12, 12, false), goal = stepsGoal), tuesday, ZoneOffset.UTC, onRetry = {}, onAsk = {},
-                            onAskWhole = {}, onOpenSettings = {}, onOpenGoal = {}, canOpenSettings = true,
+                            onAskWhole = {}, onOpenSettings = {}, onOpenAppSettings = {}, canOpenSettings = true,
                             figures = DayFigures(Reading.Value(Steps(5_240)), Reading.NoData, Reading.NoData),
                         )
                     }

@@ -90,7 +90,7 @@ class ScreenPicturesTest {
     @Composable
     private fun Home(result: TodayResult, figures: DayFigures? = null) = HomeScreen(
         result, today, ZoneOffset.UTC,
-        onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {}, onOpenGoal = {},
+        onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {}, onOpenAppSettings = {},
         canOpenSettings = true, figures = figures,
     )
 
