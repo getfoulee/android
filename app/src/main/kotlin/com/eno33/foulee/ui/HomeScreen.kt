@@ -58,6 +58,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenAppSettings: () -> Unit,
     canOpenSettings: Boolean,
+    onOpenRecap: () -> Unit = {},
     // Null while the figures are read: the steps track and the day figures row show as unknown, with no spinner.
     figures: DayFigures? = null,
 ) {
@@ -66,7 +67,7 @@ fun HomeScreen(
             val atLeast = result.streak.isAtLeast
             val streak = result.streak.takeIf { it.current > 0 }?.let { HomeStreak(it, spokenStreak(it, result.readableFrom != null)) }
             HomeTop(result.minutes, result.goal, streak, today, figures?.steps, onOpenAppSettings)
-            WeekSection(result.week, result.goal)
+            WeekSection(result.week, result.goal, onOpenRecap)
             result.lastOuting?.let { LastOutingBanner(it, today, zone) }
             DayFiguresRow(figures?.distance, figures?.energy)
             if (figures?.anyRefused() == true) RefusedFigures(onOpenSettings, canOpenSettings)
@@ -74,7 +75,7 @@ fun HomeScreen(
         }
         is TodayResult.NothingRecorded -> Page {
             HomeTop(0, result.goal, null, today, figures?.steps, onOpenAppSettings)
-            WeekSection(result.week, result.goal)
+            WeekSection(result.week, result.goal, onOpenRecap)
             val since = appDate(result.since, "yMMMd")
             NothingSinceBanner(stringResource(R.string.home_nothing_since, since))
             DayFiguresRow(figures?.distance, figures?.energy)
@@ -83,16 +84,12 @@ fun HomeScreen(
         }
         TodayResult.NotAllowed -> AccessScreen(AccessState.Missing, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings)
         TodayResult.Unavailable -> AccessScreen(AccessState.Unavailable, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings)
-        TodayResult.Failed -> Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
-            Message(title = R.string.home_failed_title, body = listOf(R.string.home_failed_body)) {
-                PrimaryPill(stringResource(R.string.access_retry), onClick = onRetry, modifier = Modifier.fillMaxWidth())
-            }
-        }
+        TodayResult.Failed -> ReadFailed(onRetry)
     }
 }
 
 @Composable
-private fun spokenStreak(streak: Streak, limited: Boolean): String {
+internal fun spokenStreak(streak: Streak, limited: Boolean): String {
     val atLeast = streak.isAtLeast
     val streakPart = pluralStringResource(
         if (atLeast) R.plurals.home_spoken_streak_at_least else R.plurals.home_spoken_streak,
@@ -130,5 +127,15 @@ private fun RefusedFigures(onOpenSettings: () -> Unit, canOpenSettings: Boolean)
     Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.textToPill)) {
         Text(stringResource(R.string.home_refused_why), style = FouleeTheme.type.callout, color = FouleeTheme.colors.secondaryText)
         if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** The read failed: say so and offer a retry, never zeros. The home and the summary share it. */
+@Composable
+internal fun ReadFailed(onRetry: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxSize(), color = FouleeTheme.colors.background) {
+        Message(title = R.string.home_failed_title, body = listOf(R.string.home_failed_body)) {
+            PrimaryPill(stringResource(R.string.access_retry), onClick = onRetry, modifier = Modifier.fillMaxWidth())
+        }
     }
 }

@@ -227,4 +227,27 @@
     <string name="day_type_steps">Pas</string>
     <string name="day_type_distance">Distance</string>
     <string name="day_type_calories">Calories</string>
+    <string name="home_week_hint">Ouvre le Bilan de la semaine et ses séances</string>
+    <string name="recap_title">Bilan</string>
+    <string name="recap_close">Fermer</string>
+    <string name="recap_streak_label">Jours d’affilée</string>
+    <string name="recap_streak_start">Commence tes jours d’affilée</string>
+    <string name="recap_streak_at_least">au moins</string>
+    <plurals name="recap_record">
+        <item quantity="one">Record&#160;: %1$d jour</item>
+        <item quantity="many">Record&#160;: %1$d jours</item>
+        <item quantity="other">Record&#160;: %1$d jours</item>
+    </plurals>
+    <plurals name="recap_record_at_least">
+        <item quantity="one">Record d’au moins %1$d jour</item>
+        <item quantity="many">Record d’au moins %1$d jours</item>
+        <item quantity="other">Record d’au moins %1$d jours</item>
+    </plurals>
+    <string name="recap_week_current">Cette semaine</string>
+    <string name="recap_total">%1$s d’activité</string>
+    <string name="recap_sessions">Tes séances</string>
+    <string name="recap_empty_title">Pas encore d’activité cette semaine</string>
+    <string name="recap_empty_line">Une séance, même courte, et ton bilan prend vie, jour après jour.</string>
+    <string name="recap_day_spoken">%1$s&#160;: %2$s</string>
+    <string name="recap_day_rest">%1$s&#160;: jour de repos</string>
 </resources>

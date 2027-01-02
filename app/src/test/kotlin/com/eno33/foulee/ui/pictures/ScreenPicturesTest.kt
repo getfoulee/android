@@ -31,6 +31,8 @@ import com.eno33.foulee.ui.GoalRoute
 import com.eno33.foulee.ui.GoalMode
 import com.eno33.foulee.ui.GoalScreen
 import com.eno33.foulee.ui.HomeScreen
+import com.eno33.foulee.ui.recap.RecapFixtures
+import com.eno33.foulee.ui.recap.RecapScreen
 import com.eno33.foulee.ui.firstlaunch.WelcomeStep
 import com.eno33.foulee.ui.firstlaunch.SportsStep
 import com.eno33.foulee.ui.settings.GoalsPage
@@ -112,6 +114,16 @@ class ScreenPicturesTest {
     @Test
     fun accueilRefus() = picture("AccueilRefus", 1000) {
         Home(TodayResult.Ready(18, goalWithSteps, Streak(current = 12, best = 12, isAtLeast = false), readableFrom = null, canAskWhole = false, week = week, lastOuting = LastOuting(Sport.Running, Instant.parse("2026-12-29T08:00:00Z"), 18)), figures = DayFigures(Reading.Value(Steps(5_240)), Reading.Refused, Reading.Value(Energy(286.4))))
+    }
+
+    @Test
+    fun bilanSemaine() = picture("BilanSemaine", 915) {
+        RecapScreen(RecapFixtures.ready(), RecapFixtures.today, ZoneOffset.UTC, onClose = {}, onRetry = {}, onAsk = {}, onOpenSettings = {}, canOpenSettings = true)
+    }
+
+    @Test
+    fun bilanVide() = picture("BilanVide", 915) {
+        RecapScreen(RecapFixtures.empty(), RecapFixtures.today, ZoneOffset.UTC, onClose = {}, onRetry = {}, onAsk = {}, onOpenSettings = {}, canOpenSettings = true)
     }
 
     @Test

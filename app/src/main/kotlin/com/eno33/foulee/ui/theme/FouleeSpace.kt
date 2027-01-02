@@ -97,4 +97,12 @@ data class FouleeSpace(
     val stepDot: Dp = 8.dp,
     val stepDotActive: Dp = 22.dp,
     val stepDotGap: Dp = 6.dp,
+    /** Bilan, `BilanSemaine.html`: streak card height, bar area, tallest bar, bar width, flat bar, session row icon and minimum height. */
+    val recapStreakCard: Dp = 160.dp,
+    val recapBarArea: Dp = 128.dp,
+    val recapBarMax: Dp = 100.dp,
+    val recapBarWidth: Dp = 26.dp,
+    val recapBarFlat: Dp = 3.dp,
+    val recapRowIcon: Dp = 50.dp,
+    val recapRowMin: Dp = 66.dp,
 )

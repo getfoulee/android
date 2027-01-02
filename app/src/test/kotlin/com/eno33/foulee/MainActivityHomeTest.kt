@@ -14,6 +14,7 @@ import android.content.ComponentName
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Session
 import com.eno33.foulee.ui.settings.SettingsActivity
+import com.eno33.foulee.ui.recap.RecapActivity
 import org.robolectric.Shadows.shadowOf
 import com.eno33.foulee.domain.Distance
 import com.eno33.foulee.domain.Energy
@@ -380,6 +381,16 @@ class MainActivityHomeTest {
         app.sessions = Source { today(15) }
         start()
         rule.onNode(said("Well done, 15 minutes of activity")).assertExists()
+    }
+
+    @Test
+    fun `the week card opens the recap`() {
+        app.sessions = Source { today(15) }
+        start()
+        rule.onNode(hasContentDescription("Your week", substring = true)).performClick()
+        scenario.onActivity {
+            assertEquals(ComponentName(it, RecapActivity::class.java), shadowOf(it).nextStartedActivity.component)
+        }
     }
 
     @Test

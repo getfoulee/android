@@ -44,6 +44,12 @@ data class FouleeColors(
     val heroSteps: Color,
     /** Glyph of the distance in the day figures row: the cycling colour of `design/TOKENS.md`, "Sports". */
     val distanceGlyph: Color,
+    /** Tint of a session row by sport family, `design/TOKENS.md` "Sports": running, walking and snow, hiking, cycling, and strength. */
+    val sportRun: Color,
+    val sportWalk: Color,
+    val sportHike: Color,
+    val sportRide: Color,
+    val sportStrength: Color,
     /** Glyph of the calories in the day figures row: the flame of `design/html/Main.html`. */
     val caloriesGlyph: Color,
     /** Tint of an outing whose sport has no name: iOS `ActivityPalette.neutral`, SwiftUI `Color.gray` (system gray). */
@@ -92,6 +98,11 @@ val LightColors = FouleeColors(
     heroMinutes = Color(0xFFFF6036),
     heroSteps = Color(0xFFC5AFFF),
     distanceGlyph = Color(0xFF0050A5),
+    sportRun = Color(0xFFD96C00),
+    sportWalk = Color(0xFF0097B7),
+    sportHike = Color(0xFF239F42),
+    sportRide = Color(0xFF0050A5),
+    sportStrength = Color(0xFF3230DF),
     caloriesGlyph = Color(0xFF894000),
     panoramaShade = Color(0xFF1A0E2E),
     neutralTint = Color(0xFF8E8E93),
@@ -131,6 +142,11 @@ val DarkColors = LightColors.copy(
     goalOutline = Color(0x408E8E93),
     stepAhead = DarkQuiet,
     distanceGlyph = Color(0xFF4DA3FF),
+    sportRun = Color(0xFFFF9F0A),
+    sportWalk = Color(0xFF64D2FF),
+    sportHike = Color(0xFF30D158),
+    sportRide = Color(0xFF4DA3FF),
+    sportStrength = Color(0xFF8E8CFF),
     caloriesGlyph = Color(0xFFFF9F0A),
 )
 
