@@ -157,3 +157,21 @@ were not diffed).
 - Not verified: which Android versions write phone steps to Health Connect; which calories types
   common sources write; what a two-type `aggregate` does with one refused permission. No emulator
   in this environment.
+
+## 2027-01-02 (looking back, epic #410, ADR 0014)
+
+- `connect-client` 1.1.0 is still the latest stable; Google Maven lists 1.2.0-alpha01 to alpha06
+  after it. Source: Google Maven metadata.
+- Reading another app's route needs `android.permission.health.READ_EXERCISE_ROUTES` (plural) and a
+  one-time dialog, or Always allow (see ADR 0014 fact 2; the foreground result with Always allow
+  is not verified); 1.1.0 has no constant for the read permission. Source:
+  developer.android.com, Health Connect, "Exercise routes".
+- 1.1.0 has `HeartRateRecord.BPM_AVG/MIN/MAX`, `SpeedRecord.SPEED_MAX`,
+  `ElevationGainedRecord.ELEVATION_GAINED_TOTAL`, `aggregateGroupByPeriod` and
+  `aggregateGroupByDuration`. Source: 1.1.0 API jar.
+- iOS heart rate zones come from HealthKit (`HKWorkout`, iOS 27), not from an iOS rule; iOS
+  kilometre splits are cut from the route. Source: `getfoulee/foulee` at 4e8c9d2
+  (`HeartRateZones.swift`, `RouteKilometres.swift`).
+- `FileProvider` (core 1.20.0), `PickVisualMedia` (activity 1.13.1) and Compose `GraphicsLayer`
+  are already in the build. Source: Gradle cache jars.
+- Not verified: any of it on an emulator; which writers fill `Metadata.device`.
