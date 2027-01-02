@@ -1,0 +1,71 @@
+package com.eno33.foulee.domain
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
+
+enum class PeriodKind { Week, Month }
+
+/**
+ * A week (Monday first, as [WeekStrip]) or a month the summary looks back on, [first]..[last]
+ * included, in local days. A period in progress ends today.
+ *
+ * Same rules as the iOS `RecapPeriod`.
+ */
+data class RecapPeriod(val kind: PeriodKind, val first: LocalDate, val last: LocalDate) {
+    fun isInProgress(today: LocalDate): Boolean = today in first..last
+
+    /** The whole week or month before this one. */
+    fun earlier(): RecapPeriod = containing(kind, first.minusDays(1))
+
+    /** The page after this one, cut at [today] when it holds today; null when this one is in progress. */
+    fun later(today: LocalDate): RecapPeriod? {
+        if (isInProgress(today)) return null
+        val next = containing(kind, last.plusDays(1))
+        return when {
+            next.first.isAfter(today) -> null
+            today in next.first..next.last -> current(kind, today)
+            else -> next
+        }
+    }
+
+    /**
+     * What this period is compared with: the whole previous one, or the same number of days for a
+     * period in progress (a month is cut at its last day when the previous one is shorter).
+     */
+    fun comparedWith(): RecapPeriod {
+        val before = earlier()
+        if (last == containing(kind, first).last) return before
+        return when (kind) {
+            PeriodKind.Week -> RecapPeriod(kind, first.minusDays(7), last.minusDays(7))
+            PeriodKind.Month -> {
+                val cut = before.first.plusDays(last.dayOfMonth - 1L)
+                RecapPeriod(kind, before.first, minOf(cut, before.last))
+            }
+        }
+    }
+
+    companion object {
+        /** How far back the summary pages: this month and the eleven before it. */
+        const val HISTORY_MONTHS = 12
+
+        /** Monday (or the 1st) through [today]. */
+        fun current(kind: PeriodKind, today: LocalDate): RecapPeriod =
+            RecapPeriod(kind, containing(kind, today).first, today)
+
+        /** The oldest page: the one holding the later of the 1st of the month 11 months back and [readableFrom]. */
+        fun oldest(kind: PeriodKind, today: LocalDate, readableFrom: LocalDate?): RecapPeriod {
+            val limit = today.withDayOfMonth(1).minusMonths(HISTORY_MONTHS - 1L)
+            val page = containing(kind, if (readableFrom != null && readableFrom.isAfter(limit)) readableFrom else limit)
+            return if (today in page.first..page.last) current(kind, today) else page
+        }
+
+        private fun containing(kind: PeriodKind, date: LocalDate): RecapPeriod = when (kind) {
+            PeriodKind.Week -> {
+                val monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                RecapPeriod(kind, monday, monday.plusDays(6))
+            }
+            PeriodKind.Month -> RecapPeriod(kind, date.withDayOfMonth(1), date.with(TemporalAdjusters.lastDayOfMonth()))
+        }
+    }
+}
