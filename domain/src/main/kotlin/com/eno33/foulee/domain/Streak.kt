@@ -76,6 +76,7 @@ data class Streak(
             return longest > 0 && current >= longest
         }
 
-        private fun Map<LocalDate, Int>.meets(goal: Goal, day: LocalDate): Boolean = (this[day] ?: 0) >= goal.minutes
     }
 }
+
+internal fun Map<LocalDate, Int>.meets(goal: Goal, day: LocalDate): Boolean = (this[day] ?: 0) >= goal.minutes
