@@ -108,4 +108,18 @@ class OutingRowsTest {
 
     @Test
     fun emptyStaysEmpty() = assertEquals(emptyList<Session>(), OutingRows.of(emptyList()))
+
+    @Test
+    fun identicalCopiesKeepTheSmallestIdWhateverTheInputOrder() {
+        val a = session(8, 0, 30).copy(id = SessionId("a"))
+        val b = session(8, 0, 30).copy(id = SessionId("b"))
+        bothOrders(b, a) { assertEquals(listOf(a), it) }
+    }
+
+    @Test
+    fun zeroActiveCopiesOrderByIdWhateverTheInputOrder() {
+        val a = session(8, 0, 0).copy(id = SessionId("a"))
+        val b = session(8, 0, 0).copy(id = SessionId("b"))
+        bothOrders(b, a) { assertEquals(listOf(a, b), it) }
+    }
 }

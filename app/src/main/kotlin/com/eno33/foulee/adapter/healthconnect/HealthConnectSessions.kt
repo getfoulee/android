@@ -77,7 +77,7 @@ internal class HealthConnectSessions(
         val paused = segments
             .filter { it.segmentType == ExerciseSegment.EXERCISE_SEGMENT_TYPE_PAUSE }
             .fold(Duration.ZERO) { total, s -> total + Duration.between(s.startTime, s.endTime) }
-        return Session(start = startTime, active = Duration.between(startTime, endTime) - paused, end = endTime, sport = sport(), id = metadata.id.takeIf { it.isNotBlank() }?.let(::SessionId), origin = origin())
+        return Session(start = startTime, active = Duration.between(startTime, endTime) - paused, end = endTime, sport = sport(), id = sessionId(), origin = origin())
     }
 }
 
@@ -133,11 +133,15 @@ fun healthConnectSessions(context: Context): SessionSource {
     return HealthConnectSessions(pages, available)
 }
 
+private fun ExerciseSessionRecord.sessionId(): SessionId? = metadata.id.takeIf { it.isNotBlank() }?.let(::SessionId)
+
 /** Null without a package: Health Connect always gives one, only a record built by hand lacks it. */
-private fun ExerciseSessionRecord.origin(): SessionOrigin? =
-    metadata.dataOrigin.packageName.takeIf { it.isNotEmpty() }?.let { SessionOrigin(it, deviceName(metadata.device)) }
+private fun ExerciseSessionRecord.origin(): SessionOrigin? = sessionOrigin(metadata.dataOrigin.packageName, metadata.device)
+
+internal fun sessionOrigin(packageName: String, device: Device?): SessionOrigin? =
+    packageName.takeIf { it.isNotBlank() }?.let { SessionOrigin(it, deviceName(device)) }
 
 /** "Garmin Forerunner 265": manufacturer and model, a blank one left out, null when neither is left. */
 internal fun deviceName(device: Device?): String? =
-    listOfNotNull(device?.manufacturer, device?.model).map { it.trim() }.filter { it.isNotEmpty() }
-        .joinToString(" ").takeIf { it.isNotEmpty() }
+    listOfNotNull(device?.manufacturer, device?.model).filter { it.isNotBlank() }
+        .joinToString(" ") { it.trim() }.ifEmpty { null }

@@ -9,7 +9,7 @@ import java.time.ZoneId
  * A recorded session, reduced to what the minutes need.
  *
  * [active] leaves the pauses out, so it can be shorter than the time between [start] and [end].
- * [id] and [origin] are null only in tests and contract cases.
+ * [id] and [origin] are null when the source gives none, in tests, and in day pieces.
  * [sport] is null for a sport Foulée cannot name. Such a session counts its minutes and can be the last one ("Dernière séance").
  */
 data class Session(

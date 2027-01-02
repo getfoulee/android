@@ -6,6 +6,7 @@ import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import com.eno33.foulee.domain.Session
 import com.eno33.foulee.domain.SessionId
+import com.eno33.foulee.domain.SessionOrigin
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.SessionRead
@@ -347,5 +348,18 @@ class HealthConnectSessionsTest {
     fun `ignores a blank part of the device name`() {
         assertEquals("Garmin", deviceName(device("Garmin", " ")))
         assertEquals("Forerunner", deviceName(device("", "Forerunner")))
+    }
+
+    @Test
+    fun `keeps the package and names the device in the origin`() {
+        assertEquals(
+            SessionOrigin("com.garmin.android.apps.connectmobile", "Garmin Forerunner 265"),
+            sessionOrigin("com.garmin.android.apps.connectmobile", device("Garmin", "Forerunner 265")),
+        )
+    }
+
+    @Test
+    fun `gives no origin without a package`() {
+        assertNull(sessionOrigin("", device("Garmin", "Forerunner 265")))
     }
 }
