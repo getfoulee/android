@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.activity.compose.setContent
@@ -16,6 +17,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import com.eno33.foulee.ui.PrivacyActivity
+import com.eno33.foulee.ui.components.recordInto
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
@@ -41,6 +44,8 @@ class SharePictureTest {
         (FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>).clear()
     }
 
+    private fun tiny(): ImageBitmap = android.graphics.Bitmap.createBitmap(100, 50, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+
     private fun record(): ImageBitmap {
         lateinit var layer: GraphicsLayer
         lateinit var image: ImageBitmap
@@ -57,17 +62,14 @@ class SharePictureTest {
         }
         return image
     }
-
     @Test
     fun `writes a png of the composable size and hands a granted content uri to the chooser`() {
-        val picture = record()
-        val dir = File(context.cacheDir, "share")
-        val outcome = SharePicture(context).share("week", picture)
+        val outcome = SharePicture(context).share(ShareKind.Week, record())
 
-        val file = File(dir, "week.png")
-        val decoded = BitmapFactory.decodeFile(file.path)
-        assertEquals(picture.width, decoded.width)
-        assertEquals(picture.height, decoded.height)
+        val decoded = BitmapFactory.decodeFile(File(context.cacheDir, "share/week.png").path)
+        val density = context.resources.displayMetrics.density
+        assertEquals((100 * density).roundToInt(), decoded.width)
+        assertEquals((50 * density).roundToInt(), decoded.height)
         val chooser = (outcome as ShareOutcome.Ready).intent
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
         val send = requireNotNull(chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
@@ -79,18 +81,23 @@ class SharePictureTest {
     }
 
     @Test
-    fun `a second share of the same kind overwrites the file`() {
-        val picture = record()
+    fun `a second share of the same kind overwrites the file and leaves no temporary file`() {
         val sharer = SharePicture(context)
-        sharer.share("week", picture)
-        sharer.share("week", picture)
+        sharer.share(ShareKind.Week, tiny())
+        sharer.share(ShareKind.Week, tiny())
         assertEquals(listOf("week.png"), File(context.cacheDir, "share").list()?.toList())
     }
 
     @Test
     fun `fails when the directory cannot be created`() {
         val blocker = File(createTempDirectory().toFile(), "blocker").apply { writeText("x") }
-        val outcome = SharePicture(context, File(blocker, "share")).share("week", record())
+        val outcome = SharePicture(context, File(blocker, "share")).share(ShareKind.Week, tiny())
+        assertEquals(ShareOutcome.Failed, outcome)
+    }
+
+    @Test
+    fun `fails when the directory is not under the exposed root`() {
+        val outcome = SharePicture(context, createTempDirectory().toFile()).share(ShareKind.Week, tiny())
         assertEquals(ShareOutcome.Failed, outcome)
     }
 

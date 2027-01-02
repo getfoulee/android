@@ -3,51 +3,54 @@ package com.eno33.foulee.adapter.system
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.Modifier
+import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.unit.IntSize
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.IOException
-import kotlin.math.roundToInt
 
 sealed interface ShareOutcome {
     /** A chooser for the picture, carrying the content URI and the read grant. */
     data class Ready(val intent: Intent) : ShareOutcome
 
-    /** The picture file could not be written. */
+    /** The picture file could not be written or exposed. */
     data object Failed : ShareOutcome
 }
 
-/** Records what a composable draws into [layer] while still drawing it; read the result with `layer.toImageBitmap()`. */
-fun Modifier.recordInto(layer: GraphicsLayer): Modifier = drawWithContent {
-    layer.record(size = IntSize(size.width.roundToInt(), size.height.roundToInt())) { this@drawWithContent.drawContent() }
-    drawLayer(layer)
+/** The pictures the app shares; one file each, so a kind never carries a path. */
+enum class ShareKind(val fileName: String) {
+    Week("week.png"),
 }
 
 /**
  * Writes a picture under [dir] (the `share/` folder of the cache, the only one `share_paths.xml` exposes) and builds
- * the Android share sheet for it. No permission, no network. One file per [kind], overwritten by the next share.
- * The PNG comes from `Bitmap.compress`, which writes the pixels only: no EXIF, no location.
+ * the Android share sheet for it. No permission, no network. One file per [ShareKind], replaced by the next share.
+ * The PNG comes from `Bitmap.compress`, which encodes the pixels only: no EXIF, no location.
  */
-class SharePicture(private val context: Context, private val dir: File = File(context.cacheDir, "share")) {
-    fun share(kind: String, image: ImageBitmap): ShareOutcome {
-        val file = File(dir, "$kind.png")
+class SharePicture internal constructor(private val context: Context, private val dir: File) {
+    constructor(context: Context) : this(context, File(context.cacheDir, "share"))
+
+    fun share(kind: ShareKind, image: ImageBitmap): ShareOutcome {
+        val file = File(dir, kind.fileName)
+        // Written beside the target then renamed, so a receiver never reads a half-written picture.
+        val temp = File(dir, "${kind.fileName}.tmp")
         try {
-            check(dir.isDirectory || dir.mkdirs()) { "no share directory" }
-            file.outputStream().use { out ->
-                check(image.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)) { "compress failed" }
+            if (!dir.isDirectory && !dir.mkdirs()) return ShareOutcome.Failed
+            val written = temp.outputStream().use { out -> image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out) }
+            if (!written || !temp.renameTo(file)) {
+                temp.delete()
+                return ShareOutcome.Failed
             }
         } catch (_: IOException) {
-            return ShareOutcome.Failed
-        } catch (_: IllegalStateException) {
+            temp.delete()
             return ShareOutcome.Failed
         }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.share", file)
+        val uri = try {
+            FileProvider.getUriForFile(context, "${context.packageName}.share", file)
+        } catch (_: IllegalArgumentException) { // the file is not under a root of share_paths.xml
+            return ShareOutcome.Failed
+        }
         val send = Intent(Intent.ACTION_SEND)
             .setType("image/png")
             .putExtra(Intent.EXTRA_STREAM, uri)
