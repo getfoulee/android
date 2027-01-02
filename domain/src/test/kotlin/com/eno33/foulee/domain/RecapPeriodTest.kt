@@ -59,7 +59,7 @@ class RecapPeriodTest {
 
     @Test fun `later across the year change`() {
         assertEquals(week(d(2026, 12, 28)), week(d(2026, 12, 21)).later(d(2027, 1, 5)))
-        assertEquals(week(d(2026, 12, 28)).earlier(), week(d(2026, 12, 21)))
+        assertEquals(week(d(2026, 12, 21)), week(d(2026, 12, 28)).earlier())
     }
 
     @Test fun `week of the year change spans two years`() {
@@ -124,6 +124,12 @@ class RecapPeriodTest {
     @Test fun `oldest ignores a readable limit after today`() {
         assertEquals(month(d(2026, 12, 1), today), RecapPeriod.oldest(PeriodKind.Month, today, d(2027, 1, 5)))
         assertEquals(week(d(2026, 12, 21), today), RecapPeriod.oldest(PeriodKind.Week, today, d(2027, 1, 5)))
+    }
+
+    @Test fun `iOS daysToCome on a Sunday the week is whole and compared with the whole previous week`() {
+        val sunday = RecapPeriod.current(PeriodKind.Week, d(2026, 10, 11))
+        assertEquals(week(d(2026, 10, 5), d(2026, 10, 11)), sunday)
+        assertEquals(week(d(2026, 9, 28), d(2026, 10, 4)), sunday.comparedWith())
     }
 
     // Cases of the iOS RecapTests (4e8c9d2) on the dates of the iOS file.

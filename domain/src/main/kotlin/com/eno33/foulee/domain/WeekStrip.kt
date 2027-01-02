@@ -1,8 +1,6 @@
 package com.eno33.foulee.domain
 
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 
 /** How one day of the week reads on the home. */
 enum class WeekDayState { Kept, Today, Missed, Rest, Upcoming }
@@ -28,7 +26,7 @@ data class WeekStrip(val days: List<WeekDay>, val keptDays: KeptDays, val planne
     companion object {
         /** [minutes] are the active minutes per local day; a missing day is 0. */
         fun of(minutes: Map<LocalDate, Int>, goal: Goal, today: LocalDate): WeekStrip {
-            val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val monday = today.mondayOfWeek()
             val week = daysBetween(monday, monday.plusDays(6)).map { date ->
                 val active = goal.isActive(date)
                 val state = dayState(date, minutes[date] ?: 0, goal, today)

@@ -1,9 +1,7 @@
 package com.eno33.foulee.domain
 
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import java.time.temporal.TemporalAdjusters
 import kotlin.math.roundToInt
 
 enum class StatsRange { Day, Week, Month, Year }
@@ -23,7 +21,7 @@ object MetricStats {
     /** Monday, the 1st or 1 January through [today], as the home and the summary; null for [StatsRange.Day]. */
     fun period(range: StatsRange, today: LocalDate): ClosedRange<LocalDate>? = when (range) {
         StatsRange.Day -> null
-        StatsRange.Week -> today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))..today
+        StatsRange.Week -> today.mondayOfWeek()..today
         StatsRange.Month -> today.withDayOfMonth(1)..today
         StatsRange.Year -> today.withDayOfYear(1)..today
     }
