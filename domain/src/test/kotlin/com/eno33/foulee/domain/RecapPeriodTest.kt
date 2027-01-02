@@ -120,4 +120,67 @@ class RecapPeriodTest {
     @Test fun `oldest when the limit is in the month in progress is cut at today`() {
         assertEquals(month(d(2026, 12, 1), today), RecapPeriod.oldest(PeriodKind.Month, today, d(2026, 12, 10)))
     }
+
+    @Test fun `oldest ignores a readable limit after today`() {
+        assertEquals(month(d(2026, 12, 1), today), RecapPeriod.oldest(PeriodKind.Month, today, d(2027, 1, 5)))
+        assertEquals(week(d(2026, 12, 21), today), RecapPeriod.oldest(PeriodKind.Week, today, d(2027, 1, 5)))
+    }
+
+    // Cases of the iOS RecapTests (4e8c9d2) on the dates of the iOS file.
+    // Out of scope (APIs not in this story): daysToCome, monthDaysToCome, hasEarlier, containing, lastCompleted, title.
+    private val saturday = d(2026, 10, 10)
+
+    @Test fun `iOS weekSoFar and currentPeriods`() {
+        val week = RecapPeriod.current(PeriodKind.Week, saturday)
+        assertEquals(week(d(2026, 10, 5), saturday), week)
+        assertEquals(week(d(2026, 9, 28), d(2026, 10, 3)), week.comparedWith())
+        val month = RecapPeriod.current(PeriodKind.Month, saturday)
+        assertEquals(month(d(2026, 10, 1), saturday), month)
+        assertTrue(month.isInProgress(saturday))
+    }
+
+    @Test fun `iOS previousWeek lastWeek and onMonday`() {
+        val lastWeek = RecapPeriod.current(PeriodKind.Week, saturday).earlier()
+        assertEquals(week(d(2026, 9, 28)), lastWeek)
+        assertEquals(week(d(2026, 9, 21)), lastWeek.comparedWith())
+        assertEquals(week(d(2026, 9, 28)), RecapPeriod.current(PeriodKind.Week, d(2026, 10, 5)).earlier())
+    }
+
+    @Test fun `iOS lastMonth`() {
+        val sept = RecapPeriod.current(PeriodKind.Month, d(2026, 10, 1)).earlier()
+        assertEquals(month(d(2026, 9, 1), d(2026, 9, 30)), sept)
+        assertEquals(month(d(2026, 8, 1), d(2026, 8, 31)), sept.comparedWith())
+    }
+
+    @Test fun `iOS monthSoFarComparesTheSameDays`() {
+        assertEquals(month(d(2026, 9, 1), d(2026, 9, 10)), RecapPeriod.current(PeriodKind.Month, saturday).comparedWith())
+    }
+
+    @Test fun `iOS monthSoFarComparisonIsCut`() {
+        assertEquals(month(d(2027, 2, 1), d(2027, 2, 28)), RecapPeriod.current(PeriodKind.Month, d(2027, 3, 30)).comparedWith())
+    }
+
+    @Test fun `iOS wholeMonthComparesTheWholeMonthBefore`() {
+        assertEquals(month(d(2026, 8, 1), d(2026, 8, 31)), month(d(2026, 9, 1), d(2026, 9, 30)).comparedWith())
+    }
+
+    @Test fun `iOS earlierWeek and earlierMonth`() {
+        val w = RecapPeriod.current(PeriodKind.Week, saturday).earlier()
+        assertEquals(week(d(2026, 9, 28)), w)
+        assertFalse(w.isInProgress(saturday))
+        assertEquals(month(d(2026, 9, 1), d(2026, 9, 30)), RecapPeriod.current(PeriodKind.Month, saturday).earlier())
+    }
+
+    @Test fun `iOS laterStopsAtToday`() {
+        val sept = month(d(2026, 9, 1), d(2026, 9, 30))
+        val forward = sept.later(saturday)
+        assertEquals(RecapPeriod.current(PeriodKind.Month, saturday), forward)
+        assertNull(forward?.later(saturday))
+        assertEquals(sept, sept.earlier().later(saturday))
+    }
+
+    @Test fun `iOS history`() {
+        assertEquals(month(d(2025, 11, 1), d(2025, 11, 30)), RecapPeriod.oldest(PeriodKind.Month, saturday, null))
+        assertEquals(week(d(2025, 10, 27)), RecapPeriod.oldest(PeriodKind.Week, saturday, null))
+    }
 }
