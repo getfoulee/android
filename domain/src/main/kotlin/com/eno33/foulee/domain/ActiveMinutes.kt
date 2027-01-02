@@ -9,6 +9,7 @@ import java.time.ZoneId
  * A recorded session, reduced to what the minutes need.
  *
  * [active] leaves the pauses out, so it can be shorter than the time between [start] and [end].
+ * [id] and [origin] are null only in tests and contract cases.
  * [sport] is null for a sport Foulée cannot name. Such a session counts its minutes and can be the last one ("Dernière séance").
  */
 data class Session(
@@ -16,6 +17,8 @@ data class Session(
     val active: Duration,
     val end: Instant = start.plus(active),
     val sport: Sport? = null,
+    val id: SessionId? = null,
+    val origin: SessionOrigin? = null,
 )
 
 /**
@@ -81,3 +84,10 @@ object ActiveMinutes {
 
 internal fun daysBetween(first: LocalDate, last: LocalDate): Sequence<LocalDate> =
     generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }
+
+/** The Health Connect record id of a [Session]. */
+@JvmInline
+value class SessionId(val value: String)
+
+/** Where a [Session] was written: the app's package and [device], e.g. "Garmin Forerunner 265", null when Health Connect gives neither manufacturer nor model. */
+data class SessionOrigin(val packageName: String, val device: String?)

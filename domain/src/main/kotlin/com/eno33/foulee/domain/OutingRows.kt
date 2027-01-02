@@ -60,6 +60,6 @@ object OutingRows {
         if (group.size == 1) return best
         val start = group.minOf { it.start }
         val active = Duration.between(start, group.maxOf { it.start.plus(it.active) })
-        return Session(start = start, active = active, sport = best.sport)
+        return Session(start = start, active = active, sport = best.sport, id = best.id, origin = best.origin)
     }
 }
