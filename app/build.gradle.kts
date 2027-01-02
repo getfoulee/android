@@ -60,6 +60,8 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.NAME_ONLY)
     // Relative path keeps the build-cache key stable across worktrees.
     systemProperty("robolectric.dependency.dir", "build/robolectric-sdk")
+    // The shared cases are an input: a changed case reruns the tests.
+    inputs.dir(rootProject.layout.projectDirectory.dir("contract")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // Clears the directory the picture tests write to, so a removed or renamed picture leaves no PNG behind.
@@ -113,6 +115,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.robolectric)
     testImplementation(libs.compose.ui.test.junit4)
 
