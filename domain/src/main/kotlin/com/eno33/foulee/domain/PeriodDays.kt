@@ -30,21 +30,27 @@ data class PeriodDays(
             today: LocalDate,
             readableFrom: LocalDate?,
         ): PeriodDays {
-            val days = generateSequence(period.first) { it.plusDays(1) }.takeWhile { it <= period.last }.map { date ->
+            val days = daysBetween(period.first, period.last).map { date ->
                 when {
                     readableFrom != null && date < readableFrom -> PeriodDay(date, null, PeriodDayState.Unknown)
                     date > today -> PeriodDay(date, null, PeriodDayState.Upcoming)
                     else -> {
                         val minutes = minutesByDay[date] ?: 0
-                        val state = WeekStrip.dayState(date, minutes, goal, today)
-                        PeriodDay(date, minutes, PeriodDayState.valueOf(state.name))
+                        val state = when (WeekStrip.dayState(date, minutes, goal, today)) {
+                            WeekDayState.Kept -> PeriodDayState.Kept
+                            WeekDayState.Today -> PeriodDayState.Today
+                            WeekDayState.Missed -> PeriodDayState.Missed
+                            WeekDayState.Rest -> PeriodDayState.Rest
+                            WeekDayState.Upcoming -> PeriodDayState.Upcoming
+                        }
+                        PeriodDay(date, minutes, state)
                     }
                 }
             }.toList()
             val lived = days.filter { it.minutes != null }
             return PeriodDays(
                 days = days,
-                minutes = lived.sumOf { it.minutes ?: 0 },
+                minutes = days.mapNotNull { it.minutes }.sum(),
                 kept = KeptDays(days.count { it.state == PeriodDayState.Kept }),
                 planned = PlannedDays(lived.count { goal.isActive(it.date) }),
                 bestDay = lived.filter { (it.minutes ?: 0) > 0 }.maxByOrNull { it.minutes ?: 0 },
