@@ -5,7 +5,6 @@ import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.LastOuting
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.domain.WeekStrip
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -43,7 +42,7 @@ class TodayAndStreak(private val sessions: SessionSource, private val history: H
     suspend fun of(goal: Goal, today: LocalDate, zone: ZoneId): TodayResult =
         when (val access = history.access()) {
             HistoryAccess.Whole -> read(goal, today, zone, readableFrom = null, canAskWhole = false)
-            is HistoryAccess.Since -> read(goal, today, zone, firstReadableDay(access.cutoff, today, zone), access.canAskWhole)
+            is HistoryAccess.Since -> read(goal, today, zone, HistoryWindow.firstReadableDay(access.cutoff, today, zone), access.canAskWhole)
             HistoryAccess.NotAllowed -> TodayResult.NotAllowed
             HistoryAccess.Unavailable -> TodayResult.Unavailable
             HistoryAccess.Failed -> TodayResult.Failed
@@ -51,7 +50,7 @@ class TodayAndStreak(private val sessions: SessionSource, private val history: H
 
     /** Always the same window, limited or not, so the record matches iOS. Days before [readableFrom] are not counted. */
     private suspend fun read(goal: Goal, today: LocalDate, zone: ZoneId, readableFrom: LocalDate?, canAskWhole: Boolean): TodayResult {
-        val window = DayRange(today.minusDays(WINDOW_DAYS - 1), today)
+        val window = HistoryWindow.of(today)
         return when (val read = sessions.sessions(window, zone)) {
             is SessionRead.Read -> {
                 val first = maxOf(window.first, readableFrom ?: window.first)
@@ -76,17 +75,5 @@ class TodayAndStreak(private val sessions: SessionSource, private val history: H
             SessionRead.NotAllowed -> TodayResult.NotAllowed
             SessionRead.Failed -> TodayResult.Failed
         }
-    }
-
-    /** First local day that starts at or after [cutoff]; a partly hidden day is unreadable. Never after [today]. */
-    private fun firstReadableDay(cutoff: Instant, today: LocalDate, zone: ZoneId): LocalDate {
-        val day = cutoff.atZone(zone).toLocalDate()
-        val first = if (day.atStartOfDay(zone).toInstant() >= cutoff) day else day.plusDays(1)
-        return minOf(first, today)
-    }
-
-    private companion object {
-        /** As iOS `StreakCalculator.historyWindowDays`: 12 x 31 + 7. */
-        const val WINDOW_DAYS = 379L
     }
 }
