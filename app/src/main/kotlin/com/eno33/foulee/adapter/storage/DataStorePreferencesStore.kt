@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.eno33.foulee.domain.AppVersion
 import com.eno33.foulee.domain.FavoriteSports
 import com.eno33.foulee.domain.Sport
+import com.eno33.foulee.domain.rawValue
 import com.eno33.foulee.usecase.FirstLaunchStep
 import com.eno33.foulee.usecase.PreferenceSave
 import com.eno33.foulee.usecase.Preferences
@@ -52,7 +53,7 @@ class DataStorePreferencesStore(
         .catch { e -> if (e is IOException) emit(PreferencesRead.Failed) else throw e }
 
     override suspend fun saveFavorites(favorites: FavoriteSports) =
-        write { it[Favorites] = favorites.sports.mapTo(mutableSetOf()) { sport -> rawValue(sport) } }
+        write { it[Favorites] = favorites.sports.mapTo(mutableSetOf()) { sport -> sport.rawValue } }
 
     override suspend fun saveTheme(theme: Theme) = write { it[ThemeKey] = theme.name.lowercase() }
 
@@ -82,10 +83,7 @@ class DataStorePreferencesStore(
         whatsNewLastSeen = prefs[WhatsNew]?.let(::AppVersion),
     )
 
-    private fun sportOf(raw: String): Sport? = Sport.entries.firstOrNull { rawValue(it) == raw }
-
-    /** The iOS raw value: the case name in lower camel case. */
-    private fun rawValue(sport: Sport): String = sport.name.replaceFirstChar { it.lowercase() }
+    private fun sportOf(raw: String): Sport? = Sport.entries.firstOrNull { it.rawValue == raw }
 
     private companion object {
         val Favorites = stringSetPreferencesKey("favoriteSports")

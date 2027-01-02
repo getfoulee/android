@@ -23,9 +23,7 @@ object SportTotals {
                 active = group.fold(Duration.ZERO) { sum, row -> sum + row.first.active },
                 distance = if (distances.isEmpty()) null else Distance(distances.sumOf { it.metres }),
             )
-        }.sortedWith(compareByDescending<SportTotal> { it.active }.thenBy { rawValue(it.sport) })
+        }.sortedWith(compareByDescending<SportTotal> { it.active }.thenBy { it.sport?.rawValue ?: "other" })
     }
 
-    /** The iOS `RecordedActivity` raw value: the case name in lower camel case, "other" for null. */
-    private fun rawValue(sport: Sport?): String = sport?.name?.replaceFirstChar { it.lowercase() } ?: "other"
 }
