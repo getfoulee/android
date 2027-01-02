@@ -73,12 +73,13 @@ internal class HealthConnectSessions(
         return SessionRead.Read(sessions)
     }
 
-    private fun ExerciseSessionRecord.toSession(): Session {
-        val paused = segments
-            .filter { it.segmentType == ExerciseSegment.EXERCISE_SEGMENT_TYPE_PAUSE }
-            .fold(Duration.ZERO) { total, s -> total + Duration.between(s.startTime, s.endTime) }
-        return Session(start = startTime, active = Duration.between(startTime, endTime) - paused, end = endTime, sport = sport(), id = sessionId(), origin = origin())
-    }
+}
+
+internal fun ExerciseSessionRecord.toSession(): Session {
+    val paused = segments
+        .filter { it.segmentType == ExerciseSegment.EXERCISE_SEGMENT_TYPE_PAUSE }
+        .fold(Duration.ZERO) { total, s -> total + Duration.between(s.startTime, s.endTime) }
+    return Session(start = startTime, active = Duration.between(startTime, endTime) - paused, end = endTime, sport = sport(), id = sessionId(), origin = origin())
 }
 
 /**
