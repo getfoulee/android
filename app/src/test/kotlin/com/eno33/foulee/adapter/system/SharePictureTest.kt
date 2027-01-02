@@ -1,5 +1,6 @@
 package com.eno33.foulee.adapter.system
 
+import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -91,20 +92,21 @@ class SharePictureTest {
     @Test
     fun `revokes the read grants of earlier shares before replacing the file`() {
         val revoked = mutableListOf<Uri>()
-        val spy = object : android.content.ContextWrapper(context) {
+        val spy = object : ContextWrapper(context) {
             override fun revokeUriPermission(uri: Uri, modeFlags: Int) {
                 assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, modeFlags)
                 revoked += uri
             }
         }
-        SharePicture(spy, File(context.cacheDir, "share")).share(ShareKind.Week, tiny())
+        SharePicture(spy).share(ShareKind.Week, tiny())
         assertEquals(listOf("content://${context.packageName}.share/share/week.png"), revoked.map { it.toString() })
     }
 
     @Test
     fun `fails when the directory cannot be created`() {
-        val blocker = File(createTempDirectory().toFile(), "blocker").apply { writeText("x") }
-        val outcome = SharePicture(context, File(blocker, "share")).share(ShareKind.Week, tiny())
+        // A plain file sits where the exposed folder should be: the provider accepts the path, mkdirs fails.
+        File(context.cacheDir, "share").apply { deleteRecursively(); writeText("x") }
+        val outcome = SharePicture(context).share(ShareKind.Week, tiny())
         assertEquals(ShareOutcome.Failed, outcome)
     }
 
