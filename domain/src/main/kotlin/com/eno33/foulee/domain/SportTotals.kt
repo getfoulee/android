@@ -9,7 +9,7 @@ data class SportTotal(val sport: Sport?, val sessions: Int, val active: Duration
 object SportTotals {
     /**
      * Empty unless the rows hold two sports or more (one sport's totals are the period's). Most time
-     * first; on equal time the later iOS raw value first, as iOS does. A null distance was not read
+     * first; on equal time the smaller iOS raw value first (A to Z), as iOS does. A null distance was not read
      * or not recorded: a sport none of whose rows has one shows null, not 0.
      */
     fun of(rows: List<Pair<Session, Distance?>>): List<SportTotal> {
@@ -23,7 +23,7 @@ object SportTotals {
                 active = group.fold(Duration.ZERO) { sum, row -> sum + row.first.active },
                 distance = if (distances.isEmpty()) null else Distance(distances.sumOf { it.metres }),
             )
-        }.sortedWith(compareByDescending<SportTotal> { it.active }.thenByDescending { rawValue(it.sport) })
+        }.sortedWith(compareByDescending<SportTotal> { it.active }.thenBy { rawValue(it.sport) })
     }
 
     /** The iOS `RecordedActivity` raw value: the case name in lower camel case, "other" for null. */

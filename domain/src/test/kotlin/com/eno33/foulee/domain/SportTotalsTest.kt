@@ -71,8 +71,8 @@ class SportTotalsTest {
     }
 
     @Test
-    fun `equal time puts the later raw value first, as iOS`() {
+    fun `equal time puts the smaller raw value first, as iOS`() {
         val totals = SportTotals.of(listOf(row(Sport.Walking, 0, 30, null), row(Sport.Running, 60, 30, null), row(null, 120, 30, null)))
-        assertEquals(listOf(Sport.Walking, Sport.Running, null), totals.map { it.sport })
+        assertEquals(listOf(null, Sport.Running, Sport.Walking), totals.map { it.sport })
     }
 }
