@@ -99,7 +99,19 @@ data class FouleeSpace(
     val stepDotGap: Dp = 6.dp,
     /** Bilan, `BilanSemaine.html`: streak card height, bar area, tallest bar, bar width, flat bar, session row icon and minimum height. */
     val recapStreakCard: Dp = 160.dp,
-    val recapBarArea: Dp = 128.dp,
+    /** Padding of the streak card, flame size, gap between "at least" and the number. */
+    val recapStreakPad: Dp = 16.dp,
+    val recapFlame: Dp = 20.dp,
+    val recapNumberGap: Dp = 6.dp,
+    /** Room under the label line of the bar area, so the tallest bar never meets the figure above it. */
+    val recapBarAreaSlack: Dp = 2.dp,
+    /** Empty week card padding and icon, Health Connect link padding and icon. */
+    val recapEmptyH: Dp = 24.dp,
+    val recapEmptyV: Dp = 28.dp,
+    val recapEmptyIcon: Dp = 28.dp,
+    val recapLinkPad: Dp = 8.dp,
+    val recapLinkIcon: Dp = 18.dp,
+    val recapRowPad: Dp = 4.dp,
     val recapBarMax: Dp = 100.dp,
     val recapBarWidth: Dp = 26.dp,
     val recapBarFlat: Dp = 3.dp,

@@ -21,6 +21,8 @@ import com.eno33.foulee.adapter.healthconnect.dayPermissions
 import com.eno33.foulee.domain.PeriodKind
 import com.eno33.foulee.domain.RecapPeriod
 import com.eno33.foulee.ui.theme.FouleeTheme
+import com.eno33.foulee.usecase.AccessState
+import com.eno33.foulee.usecase.CurrentAccess
 import com.eno33.foulee.usecase.GoalRead
 import com.eno33.foulee.usecase.LocalDay
 import com.eno33.foulee.usecase.RecapPage
@@ -40,6 +42,8 @@ class RecapActivity : ComponentActivity() {
     private var shown by mutableStateOf<Shown?>(null)
     private val retries = MutableStateFlow(0)
     private val settingsIntent = Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
+    // Asked once, not in composition: resolveActivity is a binder call.
+    private val canOpenSettings by lazy { settingsIntent.resolveActivity(packageManager) != null }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,13 +64,14 @@ class RecapActivity : ComponentActivity() {
                 val now = shown
                 RecapScreen(
                     result = now?.result,
+                    access = now?.access ?: AccessState.Granted,
                     today = now?.day?.date ?: LocalDate.now(ports.clock()),
                     zone = now?.day?.zone ?: ports.clock().zone,
                     onClose = ::finish,
                     onRetry = { retries.value++ },
                     onAsk = { requestDay.launch(dayPermissions()) },
                     onOpenSettings = { startActivity(settingsIntent) },
-                    canOpenSettings = settingsIntent.resolveActivity(packageManager) != null,
+                    canOpenSettings = canOpenSettings,
                 )
             }
         }
@@ -74,14 +79,27 @@ class RecapActivity : ComponentActivity() {
 
     // Cancelled by collectLatest when the day, the goal or a retry changes, so only the latest read writes the state.
     private suspend fun load(day: LocalDay) {
+        val currentAccess = CurrentAccess(ports.access, ports.history, ports.asked)
+        val access = currentAccess.state()
+        if (access != AccessState.Granted) {
+            shown = Shown(null, day, access)
+            return
+        }
         // Read again, not the emitted value: after GoalRead.Failed the flow has ended and only this read lets a retry recover.
         val result = when (val read = ports.goals.goal.first()) {
             is GoalRead.Read -> RecapPage(ports.sessions, ports.history)
                 .of(RecapPeriod.current(PeriodKind.Week, day.date), read.goal, day.date, day.zone)
             GoalRead.Failed -> RecapResult.Failed
         }
-        shown = Shown(result, day)
+        shown = if (result == RecapResult.NotAllowed || result == RecapResult.Unavailable) {
+            // The permission may have been removed meanwhile: let the access screen take over, as the home does.
+            val again = currentAccess.state()
+            // Granted yet refused: the cause is unknown, so offer a retry rather than a permission already given.
+            if (again == AccessState.Granted) Shown(RecapResult.Failed, day, again) else Shown(null, day, again)
+        } else {
+            Shown(result, day, AccessState.Granted)
+        }
     }
 
-    private class Shown(val result: RecapResult, val day: LocalDay)
+    private class Shown(val result: RecapResult?, val day: LocalDay, val access: AccessState)
 }

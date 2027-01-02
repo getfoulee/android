@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,8 +21,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.PeriodDay
 import com.eno33.foulee.domain.PeriodDayState
@@ -36,8 +33,6 @@ import java.time.LocalDate
 
 private const val MIN_TEXT_SCALE = 0.6f
 private const val WEEK_LENGTH = 7
-private const val BAR_RADIUS_DP = 7
-private val LabelLine = 20.sp
 
 /**
  * The seven days of `BilanSemaine.png`, Monday first: the minutes above a bar, the weekday name below.
@@ -65,7 +60,7 @@ internal fun WeekChart(periodDays: List<PeriodDay>, today: LocalDate) {
         }
     }.joinToString(", ")
     // The area grows with the label line, so the tallest bar never meets the figure above it.
-    val area = space.recapBarMax + space.dayChipGap + with(LocalDensity.current) { LabelLine.toDp() } + 2.dp
+    val area = space.recapBarMax + space.dayChipGap + with(LocalDensity.current) { FouleeTheme.type.subheadline.lineHeight.toDp() } + space.recapBarAreaSlack
     Row(
         Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
         horizontalArrangement = Arrangement.spacedBy(space.dayChipGap),
@@ -104,6 +99,8 @@ private fun Bar(day: PeriodDay, tallest: Int) {
     val figure = minutes != null && (minutes > 0 || day.state == PeriodDayState.Today || day.state == PeriodDayState.Missed)
     val color: Color = when {
         day.state == PeriodDayState.Kept -> colors.accent
+        // A rest day has no goal to fall short of.
+        day.state == PeriodDayState.Rest && minutes != null && minutes > 0 -> colors.accent
         minutes != null && minutes > 0 -> colors.minutes
         figure -> colors.outline
         else -> colors.divider
@@ -120,5 +117,5 @@ private fun Bar(day: PeriodDay, tallest: Int) {
         )
     }
     val height = if (minutes != null && minutes > 0) maxOf(space.recapBarFlat, space.recapBarMax * (minutes / tallest.toFloat())) else space.recapBarFlat
-    Box(Modifier.width(space.recapBarWidth).height(height).clip(RoundedCornerShape(if (height > space.recapBarFlat) BAR_RADIUS_DP.dp else 2.dp)).background(color))
+    Box(Modifier.width(space.recapBarWidth).height(height).clip(if (height > space.recapBarFlat) FouleeTheme.shapes.recapBar else FouleeTheme.shapes.recapFlatBar).background(color))
 }

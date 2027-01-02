@@ -48,4 +48,8 @@ data class FouleeType(
     val caption: TextStyle = style(12.sp, 16.sp, FontWeight.Normal),
     /** Section eyebrow: `SectionEyebrow` upper-cases the text itself, the caller passes it as written. */
     val eyebrow: TextStyle = style(13.sp, 18.sp, FontWeight.Bold).copy(letterSpacing = 1.2.sp),
+    /** The streak figure of the Bilan card, `BilanSemaine.html`: 58 over 62. */
+    val recapStreak: TextStyle = display.copy(fontSize = 58.sp, lineHeight = 62.sp),
+    /** Health Connect link of the Bilan. */
+    val recapLink: TextStyle = style(14.sp, 20.sp, FontWeight.Bold),
 )

@@ -11,19 +11,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Session
-import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.domain.durationText
 import com.eno33.foulee.ui.WeekdayStyle
 import com.eno33.foulee.ui.appLocale
 import com.eno33.foulee.ui.components.IconSquare
 import com.eno33.foulee.ui.components.icon
 import com.eno33.foulee.ui.components.label
+import com.eno33.foulee.ui.components.tint
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.weekdayName
 import java.time.ZoneId
@@ -42,7 +40,7 @@ internal fun SessionRowItem(session: Session, zone: ZoneId) {
     val time = remember(start, locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(start) }
     val moment = stringResource(R.string.home_last_outing_line, weekdayName(start.dayOfWeek, WeekdayStyle.Full, locale), time)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = FouleeTheme.space.recapRowMin).semantics(mergeDescendants = true) {}.padding(4.dp),
+        Modifier.fillMaxWidth().heightIn(min = FouleeTheme.space.recapRowMin).semantics(mergeDescendants = true) {}.padding(FouleeTheme.space.recapRowPad),
         horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.textToPill),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -52,20 +50,5 @@ internal fun SessionRowItem(session: Session, zone: ZoneId) {
             Text(moment, style = FouleeTheme.type.subheadline, color = FouleeTheme.colors.secondaryText)
         }
         Text(durationText(session.active.toMinutes().toInt(), locale), style = FouleeTheme.type.headline, color = FouleeTheme.colors.ink)
-    }
-}
-
-/** `design/TOKENS.md`, "Sports"; swimming takes the accent text. */
-@Composable
-private fun Sport?.tint(): Color {
-    val colors = FouleeTheme.colors
-    return when (this) {
-        null -> colors.neutralTint
-        Sport.Running, Sport.TrailRunning, Sport.IndoorRunning -> colors.sportRun
-        Sport.Walking, Sport.DownhillSkiing, Sport.CrossCountrySkiing, Sport.Snowboarding -> colors.sportWalk
-        Sport.Hiking -> colors.sportHike
-        Sport.Cycling, Sport.IndoorCycling, Sport.Triathlon -> colors.sportRide
-        Sport.Strength, Sport.Hiit, Sport.Yoga, Sport.Rowing, Sport.Elliptical -> colors.sportStrength
-        Sport.PoolSwimming, Sport.OpenWaterSwimming -> colors.accentText
     }
 }

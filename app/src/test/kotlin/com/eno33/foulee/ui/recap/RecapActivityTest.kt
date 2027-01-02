@@ -10,6 +10,7 @@ import com.eno33.foulee.TestApplication
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.Session
 import com.eno33.foulee.domain.Sport
+import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.SessionRead
 import com.eno33.foulee.usecase.SessionSource
@@ -60,6 +61,23 @@ class RecapActivityTest {
         rule.onNodeWithText("1/1 day kept").assertExists()
     }
 
+
+    @Test
+    fun `access granted but the read refused offers a retry, not the permission again`() {
+        app.sessions = object : SessionSource {
+            override suspend fun sessions(days: DayRange, zone: ZoneId) = SessionRead.NotAllowed
+        }
+        start()
+        rule.onNodeWithText("Try again").assertExists()
+        rule.onNodeWithText("Allow", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `access missing shows the access screen`() {
+        app.access.next = AccessState.Missing
+        start()
+        rule.onNodeWithText("Allow", substring = true).assertExists()
+    }
     @Test
     fun `the close button finishes the screen`() {
         start()

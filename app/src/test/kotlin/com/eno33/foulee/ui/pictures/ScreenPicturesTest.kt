@@ -92,7 +92,7 @@ class ScreenPicturesTest {
     @Composable
     private fun Home(result: TodayResult, figures: DayFigures? = null) = HomeScreen(
         result, today, ZoneOffset.UTC,
-        onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {}, onOpenAppSettings = {},
+        onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {}, onOpenAppSettings = {}, onOpenRecap = {},
         canOpenSettings = true, figures = figures,
     )
 
@@ -118,12 +118,12 @@ class ScreenPicturesTest {
 
     @Test
     fun bilanSemaine() = picture("BilanSemaine", 915) {
-        RecapScreen(RecapFixtures.ready(), RecapFixtures.today, ZoneOffset.UTC, onClose = {}, onRetry = {}, onAsk = {}, onOpenSettings = {}, canOpenSettings = true)
+        RecapScreen(RecapFixtures.ready(), AccessState.Granted, RecapFixtures.today, ZoneOffset.UTC, onClose = {}, onRetry = {}, onAsk = {}, onOpenSettings = {}, canOpenSettings = true)
     }
 
     @Test
     fun bilanVide() = picture("BilanVide", 915) {
-        RecapScreen(RecapFixtures.empty(), RecapFixtures.today, ZoneOffset.UTC, onClose = {}, onRetry = {}, onAsk = {}, onOpenSettings = {}, canOpenSettings = true)
+        RecapScreen(RecapFixtures.empty(), AccessState.Granted, RecapFixtures.today, ZoneOffset.UTC, onClose = {}, onRetry = {}, onAsk = {}, onOpenSettings = {}, canOpenSettings = true)
     }
 
     @Test

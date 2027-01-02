@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.ui.AccessScreen
@@ -59,11 +58,12 @@ private const val MIN_NUMBER_SCALE = 0.6f
 /**
  * The summary of the week in progress, `design/screens/BilanSemaine.png` and `BilanVide.png`, without the period control,
  * the paging arrows and the blocks of later stories. Stateless. A null [result] is the first read: the loading screen.
- * A refusal or a failure shows what the home shows for it, never zeros.
+ * [access] is the state the home would show: anything but Granted replaces the page. A refusal or a failure shows what the home shows for it, never zeros.
  */
 @Composable
 fun RecapScreen(
     result: RecapResult?,
+    access: AccessState,
     today: LocalDate,
     zone: ZoneId,
     onClose: () -> Unit,
@@ -72,6 +72,10 @@ fun RecapScreen(
     onOpenSettings: () -> Unit,
     canOpenSettings: Boolean,
 ) {
+    if (access != AccessState.Granted) {
+        AccessScreen(access, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings)
+        return
+    }
     when (result) {
         null -> HomeLoading()
         is RecapResult.Ready -> Ready(result, today, zone, onClose, onOpenSettings, canOpenSettings)
@@ -143,13 +147,14 @@ private fun Totals(total: String, kept: String?) {
     }
 }
 
-/** The streak of the home, as one element. Dark with the running picture, or plain at 0: there is no streak to illustrate. */
+/** The streak of the home, as one element. Dark with the running picture, or plain at 0: there is no streak to illustrate. With a record but no current streak, the record line stays, as on iOS. */
 @Composable
 private fun StreakCard(streak: Streak, limited: Boolean) {
     val colors = FouleeTheme.colors
+    val space = FouleeTheme.space
     val label = stringResource(R.string.recap_streak_label)
     val start = stringResource(R.string.recap_streak_start)
-    val spoken = if (streak.current > 0) spokenStreak(streak, limited) else "$label, $start"
+    val spoken = if (streak.best > 0) spokenStreak(streak, limited) else "$label, $start"
     val lineStyle = FouleeTheme.type.subheadline.copy(fontWeight = FontWeight.Bold)
     Box(
         Modifier.fillMaxWidth().heightIn(min = FouleeTheme.space.recapStreakCard).clip(FouleeTheme.shapes.card)
@@ -160,14 +165,14 @@ private fun StreakCard(streak: Streak, limited: Boolean) {
             Image(painterResource(R.drawable.sport_running), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
             Box(Modifier.matchParentSize().background(panoramaShade()))
         }
-        Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.rowTextGap)) {
+        Column(Modifier.align(Alignment.BottomStart).padding(space.recapStreakPad), verticalArrangement = Arrangement.spacedBy(space.rowTextGap)) {
             Row(horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.tightGap), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_flame), contentDescription = null, modifier = Modifier.size(20.dp), tint = colors.highlight)
+                Icon(painterResource(R.drawable.ic_flame_outline), contentDescription = null, modifier = Modifier.size(space.recapFlame), tint = colors.highlight)
                 Text(label, style = FouleeTheme.type.headline, color = colors.highlight)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            Row(horizontalArrangement = Arrangement.spacedBy(space.recapNumberGap), verticalAlignment = Alignment.Bottom) {
                 if (streak.current > 0 && streak.isAtLeast) Text(stringResource(R.string.recap_streak_at_least), style = FouleeTheme.type.title3, color = colors.onIllustration)
-                val number = FouleeTheme.type.display.copy(fontSize = 58.sp, lineHeight = 62.sp)
+                val number = FouleeTheme.type.recapStreak
                 Text(
                     streak.current.toString(),
                     style = number,
@@ -178,7 +183,7 @@ private fun StreakCard(streak: Streak, limited: Boolean) {
                 )
             }
             val line = when {
-                streak.current == 0 -> start
+                streak.best == 0 -> start
                 streak.isAtLeast || limited -> pluralStringResource(R.plurals.recap_record_at_least, streak.best, streak.best)
                 else -> pluralStringResource(R.plurals.recap_record, streak.best, streak.best)
             }
@@ -190,12 +195,13 @@ private fun StreakCard(streak: Streak, limited: Boolean) {
 @Composable
 private fun EmptyWeek() {
     val colors = FouleeTheme.colors
+    val space = FouleeTheme.space
     Column(
-        Modifier.fillMaxWidth().clip(FouleeTheme.shapes.card).background(colors.card).padding(horizontal = 24.dp, vertical = 28.dp),
+        Modifier.fillMaxWidth().clip(FouleeTheme.shapes.card).background(colors.card).padding(horizontal = space.recapEmptyH, vertical = space.recapEmptyV),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.tightGap),
     ) {
-        Icon(painterResource(R.drawable.ic_sport_walking), contentDescription = null, modifier = Modifier.size(28.dp), tint = colors.secondaryText)
+        Icon(painterResource(R.drawable.ic_sport_walking), contentDescription = null, modifier = Modifier.size(space.recapEmptyIcon), tint = colors.secondaryText)
         Text(stringResource(R.string.recap_empty_title), style = FouleeTheme.type.title3, color = colors.ink, textAlign = TextAlign.Center)
         Text(stringResource(R.string.recap_empty_line), style = FouleeTheme.type.callout, color = colors.secondaryText, textAlign = TextAlign.Center)
     }
@@ -205,16 +211,17 @@ private fun EmptyWeek() {
 @Composable
 private fun HealthConnectLink(onOpen: () -> Unit) {
     val colors = FouleeTheme.colors
+    val space = FouleeTheme.space
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         Row(
-            Modifier.heightIn(min = FouleeTheme.space.touchTarget).clickable(role = Role.Button, onClick = onOpen).padding(horizontal = 8.dp),
+            Modifier.heightIn(min = FouleeTheme.space.touchTarget).clickable(role = Role.Button, onClick = onOpen).padding(horizontal = space.recapLinkPad),
             horizontalArrangement = Arrangement.spacedBy(FouleeTheme.space.tightGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(painterResource(R.drawable.ic_heart_outline), contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.accent)
+            Icon(painterResource(R.drawable.ic_heart_outline), contentDescription = null, modifier = Modifier.size(space.recapLinkIcon), tint = colors.accent)
             Text(
                 stringResource(R.string.access_open),
-                style = FouleeTheme.type.subheadline.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                style = FouleeTheme.type.recapLink,
                 color = colors.accent,
             )
         }

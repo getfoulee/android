@@ -21,6 +21,7 @@ import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
+import com.eno33.foulee.usecase.AccessState
 import com.eno33.foulee.usecase.RecapResult
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -43,12 +44,12 @@ class RecapScreenTest {
     private var asked = 0
     private var retried = 0
 
-    private fun show(result: RecapResult?, canOpenSettings: Boolean = true, fontScale: Float? = null) = rule.runOnUiThread {
+    private fun show(result: RecapResult?, access: AccessState = AccessState.Granted, canOpenSettings: Boolean = true, fontScale: Float? = null) = rule.runOnUiThread {
         rule.activity.setContent {
             WithFontScale(fontScale) {
                 FouleeTheme {
                     RecapScreen(
-                        result, RecapFixtures.today, ZoneOffset.UTC,
+                        result, access, RecapFixtures.today, ZoneOffset.UTC,
                         onClose = { closed++ }, onRetry = { retried++ }, onAsk = { asked++ }, onOpenSettings = {}, canOpenSettings = canOpenSettings,
                     )
                 }
@@ -109,6 +110,22 @@ class RecapScreenTest {
     }
 
     @Test
+    fun `a broken streak keeps the record, shown and spoken`() {
+        show(RecapFixtures.ready(streak = Streak(current = 0, best = 19, isAtLeast = false)))
+        rule.onNodeWithText("19 jours", substring = true, useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Commence tes jours d’affilée", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithContentDescription("record de 19 jours", substring = true).assertExists()
+    }
+
+    @Test
+    fun `an access state other than granted replaces the page`() {
+        show(RecapFixtures.ready(), access = AccessState.Failed)
+        rule.onNodeWithText(text(R.string.access_failed_title)).assertExists()
+        rule.onNodeWithText(text(R.string.access_retry)).performClick()
+        assertEquals(1, retried)
+        rule.onNodeWithText("Tes séances", useUnmergedTree = true).assertDoesNotExist()
+    }
+
     fun `the streak card is one spoken element`() {
         show(RecapFixtures.ready())
         rule.onNodeWithContentDescription("12 jours d’affilée, record de 19 jours", substring = true).assertExists()

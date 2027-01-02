@@ -58,7 +58,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenAppSettings: () -> Unit,
     canOpenSettings: Boolean,
-    onOpenRecap: () -> Unit = {},
+    onOpenRecap: () -> Unit,
     // Null while the figures are read: the steps track and the day figures row show as unknown, with no spinner.
     figures: DayFigures? = null,
 ) {
