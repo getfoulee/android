@@ -15,7 +15,7 @@ import com.eno33.foulee.usecase.SessionDetails
 import com.eno33.foulee.usecase.SessionLookup
 
 /** A [SessionDetails] for the screens: set what each read answers. Nothing is recorded by default. */
-class FakeSessionDetails(
+open class FakeSessionDetails(
     var lookup: SessionLookup = SessionLookup.Gone,
     var distance: Reading<Distance> = Reading.NoData,
     var steps: Reading<Steps> = Reading.NoData,
