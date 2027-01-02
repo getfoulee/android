@@ -16,6 +16,7 @@ import com.eno33.foulee.WithFontScale
 import com.eno33.foulee.assertNoTextCut
 import com.eno33.foulee.domain.PeriodKind
 import com.eno33.foulee.domain.RecapPeriod
+import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.ui.PrivacyActivity
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
@@ -38,8 +39,8 @@ class RecapPagingTest {
     @get:Rule
     val rule = createAndroidComposeRule<PrivacyActivity>()
 
-    private var earlier = 0
-    private var later = 0
+    private val earlier = mutableListOf<RecapPeriod>()
+    private val later = mutableListOf<RecapPeriod>()
     private var askedWhole = 0
 
     private fun week(first: String) = RecapPeriod(PeriodKind.Week, LocalDate.parse(first), LocalDate.parse(first).plusDays(6))
@@ -51,7 +52,7 @@ class RecapPagingTest {
                     RecapScreen(
                         result, AccessState.Granted, RecapFixtures.today, ZoneOffset.UTC,
                         onClose = {}, onRetry = {}, onAsk = {}, onOpenSettings = {}, canOpenSettings = true,
-                        onEarlier = { earlier++ }, onLater = { later++ }, onAskWhole = { askedWhole++ },
+                        onEarlier = { earlier += it }, onLater = { later += it }, onAskWhole = { askedWhole++ },
                     )
                 }
             }
@@ -62,11 +63,11 @@ class RecapPagingTest {
     fun `previous asks for the page before and next is disabled and hidden from TalkBack on the week in progress`() {
         show(RecapFixtures.ready())
         rule.onNodeWithContentDescription("Période précédente").performClick()
-        assertEquals(1, earlier)
+        assertEquals(listOf(week("2026-12-21")), earlier)
         val next = rule.onNodeWithContentDescription("Période suivante")
         next.assertIsNotEnabled().performClick()
         assertTrue(next.fetchSemanticsNode().config.contains(SemanticsProperties.HideFromAccessibility))
-        assertEquals(0, later)
+        assertEquals(emptyList<RecapPeriod>(), later)
     }
 
     @Test
@@ -74,7 +75,7 @@ class RecapPagingTest {
         show(RecapFixtures.ready(period = week("2026-12-14"), canGoLater = true, minutes = emptyMap()))
         rule.onNodeWithText("14 – 20 décembre").assertExists()
         rule.onNodeWithContentDescription("Période suivante").assertIsEnabled().performClick()
-        assertEquals(1, later)
+        assertEquals(listOf(week("2026-12-21")), later)
     }
 
     @Test
@@ -98,9 +99,15 @@ class RecapPagingTest {
 
     @Test
     fun `the limited history notice shows once and asks for the whole history`() {
-        show(RecapFixtures.ready(canAskWhole = true, readableFrom = RecapFixtures.today.minusDays(30)))
+        show(RecapFixtures.ready(canAskWhole = true, streak = Streak(12, 19, isAtLeast = true), readableFrom = RecapFixtures.today.minusDays(30)))
         rule.onNodeWithText("Lire tout l’historique").performScrollTo().performClick()
         assertEquals(1, askedWhole)
+    }
+
+    @Test
+    fun `the notice waits for a streak that can grow, as on the home`() {
+        show(RecapFixtures.ready(canAskWhole = true, readableFrom = RecapFixtures.today.minusDays(30)))
+        rule.onNodeWithText("Lire tout l’historique").assertDoesNotExist()
     }
 
     @Test
@@ -111,7 +118,7 @@ class RecapPagingTest {
 
     @Test
     fun `arrows are 48 dp targets and nothing is cut at the largest font scale`() {
-        show(RecapFixtures.ready(period = week("2026-11-30"), canGoLater = true, canAskWhole = true, minutes = emptyMap()), fontScale = 2f)
+        show(RecapFixtures.ready(period = week("2026-11-30"), canGoLater = true, canAskWhole = true, streak = Streak(12, 19, isAtLeast = true), minutes = emptyMap()), fontScale = 2f)
         rule.onNodeWithContentDescription("Période précédente").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         rule.assertNoTextCut()
     }

@@ -189,4 +189,14 @@ class RecapPeriodTest {
         assertEquals(month(d(2025, 11, 1), d(2025, 11, 30)), RecapPeriod.oldest(PeriodKind.Month, saturday, null))
         assertEquals(week(d(2025, 10, 27)), RecapPeriod.oldest(PeriodKind.Week, saturday, null))
     }
+
+    @Test fun `the week holding a past date is the whole week`() {
+        assertEquals(week(d(2026, 12, 14)), RecapPeriod.weekFrom(d(2026, 12, 14), today))
+        assertEquals(week(d(2026, 12, 14)), RecapPeriod.weekFrom(d(2026, 12, 17), today))
+    }
+
+    @Test fun `a week not over yet is the week in progress`() {
+        assertEquals(week(d(2026, 12, 21), today), RecapPeriod.weekFrom(d(2026, 12, 21), today))
+        assertEquals(week(d(2026, 12, 21), today), RecapPeriod.weekFrom(d(2026, 12, 28), today))
+    }
 }

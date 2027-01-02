@@ -79,8 +79,8 @@ class RecapActivity : ComponentActivity() {
                     onAsk = { requestDay.launch(dayPermissions()) },
                     onOpenSettings = { startActivity(settingsIntent) },
                     canOpenSettings = canOpenSettings,
-                    onEarlier = { (shown?.result as? RecapResult.Ready)?.let { pageStart.value = it.period.earlier().first } },
-                    onLater = { now?.day?.let { day -> (now.result as? RecapResult.Ready)?.period?.later(day.date)?.let { pageStart.value = it.first } } },
+                    onEarlier = ::goTo,
+                    onLater = ::goTo,
                     onAskWhole = { requestWhole.launch(setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY)) },
                 )
             }
@@ -98,7 +98,7 @@ class RecapActivity : ComponentActivity() {
         // Read again, not the emitted value: after GoalRead.Failed the flow has ended and only this read lets a retry recover.
         val result = when (val read = ports.goals.goal.first()) {
             is GoalRead.Read -> RecapPage(ports.sessions, ports.history)
-                .of(periodOf(day.date, start), read.goal, day.date, day.zone)
+                .of(start?.let { RecapPeriod.weekFrom(it, day.date) } ?: RecapPeriod.current(PeriodKind.Week, day.date), read.goal, day.date, day.zone)
             GoalRead.Failed -> RecapResult.Failed
         }
         shown = if (result == RecapResult.NotAllowed || result == RecapResult.Unavailable) {
@@ -111,9 +111,9 @@ class RecapActivity : ComponentActivity() {
         }
     }
 
-    private fun periodOf(today: LocalDate, start: LocalDate?): RecapPeriod {
-        val current = RecapPeriod.current(PeriodKind.Week, today)
-        return if (start == null || start >= current.first) current else RecapPeriod(PeriodKind.Week, start, start.plusDays(6))
+    // The week in progress is stored as null: a stored Monday would turn into "last week" when the next one starts.
+    private fun goTo(period: RecapPeriod) {
+        pageStart.value = period.first.takeUnless { period.isInProgress(LocalDate.now(ports.clock())) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

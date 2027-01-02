@@ -54,6 +54,12 @@ data class RecapPeriod(val kind: PeriodKind, val first: LocalDate, val last: Loc
         fun current(kind: PeriodKind, today: LocalDate): RecapPeriod =
             RecapPeriod(kind, containing(kind, today).first, today)
 
+        /** The week holding [date], or the week in progress when it is not over at [today]: a page never reaches past today. */
+        fun weekFrom(date: LocalDate, today: LocalDate): RecapPeriod {
+            val page = containing(PeriodKind.Week, date)
+            return if (page.last < today) page else current(PeriodKind.Week, today)
+        }
+
         /** The 1st of the month 11 months back: where the twelve months of history begin. */
         fun historyStart(today: LocalDate): LocalDate = today.withDayOfMonth(1).minusMonths(HISTORY_MONTHS - 1L)
 

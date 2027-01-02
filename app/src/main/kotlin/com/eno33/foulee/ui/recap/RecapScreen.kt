@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
+import com.eno33.foulee.domain.RecapPeriod
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.AskWhole
@@ -73,8 +75,8 @@ fun RecapScreen(
     onAsk: () -> Unit,
     onOpenSettings: () -> Unit,
     canOpenSettings: Boolean,
-    onEarlier: () -> Unit,
-    onLater: () -> Unit,
+    onEarlier: (RecapPeriod) -> Unit,
+    onLater: (RecapPeriod) -> Unit,
     onAskWhole: () -> Unit,
 ) {
     val notice: @Composable (AccessState) -> Unit = { state -> AccessScreen(state, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings) }
@@ -110,8 +112,8 @@ private fun Ready(
     onClose: () -> Unit,
     onOpenSettings: () -> Unit,
     canOpenSettings: Boolean,
-    onEarlier: () -> Unit,
-    onLater: () -> Unit,
+    onEarlier: (RecapPeriod) -> Unit,
+    onLater: (RecapPeriod) -> Unit,
     onAskWhole: () -> Unit,
 ) {
     val space = FouleeTheme.space
@@ -129,14 +131,14 @@ private fun Ready(
                 RoundButton(R.drawable.ic_close, stringResource(R.string.recap_close), onClose)
             }
             StreakCard(result.streak, limited = result.readableFrom != null)
+            if (result.canAskWhole && result.streak.isAtLeast) AskWhole(R.string.home_whole_why_streak, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
             PeriodNavigator(
-                title = if (result.period.isInProgress(today)) stringResource(R.string.recap_week_current) else weekHeading(result.period, locale),
-                onEarlier = onEarlier.takeIf { result.canGoEarlier },
-                onLater = onLater.takeIf { result.canGoLater },
+                title = if (result.period.isInProgress(today)) stringResource(R.string.recap_week_current) else remember(result.period, locale) { weekHeading(result.period, locale) },
+                onEarlier = { onEarlier(result.period.earlier()) }.takeIf { result.canGoEarlier },
+                onLater = result.period.later(today)?.let { next -> { onLater(next) } }.takeIf { result.canGoLater },
             )
             Totals(stringResource(R.string.recap_total, durationText(days.minutes, locale)), days.planned.value.takeIf { it > 0 }?.let { weekCount(days.kept, days.planned) })
             WeekChart(days.days, today)
-            if (result.canAskWhole) AskWhole(R.string.home_whole_why_streak, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
             HorizontalDivider(color = FouleeTheme.colors.divider)
             if (result.rows.isEmpty() && days.minutes == 0) {
                 EmptyWeek()
@@ -163,7 +165,7 @@ private fun PeriodNavigator(title: String, onEarlier: (() -> Unit)?, onLater: ((
         RoundButton(R.drawable.ic_chevron_back, stringResource(R.string.recap_period_earlier), onEarlier ?: {}, enabled = onEarlier != null)
         Text(
             title,
-            style = FouleeTheme.type.title3.copy(fontWeight = FontWeight.Bold),
+            style = FouleeTheme.type.title3,
             color = FouleeTheme.colors.ink,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f).padding(horizontal = FouleeTheme.space.tightGap),
