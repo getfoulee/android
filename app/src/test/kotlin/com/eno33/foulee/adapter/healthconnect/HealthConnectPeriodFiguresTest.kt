@@ -2,6 +2,8 @@ package com.eno33.foulee.adapter.healthconnect
 
 import android.os.RemoteException
 import com.eno33.foulee.domain.Distance
+import com.eno33.foulee.domain.Elevation
+import com.eno33.foulee.domain.Energy
 import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.LocalDay
@@ -29,6 +31,8 @@ class HealthConnectPeriodFiguresTest {
     private class Fake(
         var steps: () -> Map<LocalDate, Long> = { emptyMap() },
         var distance: () -> Map<LocalDate, Double> = { emptyMap() },
+        var energy: () -> Map<LocalDate, Double> = { emptyMap() },
+        var elevation: () -> Map<LocalDate, Double> = { emptyMap() },
         var hourly: () -> List<Pair<Instant, Long>> = { emptyList() },
     ) : PeriodAggregates {
         val ranges = mutableListOf<Pair<LocalDateTime, LocalDateTime>>()
@@ -38,9 +42,9 @@ class HealthConnectPeriodFiguresTest {
 
         override suspend fun distanceMetres(from: LocalDateTime, until: LocalDateTime) = distance()
 
-        override suspend fun activeKilocalories(from: LocalDateTime, until: LocalDateTime) = emptyMap<LocalDate, Double>()
+        override suspend fun activeKilocalories(from: LocalDateTime, until: LocalDateTime) = energy()
 
-        override suspend fun elevationMetres(from: LocalDateTime, until: LocalDateTime) = emptyMap<LocalDate, Double>()
+        override suspend fun elevationMetres(from: LocalDateTime, until: LocalDateTime) = elevation()
 
         override suspend fun hourlySteps(from: Instant, until: Instant) = hourly().also { instants += from to until }
     }
@@ -77,6 +81,24 @@ class HealthConnectPeriodFiguresTest {
     fun `distance wraps metres`() {
         val fake = Fake(distance = { mapOf(d1 to 4_100.0) })
         assertEquals(Reading.Value(mapOf(d1 to Distance(4_100.0))), run { figures(fake).distance(week, paris) })
+    }
+
+    @Test
+    fun `energy wraps kilocalories`() {
+        val fake = Fake(distance = { mapOf(d1 to 1.0) }, energy = { mapOf(d1 to 286.0) }, elevation = { mapOf(d1 to 3.0) })
+        assertEquals(Reading.Value(mapOf(d1 to Energy(286.0))), run { figures(fake).energy(week, paris) })
+    }
+
+    @Test
+    fun `elevation wraps metres`() {
+        val fake = Fake(distance = { mapOf(d1 to 1.0) }, energy = { mapOf(d1 to 286.0) }, elevation = { mapOf(d1 to 42.0) })
+        assertEquals(Reading.Value(mapOf(d1 to Elevation(42.0))), run { figures(fake).elevation(week, paris) })
+    }
+
+    @Test
+    fun `a refused elevation is refused`() {
+        val fake = Fake(elevation = { throw SecurityException() })
+        assertEquals(Reading.Refused, run { figures(fake).elevation(week, paris) })
     }
 
     @Test

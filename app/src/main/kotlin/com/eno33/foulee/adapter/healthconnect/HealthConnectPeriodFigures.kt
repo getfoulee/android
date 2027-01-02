@@ -146,5 +146,6 @@ internal class ClientPeriodAggregates(private val client: () -> HealthConnectCli
 fun healthConnectPeriodFigures(context: Context): PeriodFigures {
     val app = context.applicationContext
     val available = { HealthConnectClient.getSdkStatus(app) == HealthConnectClient.SDK_AVAILABLE }
+    // Built on each read, and only when available: getOrCreate would throw otherwise.
     return HealthConnectPeriodFigures(ClientPeriodAggregates { HealthConnectClient.getOrCreate(app) }, available)
 }

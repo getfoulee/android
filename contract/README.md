@@ -56,6 +56,11 @@ The rules both apps must agree on, as data. Each app reads these files in its ow
   4e8c9d2). ADR 0011, answer 4.
 - A figure that fails to read shows "—" on Android. iOS keeps the previous figure
   (`TodayStore.refresh`). ADR 0011, answer 6.
+- A period is read by day with `aggregateGroupByPeriod` on local date-times, so Android groups each
+  record by its own offset and leaves a day without a value out of the map. iOS
+  (`LiveHealthStore.statisticsCollection`, 4e8c9d2) buckets with `HKStatisticsCollectionQuery` from
+  an absolute `Date` anchor and zero-fills empty buckets (`sumQuantity() ?? 0`). ADR 0014, "Reading
+  a period". How HealthKit picks the calendar zone of a bucket: not verified.
 
 ## Changing a rule
 

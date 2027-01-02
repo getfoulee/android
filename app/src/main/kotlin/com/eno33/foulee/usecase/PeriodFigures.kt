@@ -9,6 +9,7 @@ import java.time.ZoneId
 
 /**
  * The figures of each day of a period, one read per type so that a refused or failed type hides only its own figures (ADR 0014).
+ * The Health Connect adapter ignores `zone` and groups days by each record's own offset (ADR 0014).
  * A day absent from a map has no record; the whole reading is [Reading.NoData] when no day has one.
  */
 interface PeriodFigures {
