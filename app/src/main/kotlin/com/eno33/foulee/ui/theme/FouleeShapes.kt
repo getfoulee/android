@@ -13,5 +13,8 @@ data class FouleeShapes(
     val card: RoundedCornerShape = RoundedCornerShape(22.dp),
     val inner: RoundedCornerShape = RoundedCornerShape(16.dp),
     val chip: RoundedCornerShape = RoundedCornerShape(12.dp),
+    /** Bars of the week chart: the kept bar and the flat mark. */
+    val recapBar: RoundedCornerShape = RoundedCornerShape(7.dp),
+    val recapFlatBar: RoundedCornerShape = RoundedCornerShape(2.dp),
     val full: Shape = CircleShape,
 )

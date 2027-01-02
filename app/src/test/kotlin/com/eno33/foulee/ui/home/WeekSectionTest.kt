@@ -11,6 +11,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import com.eno33.foulee.domain.Goal
 import com.eno33.foulee.domain.KeptDays
@@ -44,10 +45,12 @@ class WeekSectionTest {
     private val tuesday = LocalDate.of(2026, 12, 29)
     private val goal = Goal(30, setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY))
 
+    private var opened = 0
+
     private fun show(week: WeekStrip, fontScale: Float? = null) = rule.runOnUiThread {
         rule.activity.setContent {
             WithFontScale(fontScale) {
-                FouleeTheme { WeekSection(week, goal) }
+                FouleeTheme { WeekSection(week, goal, onOpen = { opened++ }) }
             }
         }
     }
@@ -96,11 +99,13 @@ class WeekSectionTest {
     }
 
     @Test
-    fun `talkback reads one element without click action`() {
+    fun `talkback reads one element that opens the recap, with its hint`() {
         show(keptMonday)
         val node = rule.onNode(hasContentDescription("Ta semaine, 1 jour tenu sur 5"))
-        node.assertHasNoClickAction()
         node.assertExists()
+        assertEquals("Ouvre le Bilan de la semaine et ses séances", node.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        node.performClick()
+        assertEquals(1, opened)
     }
 
     @Test

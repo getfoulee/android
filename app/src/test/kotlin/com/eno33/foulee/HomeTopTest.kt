@@ -50,7 +50,7 @@ class HomeTopTest {
         rule.activity.setContent {
             FouleeTheme {
                 HomeScreen(
-                    result, today, ZoneOffset.UTC, onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {},
+                    result, today, ZoneOffset.UTC, onRetry = {}, onAsk = {}, onAskWhole = {}, onOpenSettings = {}, onOpenRecap = {},
                     onOpenAppSettings = { calls += "goal" }, canOpenSettings = true, figures = steps?.let { DayFigures(it, Reading.NoData, Reading.NoData) },
                 )
             }
@@ -227,7 +227,7 @@ class HomeTopTest {
                     FouleeTheme {
                         HomeScreen(
                             ready(18, Streak(12, 12, false), goal = stepsGoal), tuesday, ZoneOffset.UTC, onRetry = {}, onAsk = {},
-                            onAskWhole = {}, onOpenSettings = {}, onOpenAppSettings = {}, canOpenSettings = true,
+                            onAskWhole = {}, onOpenSettings = {}, onOpenRecap = {}, onOpenAppSettings = {}, canOpenSettings = true,
                             figures = DayFigures(Reading.Value(Steps(5_240)), Reading.NoData, Reading.NoData),
                         )
                     }

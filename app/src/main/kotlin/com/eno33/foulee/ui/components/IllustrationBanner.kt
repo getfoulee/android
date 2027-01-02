@@ -62,16 +62,8 @@ fun IllustrationBanner(
     titleStyle: TextStyle = FouleeTheme.type.largeTitle,
     titleWidth: Dp = Dp.Unspecified,
 ) {
-    val shade = FouleeTheme.colors.panoramaShade
     val wrap = LocalDensity.current.fontScale > WRAP_FROM_FONT_SCALE
-    val clear = shade.copy(alpha = 0f)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    // The shade sits behind the leading edge, so it mirrors in RTL (iOS `.leading`).
-    val stops = if (rtl) {
-        arrayOf(0.2f to clear, 0.6f to shade.copy(alpha = 0.75f), 1f to shade.copy(alpha = 0.85f))
-    } else {
-        arrayOf(0f to shade.copy(alpha = 0.85f), 0.4f to shade.copy(alpha = 0.75f), 0.8f to clear)
-    }
     // No picture: iOS `SportPanorama.fallback`, the tint from 35 % to 80 % opacity, leading to trailing.
     val fallback = when (art) {
         is BannerArt.Picture -> Modifier
@@ -95,9 +87,7 @@ fun IllustrationBanner(
                 is BannerArt.Tint -> Unit
             }
             Box(
-                Modifier.matchParentSize().background(
-                    Brush.horizontalGradient(*stops),
-                ),
+                Modifier.matchParentSize().background(panoramaShade()),
             )
             Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 BannerText(eyebrow.uppercase(), FouleeTheme.type.eyebrow, wrap)
@@ -126,5 +116,17 @@ private fun BannerText(text: String, style: TextStyle, wrap: Boolean, modifier: 
             softWrap = false,
             autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * MIN_TEXT_SCALE, maxFontSize = style.fontSize),
         )
+    }
+}
+
+/** The shade over an illustration, `design/TOKENS.md`: it sits behind the leading edge, so it mirrors in RTL (iOS `.leading`). */
+@Composable
+internal fun panoramaShade(): Brush {
+    val shade = FouleeTheme.colors.panoramaShade
+    val clear = shade.copy(alpha = 0f)
+    return if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
+        Brush.horizontalGradient(0.2f to clear, 0.6f to shade.copy(alpha = 0.75f), 1f to shade.copy(alpha = 0.85f))
+    } else {
+        Brush.horizontalGradient(0f to shade.copy(alpha = 0.85f), 0.4f to shade.copy(alpha = 0.75f), 0.8f to clear)
     }
 }

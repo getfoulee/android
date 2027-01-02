@@ -1,5 +1,6 @@
 package com.eno33.foulee.ui.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -55,15 +57,15 @@ private fun weekSpoken(kept: KeptDays, planned: PlannedDays): String =
     pluralStringResource(R.plurals.home_week_spoken, kept.value, kept.value, planned.value)
 
 @Composable
-private fun weekCount(kept: KeptDays, planned: PlannedDays): String =
+internal fun weekCount(kept: KeptDays, planned: PlannedDays): String =
     pluralStringResource(R.plurals.home_week_count, planned.value, kept.value, planned.value)
 
 /**
  * "Ta semaine" of the home: the count of kept days, the weekday names and the seven day chips.
- * One element for TalkBack, with no action: the week summary (Bilan) is not there yet.
+ * One element for TalkBack that opens the week summary (Bilan), with the spoken hint of iOS `RecapHomeCard`.
  */
 @Composable
-internal fun WeekSection(week: WeekStrip, goal: Goal) {
+internal fun WeekSection(week: WeekStrip, goal: Goal, onOpen: () -> Unit) {
     val locale = appLocale()
     val title = stringResource(R.string.home_week_title)
     // As iOS: no count to read when no day is planned.
@@ -76,7 +78,9 @@ internal fun WeekSection(week: WeekStrip, goal: Goal) {
     Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.cardGap)) {
         HorizontalDivider(color = FouleeTheme.colors.outline)
         Column(
-            modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+            modifier = Modifier
+                .clickable(onClickLabel = stringResource(R.string.home_week_hint), role = Role.Button, onClick = onOpen)
+                .clearAndSetSemantics { contentDescription = spoken },
             verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.weekHeaderGap),
         ) {
             val header: @Composable (Modifier) -> Unit = { baseline ->

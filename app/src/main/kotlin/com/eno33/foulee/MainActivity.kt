@@ -31,6 +31,7 @@ import com.eno33.foulee.usecase.WhatsNew
 import com.eno33.foulee.ui.AccessScreen
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.ui.settings.SettingsActivity
+import com.eno33.foulee.ui.recap.RecapActivity
 import com.eno33.foulee.ui.HomeLoading
 import com.eno33.foulee.ui.HomeScreen
 import com.eno33.foulee.usecase.AccessState
@@ -58,6 +59,7 @@ class MainActivity : ComponentActivity() {
     private var whatsNew by mutableStateOf<Release<Note>?>(null)
     private var whatsNewChecked = false
     private var settingsOpening = false
+    private var recapOpening = false
     private val entry = MutableStateFlow<Entry>(Entry.Loading)
     private val firstLaunch by lazy {
         FirstLaunch(
@@ -100,6 +102,13 @@ class MainActivity : ComponentActivity() {
                 val onAsk = { requestDay.launch(dayPermissions()) }
                 val onAskWhole = { request.launch(setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY)) }
                 val onOpenSettings = { startActivity(settingsIntent) }
+                val onOpenRecap = {
+                    // A second tap before the summary covers this one must not start a second copy.
+                    if (!recapOpening) {
+                        recapOpening = true
+                        startActivity(Intent(this, RecapActivity::class.java))
+                    }
+                }
                 val onOpenAppSettings = {
                     // A second tap before the settings screen covers this one must not start a second copy.
                     if (!settingsOpening) {
@@ -127,6 +136,7 @@ class MainActivity : ComponentActivity() {
                                 onAskWhole = onAskWhole,
                                 onOpenSettings = onOpenSettings,
                                 onOpenAppSettings = onOpenAppSettings,
+                                onOpenRecap = onOpenRecap,
                                 canOpenSettings = canOpenSettings,
                                 figures = shown.figures,
                             )
@@ -150,6 +160,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         settingsOpening = false
+        recapOpening = false
     }
 
     // Counts the taps on "Try again": a counter, so every tap is a new value.
