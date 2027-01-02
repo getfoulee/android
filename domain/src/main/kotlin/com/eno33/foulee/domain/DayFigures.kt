@@ -95,3 +95,7 @@ private const val KILOMETRES_PER_MILE = 1.609344
 private fun positive(value: Double): Double = value.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
 
 private fun grouped(value: Long, locale: Locale): String = NumberFormat.getIntegerInstance(locale).format(value)
+
+/** Elevation gained, in metres. */
+@JvmInline
+value class Elevation(val metres: Double)

@@ -26,6 +26,7 @@ class StartupApplication : FouleeApplication() {
             history = base.history,
             sessions = base.sessions,
             dayTotals = base.dayTotals,
+            periodFigures = base.periodFigures,
             goals = base.goals,
             asked = base.asked,
             preferences = preferences,

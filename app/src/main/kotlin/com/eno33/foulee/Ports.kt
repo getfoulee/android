@@ -9,6 +9,7 @@ import com.eno33.foulee.usecase.AccessCheck
 import com.eno33.foulee.usecase.DayTotals
 import com.eno33.foulee.usecase.GoalStore
 import com.eno33.foulee.usecase.HistoryLimit
+import com.eno33.foulee.usecase.PeriodFigures
 import com.eno33.foulee.usecase.PreferencesStore
 import com.eno33.foulee.usecase.SessionSource
 import java.time.Clock
@@ -19,6 +20,7 @@ class Ports(
     val history: HistoryLimit,
     val sessions: SessionSource,
     val dayTotals: DayTotals,
+    val periodFigures: PeriodFigures,
     val goals: GoalStore,
     val asked: AccessAsked,
     val preferences: PreferencesStore,
