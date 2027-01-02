@@ -69,6 +69,12 @@ class ContractTest {
     private fun weekStripCase(case: JsonObject, steps: Steps) {
         val today = LocalDate.parse(case.text("today"))
         val expected = case.getValue("expected").jsonObject
+        val period = RecapPeriod.current(PeriodKind.Week, today).copy(last = today.with(DayOfWeek.SUNDAY))
+        val goal = Goal(case.getValue("goalMinutes").jsonPrimitive.int, case.weekdays("activeDays"), steps)
+        assertEquals(
+            expected.getValue("days").jsonArray.map { it.jsonObject.text("state") },
+            PeriodDays.of(period, case.dayValues("minutes"), goal, today, null).days.map { it.state.name.lowercase() },
+        )
         assertEquals(
             WeekStrip(
                 days = expected.getValue("days").jsonArray.map { it.jsonObject }.map { day ->

@@ -31,14 +31,7 @@ data class WeekStrip(val days: List<WeekDay>, val keptDays: KeptDays, val planne
             val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
             val week = daysBetween(monday, monday.plusDays(6)).map { date ->
                 val active = goal.isActive(date)
-                val met = active && goal.minutes > 0 && (minutes[date] ?: 0) >= goal.minutes
-                val state = when {
-                    date.isAfter(today) -> WeekDayState.Upcoming
-                    met -> WeekDayState.Kept
-                    date == today -> WeekDayState.Today
-                    active -> WeekDayState.Missed
-                    else -> WeekDayState.Rest
-                }
+                val state = dayState(date, minutes[date] ?: 0, goal, today)
                 active to WeekDay(date, state, isToday = date == today)
             }.toList()
             val (active, days) = week.unzip()
@@ -47,6 +40,18 @@ data class WeekStrip(val days: List<WeekDay>, val keptDays: KeptDays, val planne
                 KeptDays(days.count { it.state == WeekDayState.Kept }),
                 PlannedDays(active.count { it }),
             )
+        }
+
+        /** The state of one local day, shared with [PeriodDays]. */
+        internal fun dayState(date: LocalDate, minutes: Int, goal: Goal, today: LocalDate): WeekDayState {
+            val met = goal.isActive(date) && goal.minutes > 0 && minutes >= goal.minutes
+            return when {
+                date.isAfter(today) -> WeekDayState.Upcoming
+                met -> WeekDayState.Kept
+                date == today -> WeekDayState.Today
+                goal.isActive(date) -> WeekDayState.Missed
+                else -> WeekDayState.Rest
+            }
         }
     }
 }
