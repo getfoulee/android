@@ -54,9 +54,12 @@ data class RecapPeriod(val kind: PeriodKind, val first: LocalDate, val last: Loc
         fun current(kind: PeriodKind, today: LocalDate): RecapPeriod =
             RecapPeriod(kind, containing(kind, today).first, today)
 
+        /** The 1st of the month 11 months back: where the twelve months of history begin. */
+        fun historyStart(today: LocalDate): LocalDate = today.withDayOfMonth(1).minusMonths(HISTORY_MONTHS - 1L)
+
         /** The oldest page: the one holding the later of the 1st of the month 11 months back and [readableFrom]. */
         fun oldest(kind: PeriodKind, today: LocalDate, readableFrom: LocalDate?): RecapPeriod {
-            val limit = today.withDayOfMonth(1).minusMonths(HISTORY_MONTHS - 1L)
+            val limit = historyStart(today)
             val from = if (readableFrom != null && readableFrom.isAfter(limit)) minOf(readableFrom, today) else limit
             val page = containing(kind, from)
             return if (page.isInProgress(today)) current(kind, today) else page

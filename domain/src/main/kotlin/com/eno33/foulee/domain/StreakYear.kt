@@ -2,6 +2,7 @@ package com.eno33.foulee.domain
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import kotlin.math.roundToInt
 
 /** The share of [day]s lived in the year whose goal was met, 0..100. [isPlanned]: one of the chosen days. */
 data class WeekdayRate(val day: DayOfWeek, val percent: Int, val isPlanned: Boolean)
@@ -30,11 +31,11 @@ data class StreakYear(
          * days before it are never counted as missed.
          */
         fun of(minutesByDay: Map<LocalDate, Int>, goal: Goal, today: LocalDate, readableFrom: LocalDate?): StreakYear {
-            val yearStart = today.withDayOfMonth(1).minusMonths(RecapPeriod.HISTORY_MONTHS - 1L)
+            val yearStart = RecapPeriod.historyStart(today)
             val start = if (readableFrom != null) maxOf(yearStart, readableFrom) else yearStart
             val days = daysBetween(start, today).toList()
             val planned = days.filter(goal::isActive)
-            fun met(day: LocalDate) = (minutesByDay[day] ?: 0) >= goal.minutes
+            fun met(day: LocalDate) = minutesByDay.meets(goal, day)
             val kept = planned.count(::met)
             val weekdays = DayOfWeek.entries.map { weekday ->
                 val those = planned.filter { it.dayOfWeek == weekday }
@@ -45,11 +46,11 @@ data class StreakYear(
                 minutes = days.sumOf { minutesByDay[it] ?: 0 },
                 percent = percent(kept, planned.size),
                 weekdays = weekdays,
-                mostRegular = weekdays.filter { it.isPlanned && it.percent > 0 }.maxByOrNull { it.percent },
+                mostRegular = weekdays.filter { it.percent > 0 }.maxByOrNull { it.percent },
             )
         }
 
-        /** Rounded half up, as the iOS `Double.rounded()`. */
-        private fun percent(met: Int, of: Int): Int = if (of == 0) 0 else (met * 200 + of) / (of * 2)
+        /** Divide, then multiply, in doubles, as iOS: 23 of 40 is 57.49999999999999, so 57. */
+        private fun percent(met: Int, of: Int): Int = if (of == 0) 0 else (met.toDouble() / of * 100).roundToInt()
     }
 }

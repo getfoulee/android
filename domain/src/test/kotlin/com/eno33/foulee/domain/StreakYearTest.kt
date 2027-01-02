@@ -43,15 +43,31 @@ class StreakYearTest {
 
     @Test
     fun `unfinished active today counts as missed`() {
-        val year = StreakYear.of(emptyMap(), weekdays, today, today)
-        assertEquals(0, year.goalsKept)
-        assertEquals(0, year.percent)
-        assertEquals(DayOfWeek.entries, year.weekdays.map { it.day })
+        val yesterday = today.minusDays(1)
+        val year = StreakYear.of(mapOf(yesterday to 40), weekdays, today, yesterday)
+        assertEquals(1, year.goalsKept)
+        assertEquals(50, year.percent)
+    }
+
+    @Test
+    fun `minutes before readableFrom drop out`() {
+        val history = mapOf(today.minusDays(10) to 99, today to 5)
+        assertEquals(5, StreakYear.of(history, mondays, today, today.minusDays(3)).minutes)
+    }
+
+    @Test
+    fun `percent follows double rounding, 23 of 40 is 57`() {
+        // 40 Mondays from 2026-04-13 through 2027-01-11, 23 kept.
+        val first = LocalDate.of(2026, 4, 13)
+        val history = (0L until 23L).associate { first.plusWeeks(it) to 40 }
+        val year = StreakYear.of(history, mondays, LocalDate.of(2027, 1, 11), first)
+        assertEquals(23, year.goalsKept)
+        assertEquals(57, year.percent)
     }
 
     @Test
     fun `percent rounds half up`() {
-        // 3 Mondays lived from 2027-01-04 ... use 8 lived Mondays, 1 kept: 12.5 -> 13.
+        // 8 lived Mondays, 1 kept: 12.5 -> 13.
         val first = LocalDate.of(2026, 11, 16)
         val history = mapOf(first to 40)
         val year = StreakYear.of(history, mondays, LocalDate.of(2027, 1, 4), first)
@@ -87,5 +103,37 @@ class StreakYearTest {
     @Test
     fun `a planned weekday never met is not most regular`() {
         assertNull(StreakYear.of(emptyMap(), mondays, today, null).mostRegular)
+    }
+
+    private val may29 = LocalDate.of(2024, 5, 29)
+    private val workWeek = Goal(20, Goal.Default.activeDays)
+
+    @Test
+    fun `ios yearBounds`() {
+        val history = mapOf(LocalDate.of(2023, 5, 31) to 40, LocalDate.of(2023, 6, 1) to 25, may29 to 30)
+        val year = StreakYear.of(history, workWeek, may29, null)
+        assertEquals(2, year.goalsKept)
+        assertEquals(55, year.minutes)
+    }
+
+    @Test
+    fun `ios activeDaysOnly`() {
+        val history = mapOf(LocalDate.of(2024, 5, 27) to 25, LocalDate.of(2024, 5, 28) to 10, LocalDate.of(2024, 5, 25) to 60)
+        val year = StreakYear.of(history, Goal(20, setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY)), may29, null)
+        assertEquals(1, year.goalsKept)
+        assertEquals(95, year.minutes)
+        assertEquals(1, year.percent)
+    }
+
+    @Test
+    fun `ios weekdayBreakdown`() {
+        val history = generateSequence(LocalDate.of(2023, 6, 5)) { it.plusWeeks(1) }
+            .takeWhile { !it.isAfter(may29) }.associateWith { 25 }
+        val year = StreakYear.of(history, workWeek, may29, null)
+        assertEquals(DayOfWeek.entries, year.weekdays.map { it.day })
+        assertEquals(100, year.weekdays[0].percent)
+        assertEquals(0, year.weekdays[1].percent)
+        assertTrue(year.weekdays[1].isPlanned)
+        assertFalse(year.weekdays[5].isPlanned)
     }
 }
