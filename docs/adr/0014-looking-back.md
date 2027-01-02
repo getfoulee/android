@@ -42,8 +42,11 @@ Connect Toolbox.
    `connect-client` 1.1.0 has no constant for it, only `PERMISSION_WRITE_EXERCISE_ROUTE`. A route
    written by another app is read "through a dialog that allows the user to grant a one-time read
    of a route" (same page): `ExerciseSessionRecord.exerciseRouteResult` is
-   `ExerciseRouteResult.ConsentRequired`, and `ExerciseRouteRequestContract` asks for it. In the
-   background the answer is always `ConsentRequired`.
+   `ExerciseRouteResult.ConsentRequired`, and `ExerciseRouteRequestContract` asks for it. The same
+   page says an "Always allow" grant exists and that, even with it, background access to routes
+   created by other apps is restricted. So there are two paths: the one-time dialog, and "Always
+   allow" in the foreground. Not verified: whether a foreground read of another app's route with
+   "Always allow" still returns `ConsentRequired`.
 3. **Kilometre splits.** iOS cuts them from the route (`FouleeDomain/Sources/Session/RouteKilometres.swift`:
    "An outing's kilometres read back from its route"), `nil` without a dated route or under a
    kilometre. Health Connect `ExerciseLap` is a different thing: the laps a writer chose, of any
@@ -91,7 +94,9 @@ Connect Toolbox.
 
 - One activity per screen, as `SettingsActivity` (ADR 0012): `RecapActivity` (week or month, by an
   extra), `StatsActivity` (minutes or steps), `SessionDetailActivity` (a session id). The system
-  back gesture and the back arrow finish the activity. The share sheets are bottom sheets inside
+  back gesture finishes the activity. The Bilan and statistics pictures show a close button
+  ("Fermer", an X); only the detail has a back arrow. The epic asks for a back arrow on every
+  screen: that conflict between epic and picture is for the PO to settle, not picked here. The share sheets are bottom sheets inside
   the summary and the detail.
 - Entry points are those of fact 1, limited to this epic: the week card, the streak badge, the goal
   card (minutes and steps), the last outing banner, the session rows of the summary, "Voir le
@@ -103,13 +108,21 @@ Connect Toolbox.
 
 - Sessions: the existing `SessionSource` over a `DayRange`. The summary and the 12 months reuse the
   379-day read of the streak, so the streak and record are the ones of the home, with no second
-  computation.
+  computation. The comparison card needs the period before the oldest page (example: today
+  2027-12-31, oldest page Jan 2027, compared period Dec 2026, which starts before the window start
+  of 2026-12-18). So the read starts at `min(oldest.comparedWith().first, today - 378)`. If the
+  history limit cuts it anyway, the comparison is hidden, never shown undercounted.
 - Steps, distance, active calories and elevation per day: a new port `PeriodFigures` with one call
   per type, `aggregateGroupByPeriod` over local date-times with a period of one day. A period total
   is the sum of its days, so the summary and the statistics give the same total by construction.
   The `LocalDateTime` filter uses each record's own offset (ADR 0011, answer 8): after a zone
   change a day of the summary can differ from the home's day. Accepted, written in
-  `contract/README.md` "Known differences" by the story that reads it, if iOS differs.
+  `contract/README.md` "Known differences" by the story that reads it, if iOS differs. ADR 0011
+  picked `Instant` filters to avoid this mismatch; 0014 takes the `LocalDateTime` overload on
+  purpose, because `aggregateGroupByPeriod` needs it. The gap exists between the home's steps and
+  the summary's too, not only against iOS.
+- Elevation: the summary shows "Dénivelé" (`BilanMois.html`), but `READ_ELEVATION_GAINED` is asked
+  on the detail only. Until it is granted the row is hidden (a refused `Reading`).
 - Steps per hour for the "Jour" tab: the same port, `aggregateGroupByDuration` of one hour over
   today's instants.
 - Each figure is a `Reading` (ADR 0011): a refused or failed type hides its rows, never shows 0.
@@ -123,14 +136,15 @@ Connect Toolbox.
 - `Session` gains an id (`SessionId`, the Health Connect `metadata.id`) and its origin (package
   name, device model). A new port `SessionDetails` reads one session by id and each figure of
   fact 5 over the session's interval, filtered on the session's data origin, one call per type.
-  The filter keeps the phone's own steps out of a watch session.
+  The filter keeps other apps' data out. `DataOrigin` is a package name (fact 6), so the phone and
+  watch data of one writer are not separated. Not verified which writers do this.
 - "Mesurée par": the device as `manufacturer model` when Health Connect gives one, else the line is
   hidden. No app name from the package name (fact 6).
 - Heart rate, speed and elevation are asked on the detail screen, in one Health Connect request,
   after a short explanation, only when a session could show them. A refusal hides their blocks and
   keeps the rest. `PrivacyActivity` names the three types. They enter the manifest with that story.
 - **Left out of this epic:**
-  - the kilometre splits: they need the route (fact 3), so the per-session route consent of fact 2,
+  - the kilometre splits: they need the route (fact 3), so the route consent of fact 2,
     which belongs with the route and the map of M8. `READ_EXERCISE_ROUTES` is not added in M5;
   - "Temps par zone": no iOS rule exists to pin in `contract/` (fact 4), and inventing bounds is a
     product rule the board has not decided. The heart rate card keeps the average, min, max and
@@ -140,7 +154,7 @@ Connect Toolbox.
 ### Sharing
 
 - The picture is a composable recorded with `GraphicsLayer` and written as a PNG to
-  `cacheDir/share/`, served by a `FileProvider` with a fixed authority and a paths file limited to
+  `cacheDir/share/` under one fixed file name (health pictures do not pile up), served by a `FileProvider` with a fixed authority and a paths file limited to
   that folder, and handed to `Intent.createChooser(ACTION_SEND)` with
   `FLAG_GRANT_READ_URI_PERMISSION`. No permission, no network, no location in the picture.
 - "Photo": `PickVisualMedia(ImageOnly)`. If the permission gate shows any new permission, the option
@@ -165,8 +179,9 @@ Connect Toolbox.
 - **Splits from `ExerciseLap`.** Laps are what the writer chose, often none, often not a kilometre:
   not the picture's rule. Refused.
 - **One aggregate per day for a period.** 365 calls for the year tab, against Health Connect's rate
-  limit. Refused for `aggregateGroupByPeriod`.
-- **Reading the route now for the splits only.** Adds the per-session consent dialog and a
+  limit. Refused for `aggregateGroupByPeriod`. The year tab keeps the per-day sum for the "total = sum of
+  its days" invariant; `Period.ofMonths(1)` (12 buckets) is the fallback if the rate limit bites.
+- **Reading the route now for the splits only.** Adds the consent of fact 2 and a
   permission for one block, before the map that gives the route its main use. Deferred to M8.
 - **One activity with a navigation library.** A new dependency for four screens, when separate
   activities already work for the settings. Refused.
@@ -176,5 +191,5 @@ Connect Toolbox.
 - On an emulator with the Health Connect Toolbox: the figures of fact 5 for a session entered
   there, the origin filter, the group-by reads across a zone change, and the share sheet receiving
   the PNG.
-- On a real phone: which writers fill `Metadata.device`, and whether they write heart rate,
+- On a real phone: whether one writer files phone and watch data under one package, which writers fill `Metadata.device`, and whether they write heart rate,
   speed and elevation at all.
