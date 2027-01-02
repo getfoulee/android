@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import com.eno33.foulee.ui.AccessScreen
+import com.eno33.foulee.ui.theme.FouleeSpace
 import com.eno33.foulee.ui.theme.FouleeTheme
 import com.eno33.foulee.usecase.AccessState
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -83,7 +84,7 @@ class AccessScreenTest {
         show(AccessState.Unavailable, canOpenSettings = false)
         val root = rule.onRoot().getBoundsInRoot()
         val viewport = rule.scrollViewport().getBoundsInRoot()
-        assertEquals(32.dp, root.bottom - viewport.bottom)
+        assertEquals(FouleeSpace().onboardingBottom, root.bottom - viewport.bottom)
     }
 
     @Test
@@ -286,6 +287,24 @@ class AccessScreenTest {
         show(AccessState.Missing, fontScale = 2f)
         rule.scrollViewportToMiddle()
         val gap = rule.onNodeWithText("Allow access").getBoundsInRoot().top - rule.scrollViewport().getBoundsInRoot().bottom
+        assertEquals(28.dp, gap)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h300dp")
+    fun `at font scale 2 the gap stays above the pill for unavailable with a settings screen`() {
+        show(AccessState.Unavailable, fontScale = 2f)
+        rule.scrollViewportToMiddle()
+        val gap = rule.onNodeWithText("Open Health Connect settings").getBoundsInRoot().top - rule.scrollViewport().getBoundsInRoot().bottom
+        assertEquals(28.dp, gap)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w412dp-h300dp")
+    fun `at font scale 2 the gap stays above the pill for failed`() {
+        show(AccessState.Failed, fontScale = 2f)
+        rule.scrollViewportToMiddle()
+        val gap = rule.onNodeWithText("Try again").getBoundsInRoot().top - rule.scrollViewport().getBoundsInRoot().bottom
         assertEquals(28.dp, gap)
     }
 }

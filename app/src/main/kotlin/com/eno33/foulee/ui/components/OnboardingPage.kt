@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.eno33.foulee.ui.theme.FouleeTheme
 
 /**
@@ -31,7 +30,7 @@ fun OnboardingPage(
     gapAbovePills: Dp,
     modifier: Modifier = Modifier,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
-    pills: @Composable ColumnScope.() -> Unit,
+    pills: (@Composable ColumnScope.() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val space = FouleeTheme.space
@@ -46,7 +45,9 @@ fun OnboardingPage(
                 content = content,
             )
         }
-        Spacer(Modifier.height(gapAbovePills))
-        Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap), content = pills)
+        if (pills != null) {
+            Spacer(Modifier.height(gapAbovePills))
+            Column(verticalArrangement = Arrangement.spacedBy(space.eyebrowGap), content = pills)
+        }
     }
 }
