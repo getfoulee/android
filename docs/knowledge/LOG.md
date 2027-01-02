@@ -163,7 +163,8 @@ were not diffed).
 - `connect-client` 1.1.0 is still the latest stable; Google Maven lists 1.2.0-alpha01 to alpha06
   after it. Source: Google Maven metadata.
 - Reading another app's route needs `android.permission.health.READ_EXERCISE_ROUTES` (plural) and a
-  one-time dialog per session; 1.1.0 has no constant for the read permission. Source:
+  one-time dialog, or Always allow (see ADR 0014 fact 2; the foreground result with Always allow
+  is not verified); 1.1.0 has no constant for the read permission. Source:
   developer.android.com, Health Connect, "Exercise routes".
 - 1.1.0 has `HeartRateRecord.BPM_AVG/MIN/MAX`, `SpeedRecord.SPEED_MAX`,
   `ElevationGainedRecord.ELEVATION_GAINED_TOTAL`, `aggregateGroupByPeriod` and

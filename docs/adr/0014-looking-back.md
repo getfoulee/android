@@ -107,8 +107,9 @@ Connect Toolbox.
 ### Reading a period
 
 - Sessions: the existing `SessionSource` over a `DayRange`. The summary and the 12 months reuse the
-  379-day read of the streak, so the streak and record are the ones of the home, with no second
-  computation. The comparison card needs the period before the oldest page (example: today
+  379-day window of the streak. The streak and record run only on that fixed window (the one
+  extracted by #426, shared with `TodayAndStreak`), so they are the home's. Days read before it
+  only feed the days and the comparison. The comparison card needs the period before the oldest page (example: today
   2027-12-31, oldest page Jan 2027, compared period Dec 2026, which starts before the window start
   of 2026-12-18). So the read starts at `min(oldest.comparedWith().first, today - 378)`. If the
   history limit cuts it anyway, the comparison is hidden, never shown undercounted.
@@ -116,7 +117,8 @@ Connect Toolbox.
   per type, `aggregateGroupByPeriod` over local date-times with a period of one day. A period total
   is the sum of its days, so the summary and the statistics give the same total by construction.
   The `LocalDateTime` filter uses each record's own offset (ADR 0011, answer 8): after a zone
-  change a day of the summary can differ from the home's day. Accepted, written in
+  change a day of the summary can differ from the home's day, and today's total can differ
+  between the Jour tab (`Instant` hours) and the Semaine tab (`LocalDateTime` days). Accepted, written in
   `contract/README.md` "Known differences" by the story that reads it, if iOS differs. ADR 0011
   picked `Instant` filters to avoid this mismatch; 0014 takes the `LocalDateTime` overload on
   purpose, because `aggregateGroupByPeriod` needs it. The gap exists between the home's steps and
@@ -141,7 +143,7 @@ Connect Toolbox.
 - "Mesurée par": the device as `manufacturer model` when Health Connect gives one, else the line is
   hidden. No app name from the package name (fact 6).
 - Heart rate, speed and elevation are asked on the detail screen, in one Health Connect request,
-  after a short explanation, only when a session could show them. A refusal hides their blocks and
+  after a short explanation, on the first open of a detail, since the app cannot see these types before the grant (exact rule left to #436). A refusal hides their blocks and
   keeps the rest. `PrivacyActivity` names the three types. They enter the manifest with that story.
 - **Left out of this epic:**
   - the kilometre splits: they need the route (fact 3), so the route consent of fact 2,
@@ -180,7 +182,7 @@ Connect Toolbox.
   not the picture's rule. Refused.
 - **One aggregate per day for a period.** 365 calls for the year tab, against Health Connect's rate
   limit. Refused for `aggregateGroupByPeriod`. The year tab keeps the per-day sum for the "total = sum of
-  its days" invariant; `Period.ofMonths(1)` (12 buckets) is the fallback if the rate limit bites.
+  its days" invariant. `aggregateGroupByPeriod` is one call per type whatever the bucket count.
 - **Reading the route now for the splits only.** Adds the consent of fact 2 and a
   permission for one block, before the map that gives the route its main use. Deferred to M8.
 - **One activity with a navigation library.** A new dependency for four screens, when separate
