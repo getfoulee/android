@@ -1,6 +1,6 @@
 package com.eno33.foulee.domain
 
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 import java.util.Locale
 
 /** A period against the one before, same rules as the iOS `Recap.change`, `Recap.remaining` and `RecapPeriod.span`. */
@@ -21,13 +21,14 @@ object RecapComparison {
     /**
      * The days of [period]: "Du 28 sept. au 29 sept." or "Le 5 oct." for a single day, as iOS
      * `RecapPeriod.span`. English follows the iOS `Localizable.xcstrings`: "Sep 28 – Sep 29", "Oct 5".
+     * [day] writes one day the way [locale] orders day and month (the `dMMM` skeleton on iOS), so the
+     * order is not decided here.
      */
-    fun span(period: RecapPeriod, locale: Locale): String {
+    fun span(period: RecapPeriod, locale: Locale, day: (LocalDate) -> String): String {
         val french = locale.language == "fr"
-        val format = DateTimeFormatter.ofPattern(if (french) "d MMM" else "MMM d", locale)
-        val first = format.format(period.first)
+        val first = day(period.first)
         if (period.first == period.last) return if (french) "Le $first" else first
-        val last = format.format(period.last)
+        val last = day(period.last)
         return if (french) "Du $first au $last" else "$first – $last"
     }
 }
