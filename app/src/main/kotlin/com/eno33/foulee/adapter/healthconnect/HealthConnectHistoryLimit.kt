@@ -1,7 +1,6 @@
 package com.eno33.foulee.adapter.healthconnect
 
 import android.content.Context
-import android.os.RemoteException
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.health.connect.client.HealthConnectClient
@@ -9,11 +8,9 @@ import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
 import com.eno33.foulee.usecase.HistoryAccess
 import com.eno33.foulee.usecase.HistoryLimit
-import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,22 +43,8 @@ internal class HealthConnectHistoryLimit(
     private val now: () -> Instant,
 ) : HistoryLimit {
     override suspend fun access(): HistoryAccess {
-        val read = try {
-            grants.read()
-        } catch (e: CancellationException) {
-            // Before IllegalStateException, of which it is a subclass.
-            throw e
-        } catch (e: SecurityException) {
-            return HistoryAccess.Failed
-        } catch (e: IOException) {
-            return HistoryAccess.Failed
-        } catch (e: RemoteException) {
-            return HistoryAccess.Failed
-        } catch (e: IllegalStateException) {
-            return HistoryAccess.Failed
-        } catch (e: IllegalArgumentException) {
-            return HistoryAccess.Failed
-        }
+        val read = healthConnectCall<GrantRead?>(refused = null, failed = null) { grants.read() }
+            ?: return HistoryAccess.Failed
         return when (read) {
             GrantRead.Unavailable -> HistoryAccess.Unavailable
             is GrantRead.Granted -> decide(read)

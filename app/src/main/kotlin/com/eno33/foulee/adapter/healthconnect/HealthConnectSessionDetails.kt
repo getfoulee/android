@@ -30,9 +30,7 @@ import com.eno33.foulee.usecase.HeartRateSummary
 import com.eno33.foulee.usecase.Reading
 import com.eno33.foulee.usecase.SessionDetails
 import com.eno33.foulee.usecase.SessionLookup
-import java.io.IOException
 import java.time.Instant
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * The only seam towards Health Connect: one record by id (null when there is none), and one `aggregate`
@@ -64,21 +62,8 @@ internal class HealthConnectSessionDetails(
 ) : SessionDetails {
     override suspend fun session(id: SessionId): SessionLookup {
         if (!isAvailable()) return SessionLookup.Unavailable
-        return try {
+        return healthConnectCall(refused = SessionLookup.NotAllowed, failed = SessionLookup.Failed) {
             records.record(id.value)?.let { SessionLookup.Found(it.toSession()) } ?: SessionLookup.Gone
-        } catch (e: CancellationException) {
-            // Before IllegalStateException, of which it is a subclass.
-            throw e
-        } catch (e: SecurityException) {
-            SessionLookup.NotAllowed
-        } catch (e: IOException) {
-            SessionLookup.Failed
-        } catch (e: RemoteException) {
-            SessionLookup.Failed
-        } catch (e: IllegalStateException) {
-            SessionLookup.Failed
-        } catch (e: IllegalArgumentException) {
-            SessionLookup.Failed
         }
     }
 
@@ -100,21 +85,7 @@ internal class HealthConnectSessionDetails(
     override suspend fun elevation(session: Session): Reading<Elevation> = read(session, records::elevationMetres, ::Elevation)
 
     override suspend fun missingDetailPermissions(): Set<DetailFigure> {
-        val read = try {
-            grants.read()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: SecurityException) {
-            return emptySet()
-        } catch (e: IOException) {
-            return emptySet()
-        } catch (e: RemoteException) {
-            return emptySet()
-        } catch (e: IllegalStateException) {
-            return emptySet()
-        } catch (e: IllegalArgumentException) {
-            return emptySet()
-        }
+        val read = healthConnectCall<GrantRead?>(refused = null, failed = null) { grants.read() } ?: return emptySet()
         return when (read) {
             GrantRead.Unavailable -> emptySet()
             is GrantRead.Granted -> DetailFigure.entries.filterNot { readPermission(it) in read.permissions }.toSet()
@@ -138,20 +109,8 @@ internal class HealthConnectSessionDetails(
         wrap: (R) -> T,
     ): Reading<T> {
         if (!isAvailable()) return Reading.Unavailable
-        return try {
+        return healthConnectCall(refused = Reading.Refused, failed = Reading.Failed) {
             total(session.start, session.end, session.origin?.packageName)?.let { Reading.Value(wrap(it)) } ?: Reading.NoData
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: SecurityException) {
-            Reading.Refused
-        } catch (e: IOException) {
-            Reading.Failed
-        } catch (e: RemoteException) {
-            Reading.Failed
-        } catch (e: IllegalStateException) {
-            Reading.Failed
-        } catch (e: IllegalArgumentException) {
-            Reading.Failed
         }
     }
 }
@@ -166,7 +125,7 @@ internal class ClientSessionRecords(private val client: () -> HealthConnectClien
     override suspend fun record(id: String): ExerciseSessionRecord? = try {
         client().readRecord(ExerciseSessionRecord::class, id).record
     } catch (e: RemoteException) {
-        if (e.message == NO_RECORDS) null else throw e
+        if (e.isNoRecords()) null else throw e
     }
 
     private suspend fun <T : Any> total(metric: AggregateMetric<T>, from: Instant, until: Instant, origin: String?): T? =
@@ -217,10 +176,6 @@ internal class ClientSessionRecords(private val client: () -> HealthConnectClien
         )
         val samples = response.records.flatMap { record -> record.samples.map { HeartRateSample(it.time, Bpm(it.beatsPerMinute.toInt())) } }
         return SamplesPage(samples, response.pageToken)
-    }
-
-    private companion object {
-        const val NO_RECORDS = "No records"
     }
 }
 

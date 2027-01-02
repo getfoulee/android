@@ -147,6 +147,21 @@ class HealthConnectSessionDetailsTest {
     }
 
     @Test
+    fun `figure reads fail on the remaining expected exceptions`() {
+        fun failed(e: Throwable) = run { details(Fake(distance = { throw e })).distance(session()) }
+        assertEquals(Reading.Failed, failed(RemoteException("dead")))
+        assertEquals(Reading.Failed, failed(IllegalStateException()))
+        assertEquals(Reading.Failed, failed(IllegalArgumentException()))
+    }
+
+    @Test
+    fun `session lookup does not swallow cancellation`() {
+        assertThrows(CancellationException::class.java) {
+            run { details(Fake(record = { throw CancellationException() })).session(SessionId("abc")) }
+        }
+    }
+
+    @Test
     fun `cancellation is not swallowed`() {
         assertThrows(CancellationException::class.java) {
             run { details(Fake(distance = { throw CancellationException() })).distance(session()) }
