@@ -1,7 +1,6 @@
 package com.eno33.foulee.adapter.healthconnect
 
 import android.content.Context
-import android.os.RemoteException
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
@@ -15,9 +14,7 @@ import com.eno33.foulee.domain.Steps
 import com.eno33.foulee.usecase.DayTotals
 import com.eno33.foulee.usecase.LocalDay
 import com.eno33.foulee.usecase.Reading
-import java.io.IOException
 import java.time.Instant
-import kotlin.coroutines.cancellation.CancellationException
 
 /** The only seam towards Health Connect: one `aggregate` call per type over `[from, until)`; null when nothing is recorded. */
 internal interface DayAggregates {
@@ -47,21 +44,8 @@ internal class HealthConnectDayTotals(
         if (!isAvailable()) return Reading.Unavailable
         val from = day.date.atStartOfDay(day.zone).toInstant()
         val until = day.date.plusDays(1).atStartOfDay(day.zone).toInstant()
-        return try {
+        return healthConnectCall(refused = Reading.Refused, failed = Reading.Failed) {
             total(from, until)?.let { Reading.Value(wrap(it)) } ?: Reading.NoData
-        } catch (e: CancellationException) {
-            // Before IllegalStateException, of which it is a subclass.
-            throw e
-        } catch (e: SecurityException) {
-            Reading.Refused
-        } catch (e: IOException) {
-            Reading.Failed
-        } catch (e: RemoteException) {
-            Reading.Failed
-        } catch (e: IllegalStateException) {
-            Reading.Failed
-        } catch (e: IllegalArgumentException) {
-            Reading.Failed
         }
     }
 }

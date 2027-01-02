@@ -1,7 +1,6 @@
 package com.eno33.foulee.adapter.healthconnect
 
 import android.content.Context
-import android.os.RemoteException
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -15,11 +14,9 @@ import com.eno33.foulee.usecase.SessionRead
 import com.eno33.foulee.usecase.SessionSource
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
-import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import kotlin.coroutines.cancellation.CancellationException
 
 internal data class SessionPage(val records: List<ExerciseSessionRecord>, val next: String?)
 
@@ -34,22 +31,8 @@ internal class HealthConnectSessions(
 ) : SessionSource {
     override suspend fun sessions(days: DayRange, zone: ZoneId): SessionRead {
         if (!isAvailable()) return SessionRead.Unavailable
-        return try {
+        return healthConnectCall(refused = SessionRead.NotAllowed, failed = SessionRead.Failed) {
             read(days, zone)
-        } catch (e: CancellationException) {
-            // Before IllegalStateException, of which it is a subclass.
-            throw e
-        } catch (e: SecurityException) {
-            SessionRead.NotAllowed
-        } catch (e: IOException) {
-            SessionRead.Failed
-        } catch (e: RemoteException) {
-            SessionRead.Failed
-        } catch (e: IllegalStateException) {
-            SessionRead.Failed
-        } catch (e: IllegalArgumentException) {
-            // A foreign invalid record must not crash every launch (ADR 0004, #32).
-            SessionRead.Failed
         }
     }
 

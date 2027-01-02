@@ -1,7 +1,6 @@
 package com.eno33.foulee.adapter.healthconnect
 
 import android.content.Context
-import android.os.RemoteException
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.aggregate.AggregationResult
@@ -20,14 +19,12 @@ import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.LocalDay
 import com.eno33.foulee.usecase.PeriodFigures
 import com.eno33.foulee.usecase.Reading
-import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Period
 import java.time.ZoneId
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * The only seam towards Health Connect: one grouped call per type. The daily maps hold only the days with a value,
@@ -87,22 +84,9 @@ internal class HealthConnectPeriodFigures(
 
     private suspend fun <K, V> guarded(read: suspend () -> Map<K, V>): Reading<Map<K, V>> {
         if (!isAvailable()) return Reading.Unavailable
-        return try {
+        return healthConnectCall(refused = Reading.Refused, failed = Reading.Failed) {
             val map = read()
             if (map.isEmpty()) Reading.NoData else Reading.Value(map)
-        } catch (e: CancellationException) {
-            // Before IllegalStateException, of which it is a subclass.
-            throw e
-        } catch (e: SecurityException) {
-            Reading.Refused
-        } catch (e: IOException) {
-            Reading.Failed
-        } catch (e: RemoteException) {
-            Reading.Failed
-        } catch (e: IllegalStateException) {
-            Reading.Failed
-        } catch (e: IllegalArgumentException) {
-            Reading.Failed
         }
     }
 }
