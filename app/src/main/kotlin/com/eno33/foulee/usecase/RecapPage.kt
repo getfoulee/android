@@ -59,7 +59,7 @@ class RecapPage(private val sessions: SessionSource, private val history: Histor
                 val period = if (asked.first < oldest.first) oldest else asked
                 val first = maxOf(window.first, readableFrom ?: window.first)
                 val daily = ActiveMinutes.daily(read.sessions, first, today, zone)
-                val from = period.first.atStartOfDay(zone).toInstant()
+                val from = maxOf(period.first, readableFrom ?: period.first).atStartOfDay(zone).toInstant()
                 val until = period.last.plusDays(1).atStartOfDay(zone).toInstant()
                 RecapResult.Ready(
                     period = period,

@@ -151,6 +151,15 @@ class RecapPageTest {
     }
 
     @Test
+    fun `a session on a day cut by the history limit is neither counted nor a row`() {
+        val tuesday = today.minusDays(1)
+        val cutoff = tuesday.atTime(14, 0).atZone(paris).toInstant()
+        val result = ready(listOf(session(tuesday, 15, 30)), HistoryAccess.Since(cutoff, canAskWhole = false))
+        assertEquals(PeriodDayState.Unknown, result.days.days.first { it.date == tuesday }.state)
+        assertTrue(result.rows.isEmpty())
+    }
+
+    @Test
     fun `canAskWhole only when older days are hidden`() {
         val cutoff = today.minusDays(10).atStartOfDay(paris).toInstant()
         assertTrue(ready(emptyList(), HistoryAccess.Since(cutoff, canAskWhole = true)).canAskWhole)
