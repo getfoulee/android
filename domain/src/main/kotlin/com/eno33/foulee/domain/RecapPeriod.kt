@@ -1,6 +1,5 @@
 package com.eno33.foulee.domain
 
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 
@@ -9,6 +8,7 @@ enum class PeriodKind { Week, Month }
 /**
  * A week (Monday first, as [WeekStrip]) or a month the summary looks back on, [first]..[last]
  * included, in local days. A period in progress ends today.
+ * A month period assumes [first] is the 1st ([comparedWith] reads its length from `last.dayOfMonth`).
  *
  * Same rules as the iOS `RecapPeriod`, except [oldest] (iOS `earliest`): it also takes the first readable
  * day and cuts the page at today.
@@ -60,14 +60,14 @@ data class RecapPeriod(val kind: PeriodKind, val first: LocalDate, val last: Loc
         /** The oldest page: the one holding the later of the 1st of the month 11 months back and [readableFrom]. */
         fun oldest(kind: PeriodKind, today: LocalDate, readableFrom: LocalDate?): RecapPeriod {
             val limit = historyStart(today)
-            val from = if (readableFrom != null && readableFrom.isAfter(limit)) minOf(readableFrom, today) else limit
+            val from = minOf(maxOf(readableFrom ?: limit, limit), today)
             val page = containing(kind, from)
             return if (page.isInProgress(today)) current(kind, today) else page
         }
 
         private fun containing(kind: PeriodKind, date: LocalDate): RecapPeriod = when (kind) {
             PeriodKind.Week -> {
-                val monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                val monday = date.mondayOfWeek()
                 RecapPeriod(kind, monday, monday.plusDays(6))
             }
             PeriodKind.Month -> RecapPeriod(kind, date.withDayOfMonth(1), date.with(TemporalAdjusters.lastDayOfMonth()))
