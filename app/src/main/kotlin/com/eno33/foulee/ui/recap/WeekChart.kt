@@ -52,6 +52,7 @@ internal fun WeekChart(periodDays: List<PeriodDay>, today: LocalDate) {
     val tallest = days.maxOf { it.minutes ?: 0 }.coerceAtLeast(1)
     val spoken = days.mapNotNull { day ->
         val name = weekdayName(day.date.dayOfWeek, WeekdayStyle.Full, locale)
+        if (day.state == PeriodDayState.Unknown) return@mapNotNull stringResource(R.string.recap_day_unknown, name)
         val minutes = day.minutes ?: return@mapNotNull null
         if (day.state == PeriodDayState.Rest && minutes == 0) {
             stringResource(R.string.recap_day_rest, name)

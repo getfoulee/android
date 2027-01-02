@@ -110,7 +110,7 @@ private fun Page(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun AskWhole(@StringRes why: Int, onAskWhole: () -> Unit, onOpenSettings: () -> Unit, canOpenSettings: Boolean) {
+internal fun AskWhole(@StringRes why: Int, onAskWhole: () -> Unit, onOpenSettings: () -> Unit, canOpenSettings: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(FouleeTheme.space.textToPill)) {
         Text(stringResource(why), style = FouleeTheme.type.callout, color = FouleeTheme.colors.secondaryText)
         SecondaryPill(stringResource(R.string.home_whole_action), onClick = onAskWhole, modifier = Modifier.fillMaxWidth())

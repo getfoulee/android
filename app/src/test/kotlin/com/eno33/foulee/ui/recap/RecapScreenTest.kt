@@ -50,7 +50,7 @@ class RecapScreenTest {
                 FouleeTheme {
                     RecapScreen(
                         result, access, RecapFixtures.today, ZoneOffset.UTC,
-                        onClose = { closed++ }, onRetry = { retried++ }, onAsk = { asked++ }, onOpenSettings = {}, canOpenSettings = canOpenSettings,
+                        onClose = { closed++ }, onRetry = { retried++ }, onAsk = { asked++ }, onOpenSettings = {}, canOpenSettings = canOpenSettings, onEarlier = {}, onLater = {}, onAskWhole = {},
                     )
                 }
             }
@@ -135,7 +135,7 @@ class RecapScreenTest {
     fun `a row is not a button`() {
         show(RecapFixtures.ready())
         rule.onNodeWithText("Course", useUnmergedTree = true).performScrollTo().assertExists()
-        assertEquals(listOf("Fermer", "Ouvrir Santé Connect"), buttons())
+        assertEquals(listOf("Fermer", "Période précédente", "Période suivante", "Ouvrir Santé Connect"), buttons())
     }
 
     private fun buttons() = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { node ->

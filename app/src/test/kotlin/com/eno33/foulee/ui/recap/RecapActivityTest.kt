@@ -94,4 +94,24 @@ class RecapActivityTest {
             assertTrue(it.isFinishing)
         }
     }
+
+    @Test
+    fun `previous shows the whole week before, it survives a recreation and next comes back to this week`() {
+        start()
+        rule.onNodeWithContentDescription("Previous period").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("21 – 27 December").assertExists()
+        scenario.recreate()
+        rule.waitForIdle()
+        rule.onNodeWithText("21 – 27 December").assertExists()
+        rule.onNodeWithContentDescription("Next period").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("This week").assertExists()
+        rule.onNodeWithText("This week").assertExists()
+        // Back on the week in progress nothing is pinned: a week later it is still "This week", not last week.
+        app.clock = java.time.Clock.fixed(Instant.parse("2027-01-04T10:00:00Z"), ZoneId.of("UTC"))
+        scenario.recreate()
+        rule.waitForIdle()
+        rule.onNodeWithText("This week").assertExists()
+    }
 }

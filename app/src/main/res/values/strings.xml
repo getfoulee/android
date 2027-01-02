@@ -242,4 +242,7 @@
     <string name="recap_empty_line">One session, even a short one, and your recap comes to life, day after day.</string>
     <string name="recap_day_spoken">%1$s: %2$s</string>
     <string name="recap_day_rest">%1$s: rest day</string>
+    <string name="recap_day_unknown">%1$s: unknown</string>
+    <string name="recap_period_earlier">Previous period</string>
+    <string name="recap_period_later">Next period</string>
 </resources>
