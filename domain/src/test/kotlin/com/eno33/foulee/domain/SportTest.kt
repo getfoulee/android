@@ -21,7 +21,7 @@ class SportTest {
 
     @Test
     fun `each iOS sport id has a case with the same isOuting, in the same order`() {
-        val kotlin = Sport.entries.map { it.name.replaceFirstChar(Char::lowercase) to it.isOuting }
+        val kotlin = Sport.entries.map { it.rawValue to it.isOuting }
         assertEquals(ios, kotlin)
     }
 

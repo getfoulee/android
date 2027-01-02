@@ -24,3 +24,6 @@ enum class Sport(val isOuting: Boolean) {
     CrossCountrySkiing(true),
     Snowboarding(true),
 }
+
+/** The iOS `RecordedActivity` raw value: the case name in lower camel case. */
+val Sport.rawValue: String get() = name.replaceFirstChar { it.lowercase() }
