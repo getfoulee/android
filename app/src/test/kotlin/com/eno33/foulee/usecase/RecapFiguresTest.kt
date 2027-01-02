@@ -34,9 +34,8 @@ class RecapFiguresTest {
         Session(day.atTime(8, 0).atZone(paris).toInstant(), Duration.ofMinutes(minutes), sport = sport, id = SessionId(id))
 
     private fun page(sessions: List<Session>, period: RecapPeriod = week, readableFrom: LocalDate? = null): RecapResult.Ready {
-        val read = sessions
         return runBlocking {
-            RecapPage(Source(read), object : HistoryLimit {
+            RecapPage(Source(sessions), object : HistoryLimit {
                 override suspend fun access() =
                     readableFrom?.let { HistoryAccess.Since(it.atStartOfDay(paris).toInstant(), canAskWhole = false) }
                         ?: HistoryAccess.Whole
@@ -95,6 +94,16 @@ class RecapFiguresTest {
     @Test
     fun `a compared period before the first readable day has no data`() {
         val result = figures(pictureSessions, readableFrom = week.first)
+        assertEquals(Reading.NoData, result.minutes.before)
+        assertEquals(Reading.NoData, result.steps.before)
+        assertEquals(Reading.NoData, result.distance.before)
+        assertEquals(Reading.NoData, result.sessions.before)
+        assertEquals(Reading.NoData, result.elevation.before)
+    }
+
+    @Test
+    fun `a compared period partly cut by the history limit is hidden, never undercounted`() {
+        val result = figures(pictureSessions, readableFrom = before.first.plusDays(2))
         assertEquals(Reading.NoData, result.minutes.before)
         assertEquals(Reading.NoData, result.steps.before)
         assertEquals(Reading.NoData, result.distance.before)

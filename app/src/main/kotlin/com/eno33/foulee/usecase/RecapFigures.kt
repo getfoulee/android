@@ -39,14 +39,14 @@ data class RecapFiguresResult(
 
 /**
  * The figures of a summary page (ADR 0014): the totals are the sums of the daily maps of [PeriodFigures]
- * over the readable days, so a refused type hides only its own figures. A period before the first readable day is [Reading.NoData].
+ * over the readable days, so a refused type hides only its own figures. A compared period the history limit cuts, even partly, is [Reading.NoData] (ADR 0014), never undercounted.
  */
 class RecapFigures(
     private val sessions: SessionSource,
     private val figures: PeriodFigures,
     private val details: SessionDetails,
 ) {
-    /** [shownRows]: how many rows, newest first, get their distance read now; the others wait for the screen to ask. */
+    /** [shownRows]: how many rows, newest first, get their distance read now; the others wait for the screen to ask, through [SessionDetails.distance]. */
     suspend fun of(
         page: RecapResult.Ready,
         zone: ZoneId,
@@ -54,7 +54,7 @@ class RecapFigures(
     ): RecapFiguresResult = coroutineScope {
         val compared = page.period.comparedWith()
         val now = readable(page.period, page.readableFrom)
-        val before = readable(compared, page.readableFrom)
+        val before = compared.takeUnless { page.readableFrom?.isAfter(it.first) == true }?.let { readable(it, page.readableFrom) }
 
         fun <T> total(days: DayRange?, read: suspend (DayRange) -> Reading<Map<LocalDate, T>>, sum: (List<T>) -> T) =
             async { if (days == null) Reading.NoData else read(days).summed(days, sum) }
@@ -121,7 +121,7 @@ class RecapFigures(
     private fun defaultShownRows(kind: PeriodKind): Int = if (kind == PeriodKind.Month) MONTH_ROWS else Int.MAX_VALUE
 
     private companion object {
-        /** Rate limit, ADR 0011 answer 5. */
+        /** Rate limit, story #429. */
         const val MAX_IN_FLIGHT = 4
         const val MONTH_ROWS = 5
     }
