@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -55,9 +54,7 @@ fun AccessScreen(
                 if (canOpenSettings) SecondaryPill(stringResource(R.string.access_open), onClick = onOpenSettings, modifier = Modifier.fillMaxWidth())
             }
             // iOS has no screen for these two states: they reuse the layout of the picture with their own texts.
-            AccessState.Unavailable -> AccessPage(R.string.access_unavailable_title, R.string.access_unavailable_body, hasPills = canOpenSettings) {
-                if (canOpenSettings) PrimaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings, modifier = Modifier.fillMaxWidth())
-            }
+            AccessState.Unavailable -> AccessPage(R.string.access_unavailable_title, R.string.access_unavailable_body, pills = if (canOpenSettings) ({ PrimaryPill(stringResource(R.string.access_open_settings), onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) }) else null)
             AccessState.Failed -> AccessPage(R.string.access_failed_title, R.string.access_failed_body) {
                 PrimaryPill(stringResource(R.string.access_retry), onClick = onRetry, modifier = Modifier.fillMaxWidth())
             }
@@ -71,11 +68,10 @@ private fun AccessPage(
     @StringRes title: Int,
     @StringRes line: Int,
     rows: (@Composable () -> Unit)? = null,
-    hasPills: Boolean = true,
-    pills: @Composable () -> Unit,
+    pills: (@Composable () -> Unit)?,
 ) {
     val space = FouleeTheme.space
-    OnboardingPage(top = space.onboardingTop, gapAbovePills = if (hasPills) space.onboardingGap else 0.dp, pills = { pills() }) {
+    OnboardingPage(top = space.onboardingTop, gapAbovePills = space.onboardingGap, pills = pills?.let { { it() } }) {
         AppMark(Modifier.align(Alignment.CenterHorizontally))
         Spacer(Modifier.height(space.onboardingGap))
         Column(verticalArrangement = Arrangement.spacedBy(space.tightGap)) {
