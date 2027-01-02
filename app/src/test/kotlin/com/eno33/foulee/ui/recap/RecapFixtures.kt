@@ -17,7 +17,7 @@ import java.time.LocalDate
 object RecapFixtures {
     val today: LocalDate = LocalDate.of(2026, 12, 29)
     val goal = Goal(30, setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY))
-    private val period = RecapPeriod.current(PeriodKind.Week, today)
+    private val current = RecapPeriod.current(PeriodKind.Week, today)
 
     fun ready(
         minutes: Map<LocalDate, Int> = mapOf(today.minusDays(1) to 42, today to 18),
@@ -27,15 +27,19 @@ object RecapFixtures {
         ),
         streak: Streak = Streak(current = 12, best = 19, isAtLeast = false),
         readableFrom: LocalDate? = null,
+        period: RecapPeriod = current,
+        canGoEarlier: Boolean = true,
+        canGoLater: Boolean = false,
+        canAskWhole: Boolean = false,
     ) = RecapResult.Ready(
         period = period,
         streak = streak,
         days = PeriodDays.of(period, minutes, goal, today, readableFrom),
         rows = rows,
-        canGoEarlier = true,
-        canGoLater = false,
+        canGoEarlier = canGoEarlier,
+        canGoLater = canGoLater,
         readableFrom = readableFrom,
-        canAskWhole = false,
+        canAskWhole = canAskWhole,
     )
 
     fun empty() = ready(minutes = emptyMap(), rows = emptyList(), streak = Streak(0, 0, false))

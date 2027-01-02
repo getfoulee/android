@@ -250,4 +250,7 @@
     <string name="recap_empty_line">Une séance, même courte, et ton bilan prend vie, jour après jour.</string>
     <string name="recap_day_spoken">%1$s&#160;: %2$s</string>
     <string name="recap_day_rest">%1$s&#160;: jour de repos</string>
+    <string name="recap_day_unknown">%1$s&#160;: inconnu</string>
+    <string name="recap_period_earlier">Période précédente</string>
+    <string name="recap_period_later">Période suivante</string>
 </resources>

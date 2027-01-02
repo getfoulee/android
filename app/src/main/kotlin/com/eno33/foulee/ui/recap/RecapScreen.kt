@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.eno33.foulee.R
 import com.eno33.foulee.domain.Streak
 import com.eno33.foulee.ui.AccessScreen
+import com.eno33.foulee.ui.AskWhole
 import com.eno33.foulee.ui.HomeLoading
 import com.eno33.foulee.ui.ReadFailed
 import com.eno33.foulee.ui.ScreenColumn
@@ -57,8 +58,8 @@ private const val STACK_FROM_SCALE = 1.3f
 private const val MIN_NUMBER_SCALE = 0.6f
 
 /**
- * The summary of the week in progress, `design/screens/BilanSemaine.png` and `BilanVide.png`, without the period control,
- * the paging arrows and the blocks of later stories. Stateless. A null [result] is the first read: the loading screen.
+ * The summary of the week in progress, `design/screens/BilanSemaine.png` and `BilanVide.png`, without the period control
+ * and the blocks of later stories, with the paging arrows. Stateless. A null [result] is the first read: the loading screen.
  * [access] is the state the home would show: anything but Granted replaces the page. A refusal or a failure shows what the home shows for it, never zeros.
  */
 @Composable
@@ -72,6 +73,9 @@ fun RecapScreen(
     onAsk: () -> Unit,
     onOpenSettings: () -> Unit,
     canOpenSettings: Boolean,
+    onEarlier: () -> Unit,
+    onLater: () -> Unit,
+    onAskWhole: () -> Unit,
 ) {
     val notice: @Composable (AccessState) -> Unit = { state -> AccessScreen(state, onAsk = onAsk, onOpenSettings = onOpenSettings, onRetry = onRetry, canOpenSettings = canOpenSettings) }
     if (access != AccessState.Granted) {
@@ -79,7 +83,7 @@ fun RecapScreen(
         return
     }
     when (result) {
-        is RecapResult.Ready -> Ready(result, today, zone, onClose, onOpenSettings, canOpenSettings)
+        is RecapResult.Ready -> Ready(result, today, zone, onClose, onOpenSettings, canOpenSettings, onEarlier, onLater, onAskWhole)
         null -> WithClose(onClose) { HomeLoading() }
         RecapResult.NotAllowed -> WithClose(onClose) { notice(AccessState.Missing) }
         RecapResult.Unavailable -> WithClose(onClose) { notice(AccessState.Unavailable) }
@@ -99,7 +103,17 @@ private fun WithClose(onClose: () -> Unit, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Ready(result: RecapResult.Ready, today: LocalDate, zone: ZoneId, onClose: () -> Unit, onOpenSettings: () -> Unit, canOpenSettings: Boolean) {
+private fun Ready(
+    result: RecapResult.Ready,
+    today: LocalDate,
+    zone: ZoneId,
+    onClose: () -> Unit,
+    onOpenSettings: () -> Unit,
+    canOpenSettings: Boolean,
+    onEarlier: () -> Unit,
+    onLater: () -> Unit,
+    onAskWhole: () -> Unit,
+) {
     val space = FouleeTheme.space
     val days = result.days
     val locale = appLocale()
@@ -115,15 +129,14 @@ private fun Ready(result: RecapResult.Ready, today: LocalDate, zone: ZoneId, onC
                 RoundButton(R.drawable.ic_close, stringResource(R.string.recap_close), onClose)
             }
             StreakCard(result.streak, limited = result.readableFrom != null)
-            Text(
-                stringResource(R.string.recap_week_current),
-                style = FouleeTheme.type.title3,
-                color = FouleeTheme.colors.ink,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+            PeriodNavigator(
+                title = if (result.period.isInProgress(today)) stringResource(R.string.recap_week_current) else weekHeading(result.period, locale),
+                onEarlier = onEarlier.takeIf { result.canGoEarlier },
+                onLater = onLater.takeIf { result.canGoLater },
             )
             Totals(stringResource(R.string.recap_total, durationText(days.minutes, locale)), days.planned.value.takeIf { it > 0 }?.let { weekCount(days.kept, days.planned) })
             WeekChart(days.days, today)
+            if (result.canAskWhole) AskWhole(R.string.home_whole_why_streak, onAskWhole = onAskWhole, onOpenSettings = onOpenSettings, canOpenSettings = canOpenSettings)
             HorizontalDivider(color = FouleeTheme.colors.divider)
             if (result.rows.isEmpty() && days.minutes == 0) {
                 EmptyWeek()
@@ -140,6 +153,22 @@ private fun Ready(result: RecapResult.Ready, today: LocalDate, zone: ZoneId, onC
             }
             if (canOpenSettings) HealthConnectLink(onOpenSettings)
         }
+    }
+}
+
+/** The period name between two arrows, as iOS `RecapPeriodNavigator`: a null action greys its arrow out. */
+@Composable
+private fun PeriodNavigator(title: String, onEarlier: (() -> Unit)?, onLater: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        RoundButton(R.drawable.ic_chevron_back, stringResource(R.string.recap_period_earlier), onEarlier ?: {}, enabled = onEarlier != null)
+        Text(
+            title,
+            style = FouleeTheme.type.title3.copy(fontWeight = FontWeight.Bold),
+            color = FouleeTheme.colors.ink,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).padding(horizontal = FouleeTheme.space.tightGap),
+        )
+        RoundButton(R.drawable.ic_chevron, stringResource(R.string.recap_period_later), onLater ?: {}, enabled = onLater != null)
     }
 }
 

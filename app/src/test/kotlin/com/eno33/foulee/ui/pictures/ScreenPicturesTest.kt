@@ -59,6 +59,8 @@ import com.eno33.foulee.usecase.TodayResult
 import java.io.File
 import java.time.DayOfWeek
 import java.time.Instant
+import com.eno33.foulee.domain.PeriodKind
+import com.eno33.foulee.domain.RecapPeriod
 import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -118,12 +120,24 @@ class ScreenPicturesTest {
 
     @Test
     fun bilanSemaine() = picture("BilanSemaine", 915) {
-        RecapScreen(RecapFixtures.ready(), AccessState.Granted, RecapFixtures.today, ZoneOffset.UTC, onClose = {}, onRetry = {}, onAsk = {}, onOpenSettings = {}, canOpenSettings = true)
+        RecapScreen(RecapFixtures.ready(), AccessState.Granted, RecapFixtures.today, ZoneOffset.UTC, onClose = {}, onRetry = {}, onAsk = {}, onOpenSettings = {}, canOpenSettings = true, onEarlier = {}, onLater = {}, onAskWhole = {})
+    }
+
+    @Test
+    fun bilanSemainePassee() = picture("BilanSemainePassee", 915) {
+        RecapScreen(
+            RecapFixtures.ready(
+                period = RecapPeriod(PeriodKind.Week, LocalDate.parse("2026-12-21"), LocalDate.parse("2026-12-27")),
+                minutes = mapOf(LocalDate.parse("2026-12-23") to 35, LocalDate.parse("2026-12-24") to 20),
+                readableFrom = LocalDate.parse("2026-12-23"), canGoLater = true, canAskWhole = true,
+            ),
+            AccessState.Granted, RecapFixtures.today, ZoneOffset.UTC, onClose = {}, onRetry = {}, onAsk = {}, onOpenSettings = {}, canOpenSettings = true, onEarlier = {}, onLater = {}, onAskWhole = {},
+        )
     }
 
     @Test
     fun bilanVide() = picture("BilanVide", 915) {
-        RecapScreen(RecapFixtures.empty(), AccessState.Granted, RecapFixtures.today, ZoneOffset.UTC, onClose = {}, onRetry = {}, onAsk = {}, onOpenSettings = {}, canOpenSettings = true)
+        RecapScreen(RecapFixtures.empty(), AccessState.Granted, RecapFixtures.today, ZoneOffset.UTC, onClose = {}, onRetry = {}, onAsk = {}, onOpenSettings = {}, canOpenSettings = true, onEarlier = {}, onLater = {}, onAskWhole = {})
     }
 
     @Test
