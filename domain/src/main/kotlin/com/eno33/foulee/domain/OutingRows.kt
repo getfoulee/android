@@ -9,15 +9,14 @@ import java.time.Instant
  * (getfoulee/foulee at 76babaf).
  *
  * Out of scope: the "Foulée's own first" preference (iOS #1221; Android records nothing yet) and
- * leg regrouping (`OutingGrouping`; it needs the source and the outing id, which [Session] does
- * not carry, see #175).
+ * leg regrouping (`OutingGrouping`; it needs the outing id, which [Session] does not carry, see #175).
  */
 object OutingRows {
     /**
      * One row per stretch of clock exercised, newest first. On the same start the shortest comes
      * first, as iOS (`startsFirst` reversed). Android then puts a named sport before null, then
-     * the [Sport] ordinal, then the earlier `end`, so the order never depends on the input order (iOS ends on the sample
-     * id, which Android does not have).
+     * the [Sport] ordinal, then the earlier `end`, then the session id (as iOS), so the order never
+     * depends on the input order.
      *
      * A span is `start ..< start + active`. Two spans overlap when each starts strictly before the
      * other ends, so touching sessions stay apart (unlike `ActiveMinutes`, which folds them to
@@ -27,8 +26,9 @@ object OutingRows {
      * A merged row has the sport of the preferred session, the group's first start and the clock
      * of the union of the spans as [Session.active]. Nothing is summed.
      *
-     * Preferred: longest `active`, then earliest `start`. iOS then breaks on the sample UUID;
-     * this is an Android choice: a named sport before null, then the [Sport] ordinal.
+     * Preferred: longest `active`, then earliest `start`. Android then puts a named sport before
+     * null, then the [Sport] ordinal, then the session id (iOS ends on the sample UUID). The merged
+     * row keeps the id and origin of the preferred session.
      */
     fun of(sessions: List<Session>): List<Session> {
         val (empty, spanning) = sessions.partition { it.active <= Duration.ZERO }
@@ -50,16 +50,18 @@ object OutingRows {
         .thenBy { it.active }
         .thenBy(nullsLast()) { it.sport }
         .thenBy { it.end }
+        .thenBy(nullsLast()) { it.id?.value }
 
     private val preference = compareByDescending<Session> { it.active }
         .thenBy { it.start }
         .thenBy(nullsLast()) { it.sport }
+        .thenBy(nullsLast()) { it.id?.value }
 
     private fun row(group: List<Session>): Session {
         val best = group.minWith(preference)
         if (group.size == 1) return best
         val start = group.minOf { it.start }
         val active = Duration.between(start, group.maxOf { it.start.plus(it.active) })
-        return Session(start = start, active = active, sport = best.sport)
+        return best.copy(start = start, active = active, end = start.plus(active))
     }
 }

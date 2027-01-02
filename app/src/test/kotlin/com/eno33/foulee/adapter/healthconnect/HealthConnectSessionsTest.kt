@@ -2,8 +2,11 @@ package com.eno33.foulee.adapter.healthconnect
 
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import com.eno33.foulee.domain.Session
+import com.eno33.foulee.domain.SessionId
+import com.eno33.foulee.domain.SessionOrigin
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.SessionRead
@@ -19,6 +22,7 @@ import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -299,5 +303,63 @@ class HealthConnectSessionsTest {
     @Test
     fun `does not catch an unexpected exception`() {
         assertThrows(UnsupportedOperationException::class.java) { read(failing(UnsupportedOperationException())) }
+    }
+
+    // Metadata's constructor is internal: the public factories leave the data origin without a package, so the origin is not built here.
+    private fun mapped(id: String, device: Device?): Session {
+        val record = ExerciseSessionRecord(
+            at("2026-12-01T08:00+01:00"), null, at("2026-12-01T09:00+01:00"), null, Metadata.manualEntryWithId(id, device),
+            ExerciseSessionRecord.EXERCISE_TYPE_RUNNING,
+        )
+        return sessionsOf(read(FakePages(listOf(SessionPage(listOf(record), null))))).single()
+    }
+
+    private fun device(manufacturer: String?, model: String?) = Device(Device.TYPE_WATCH, manufacturer, model)
+
+    @Test
+    fun `maps the record id`() {
+        assertEquals(SessionId("abc"), mapped("abc", null).id)
+    }
+
+    @Test
+    fun `gives no id to a record without one`() {
+        val page = SessionPage(listOf(record("2026-12-01T08:00+01:00", "2026-12-01T09:00+01:00")), null)
+        assertNull(sessionsOf(read(FakePages(listOf(page)))).single().id)
+    }
+
+    @Test
+    fun `names the device by manufacturer and model`() {
+        assertEquals("Garmin Forerunner 265", deviceName(device("Garmin", "Forerunner 265")))
+    }
+
+    @Test
+    fun `names the device by its model alone`() {
+        assertEquals("Forerunner 265", deviceName(device(null, "Forerunner 265")))
+    }
+
+    @Test
+    fun `gives no device name for neither, blanks or no device`() {
+        assertNull(deviceName(device(null, null)))
+        assertNull(deviceName(device("  ", "")))
+        assertNull(deviceName(null))
+    }
+
+    @Test
+    fun `ignores a blank part of the device name`() {
+        assertEquals("Garmin", deviceName(device("Garmin", " ")))
+        assertEquals("Forerunner", deviceName(device("", "Forerunner")))
+    }
+
+    @Test
+    fun `keeps the package and names the device in the origin`() {
+        assertEquals(
+            SessionOrigin("com.garmin.android.apps.connectmobile", "Garmin Forerunner 265"),
+            sessionOrigin("com.garmin.android.apps.connectmobile", device("Garmin", "Forerunner 265")),
+        )
+    }
+
+    @Test
+    fun `gives no origin without a package`() {
+        assertNull(sessionOrigin("", device("Garmin", "Forerunner 265")))
     }
 }

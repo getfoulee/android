@@ -5,7 +5,10 @@ import android.os.RemoteException
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.metadata.Device
 import com.eno33.foulee.domain.Session
+import com.eno33.foulee.domain.SessionId
+import com.eno33.foulee.domain.SessionOrigin
 import com.eno33.foulee.domain.Sport
 import com.eno33.foulee.usecase.DayRange
 import com.eno33.foulee.usecase.SessionRead
@@ -74,7 +77,7 @@ internal class HealthConnectSessions(
         val paused = segments
             .filter { it.segmentType == ExerciseSegment.EXERCISE_SEGMENT_TYPE_PAUSE }
             .fold(Duration.ZERO) { total, s -> total + Duration.between(s.startTime, s.endTime) }
-        return Session(start = startTime, active = Duration.between(startTime, endTime) - paused, end = endTime, sport = sport())
+        return Session(start = startTime, active = Duration.between(startTime, endTime) - paused, end = endTime, sport = sport(), id = sessionId(), origin = origin())
     }
 }
 
@@ -129,3 +132,16 @@ fun healthConnectSessions(context: Context): SessionSource {
     }
     return HealthConnectSessions(pages, available)
 }
+
+private fun ExerciseSessionRecord.sessionId(): SessionId? = metadata.id.takeIf { it.isNotBlank() }?.let(::SessionId)
+
+/** Null without a package: Health Connect always gives one, only a record built by hand lacks it. */
+private fun ExerciseSessionRecord.origin(): SessionOrigin? = sessionOrigin(metadata.dataOrigin.packageName, metadata.device)
+
+internal fun sessionOrigin(packageName: String, device: Device?): SessionOrigin? =
+    packageName.takeIf { it.isNotBlank() }?.let { SessionOrigin(it, deviceName(device)) }
+
+/** "Garmin Forerunner 265": manufacturer and model, a blank one left out, null when neither is left. */
+internal fun deviceName(device: Device?): String? =
+    listOfNotNull(device?.manufacturer, device?.model).filter { it.isNotBlank() }
+        .joinToString(" ") { it.trim() }.ifEmpty { null }

@@ -87,5 +87,39 @@ class OutingRowsTest {
     }
 
     @Test
+    fun mergedRowKeepsIdAndOriginOfThePreferredSession() {
+        fun withId(id: String, hour: Int, minute: Int, minutes: Long) = session(hour, minute, minutes).copy(
+            id = SessionId(id),
+            origin = SessionOrigin("app.$id", "Watch $id"),
+        )
+        val long = withId("long", 8, 0, 45)
+        val short = withId("short", 8, 44, 36)
+        bothOrders(long, short) {
+            assertEquals(SessionId("long"), it.single().id)
+            assertEquals(SessionOrigin("app.long", "Watch long"), it.single().origin)
+        }
+    }
+
+    @Test
+    fun aLoneSessionKeepsItsIdAndOrigin() {
+        val lone = session(8, 0, 30).copy(id = SessionId("a"), origin = SessionOrigin("app.a", null))
+        assertEquals(listOf(lone), OutingRows.of(listOf(lone)))
+    }
+
+    @Test
     fun emptyStaysEmpty() = assertEquals(emptyList<Session>(), OutingRows.of(emptyList()))
+
+    @Test
+    fun identicalCopiesKeepTheSmallestIdWhateverTheInputOrder() {
+        val a = session(8, 0, 30).copy(id = SessionId("a"))
+        val b = session(8, 0, 30).copy(id = SessionId("b"))
+        bothOrders(b, a) { assertEquals(listOf(a), it) }
+    }
+
+    @Test
+    fun zeroActiveCopiesOrderByIdWhateverTheInputOrder() {
+        val a = session(8, 0, 0).copy(id = SessionId("a"))
+        val b = session(8, 0, 0).copy(id = SessionId("b"))
+        bothOrders(b, a) { assertEquals(listOf(a, b), it) }
+    }
 }
